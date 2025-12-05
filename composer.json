@@ -70,6 +70,11 @@
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
         ],
+        "ide": [
+            "php artisan ide-helper:generate",
+            "php artisan ide-helper:models -F helpers/_ide_helper_models.php -M -q",
+            "php artisan ide-helper:meta"
+        ],
         "rector": "php vendor/bin/rector",
         "stan": "php vendor/bin/phpstan",
         "pest": "php vendor/bin/pest",

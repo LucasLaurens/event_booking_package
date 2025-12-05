@@ -9,11 +9,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-/**
- * @extends Model<UserFactory>
- */
 class User extends Authenticatable
 {
+    /** @use HasFactory<UserFactory>  */
     use HasFactory;
     use Notifiable;
 
