@@ -16,7 +16,7 @@ return static function (RectorConfig $rectorConfig): void {
 
     // Source files
     $rectorConfig->paths([
-        __DIR__ . '/app',
+        __DIR__ . '/src',
     ]);
 
     // Disable Larastan integration, which causes LARAVEL_VERSION error
