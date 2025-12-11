@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests;
+namespace LucasLaurens\EventBooking\Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
