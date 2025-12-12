@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use LucasLaurens\EventBooking\Enums\EventStatus;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-final class Event extends Model
+class Event extends Model
 {
     /** @var list<string> $fillable  */
     protected $fillable = [
