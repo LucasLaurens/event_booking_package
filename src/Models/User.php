@@ -6,7 +6,7 @@ namespace LucasLaurens\EventBooking\Models;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
-final class User extends Authenticatable
+class User extends Authenticatable
 {
     /**
      * The attributes that are mass assignable.
