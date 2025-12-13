@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Models;
 
+use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
 class User extends Authenticatable
 {
+    use HasApiTokens;
+
     /**
      * The attributes that are mass assignable.
      *
