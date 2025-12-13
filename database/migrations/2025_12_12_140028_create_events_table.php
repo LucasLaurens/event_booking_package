@@ -24,7 +24,7 @@ return new class () extends Migration {
             $table->enum(
                 'status',
                 collect(EventStatus::cases())
-                    ->map(fn (self $case) => $case->value)
+                    ->map(fn (EventStatus $case) => $case->value)
                     ->all()
             )->default(EventStatus::DRAFT->value);
             $table->unsignedBigInteger('owner_id');
