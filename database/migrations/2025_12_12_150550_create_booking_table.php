@@ -20,7 +20,7 @@ return new class () extends Migration {
             $table->enum(
                 'status',
                 collect(BookingStatus::cases())
-                    ->map(fn (self $case) => $case->value)
+                    ->map(fn (BookingStatus $case) => $case->value)
                     ->all()
             )->default(BookingStatus::DRAFT->value);
             $table->unsignedBigInteger('event_id');
