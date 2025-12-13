@@ -1,5 +1,5 @@
 {
-    "name": "lucaslaurens/event-booking",
+    "name": "lucaslaurens/event_booking_package",
     "description": "The skeleton application for the Laravel framework.",
     "type": "library",
     "keywords": ["laravel", "framework"],
