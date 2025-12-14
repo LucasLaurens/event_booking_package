@@ -4,12 +4,23 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use LucasLaurens\EventBooking\Enums\EventStatus;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use LucasLaurens\EventBooking\Database\Factories\EventFactory;
 
-class Event extends Model
+/**
+ * @property string $name
+ * @property Carbon $scheduled_at
+ * @property int $price
+ */
+final class Event extends Model
 {
+    /** @use HasFactory<EventFactory> */
+    use HasFactory;
+
     /** @var list<string> $fillable  */
     protected $fillable = [
         'name',
@@ -19,14 +30,15 @@ class Event extends Model
         'has_deposit',
         'deposit',
         'status',
+        //        'owner_id',
     ];
 
     /**
      * @return BelongsTo<User, $this>
      */
-    public function user(): BelongsTo
+    public function owner(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class, 'owner_id');
     }
 
     /** @return string[] */
@@ -35,5 +47,10 @@ class Event extends Model
         return [
             'status' => EventStatus::class,
         ];
+    }
+
+    protected static function newFactory(): EventFactory
+    {
+        return new EventFactory();
     }
 }

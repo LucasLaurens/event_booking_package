@@ -18,7 +18,6 @@
         "laravel/tinker": "^2.10.1"
     },
     "require-dev": {
-        "barryvdh/laravel-ide-helper": "^3.6",
         "driftingly/rector-laravel": "^2.1",
         "fakerphp/faker": "^1.23",
         "larastan/larastan": "^3.0",
@@ -32,7 +31,8 @@
     },
     "autoload": {
         "psr-4": {
-            "LucasLaurens\\EventBooking\\": "src/"
+            "LucasLaurens\\EventBooking\\": "src/",
+            "LucasLaurens\\EventBooking\\Database\\Factories\\": "database/factories/"
         }
     },
     "autoload-dev": {
@@ -41,16 +41,11 @@
         }
     },
     "scripts": {
-        "ide": [
-            "php artisan ide-helper:generate",
-            "php artisan ide-helper:models -F helpers/_ide_helper_models.php -M -q",
-            "php artisan ide-helper:meta"
-        ],
         "rector": "php vendor/bin/rector",
-        "stan": "php vendor/bin/phpstan",
+        "stan": "php vendor/bin/phpstan analyse --memory-limit=1G",
         "pest": "php vendor/bin/pest",
         "pint": "php vendor/bin/pint",
-        "analyse": "php vendor/bin/rector && php vendor/bin/pint && php vendor/bin/phpstan && php vendor/bin/pest"
+        "analyse": "php vendor/bin/rector && php vendor/bin/pint && php vendor/bin/phpstan analyse --memory-limit=1G && php vendor/bin/pest"
     },
     "extra": {
         "laravel": {
