@@ -2,4 +2,7 @@
 
 declare(strict_types=1);
 
-Route::get('/test', fn () => 'test');
+// ->group()
+// middleware(['auth', 'verified'])
+
+Route::middleware('api')->group(__DIR__ . '/events.php');

@@ -12,4 +12,5 @@ parameters:
         - src
     excludePaths:
         - vendor/*
+
     level: max
