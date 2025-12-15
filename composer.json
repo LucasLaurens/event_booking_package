@@ -42,10 +42,10 @@
     },
     "scripts": {
         "rector": "php vendor/bin/rector",
-        "stan": "php vendor/bin/phpstan analyse",
+        "stan": "php vendor/bin/phpstan analyse --memory-limit=2G",
         "pest": "php vendor/bin/pest",
         "pint": "php vendor/bin/pint",
-        "analyse": "php vendor/bin/rector && php vendor/bin/pint && php vendor/bin/phpstan analyse && php vendor/bin/pest"
+        "analyse": "php vendor/bin/rector && php vendor/bin/pint && php vendor/bin/phpstan analyse --memory-limit=2G && php vendor/bin/pest"
     },
     "extra": {
         "laravel": {
