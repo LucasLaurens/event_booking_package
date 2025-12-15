@@ -3,9 +3,6 @@ includes:
     - vendor/nesbot/carbon/extension.neon
 
 parameters:
-    bootstrapFiles:
-        - phpstan-bootstrap.php
-
     reportUnmatchedIgnoredErrors: false
     treatPhpDocTypesAsCertain: false
     paths:
