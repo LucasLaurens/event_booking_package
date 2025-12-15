@@ -4,22 +4,20 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Http\Controllers;
 
+use Ramsey\Collection\Collection;
 use Illuminate\Routing\Controller;
-use LucasLaurens\EventBooking\Models\Event;
+use LucasLaurens\EventBooking\Models\{Event};
+use LucasLaurens\EventBooking\Http\Resources\EventCollection;
 
 final class EventController extends Controller
 {
-    public function all(): string
+    public function all(): EventCollection
     {
-        return 'Event list success';
-        //        return Event::query()
-        //            ->where('user_id', auth()->id())
-        //            ->get()
-        //            ->map(fn (Event $event): array => [
-        //                'name' => $event->name,
-        //                'scheduled_at' => $event->scheduled_at,
-        //                'price' => $event->price
-        //            ])
-        //            ->all();
+        /** @var Collection<Event> $owerEventList */
+        $owerEventList =  Event::query()
+            ->where('owner_id', auth()->id())
+            ->get();
+
+        return new EventCollection($owerEventList);
     }
 }
