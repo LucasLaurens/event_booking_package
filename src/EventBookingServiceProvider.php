@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Facades\{DB, URL};
 
 final class EventBookingServiceProvider extends ServiceProvider
 {
@@ -14,7 +14,7 @@ final class EventBookingServiceProvider extends ServiceProvider
     {
         $this->configureUrl();
         $this->configureModels();
-        //        $this->configureCommands();
+        $this->configureCommands();
         $this->configureMigration();
     }
 
@@ -25,20 +25,20 @@ final class EventBookingServiceProvider extends ServiceProvider
         //            __DIR__ . '/../database/migrations' => database_path('migrations'),
         //        ]);
         //        DB::whenQueryingForLongerThan();
-        $this->loadMigrationsFrom(__DIR__ . '/../database/migrations');
+        $this->loadMigrationsFrom($this->app->databasePath('migrations'));
     }
 
-    //    private function configureCommands(): void
-    //    {
-    //        DB::prohibitDestructiveCommands(
-    //            $this->app->isProduction(),
-    //        );
-    //    }
+    private function configureCommands(): void
+    {
+        DB::prohibitDestructiveCommands(
+            $this->app->environment('production'),
+        );
+    }
 
     private function configureModels(): void
     {
         Model::shouldBeStrict();
-        //        Model::preventLazyLoading(! $this->app->isProduction());
+        Model::preventLazyLoading(! $this->app->environment('production'));
     }
 
     private function configureUrl(): void

@@ -13,8 +13,12 @@ use LucasLaurens\EventBooking\Database\Factories\EventFactory;
 
 /**
  * @property string $name
+ * @property string $description
  * @property Carbon $scheduled_at
  * @property int $price
+ * @property int $has_deposit - todo: transform to bool
+ * @property int $deposit
+ * @property EventStatus $status
  */
 final class Event extends Model
 {
