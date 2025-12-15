@@ -14,14 +14,16 @@ describe('List of events', function (): void {
         $owner = User::factory()->create();
         $ownerEventList = Event::factory()
             ->for($owner, 'owner')
-            ->count(10)
+            ->count(20)
             ->create();
         // Act
         $response = actingAs($owner)->get(route('events.all'));
         /** @var Event $firstEvent */
         $firstEvent = $ownerEventList->firstOrFail();
+        
         // Assert
         $response->assertOk();
+        $response->assertJsonStructure(['data', 'meta']);
         $response->assertJsonCount(10, 'data');
         $response->assertJsonPath('data.0.name', $firstEvent->name);
     });
