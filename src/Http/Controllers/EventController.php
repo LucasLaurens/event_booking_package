@@ -16,7 +16,7 @@ final class EventController extends Controller
         /** @var Collection<Event> $owerEventList */
         $owerEventList =  Event::query()
             ->where('owner_id', auth()->id())
-            ->get();
+            ->paginate(10);
 
         return new EventCollection($owerEventList);
     }
