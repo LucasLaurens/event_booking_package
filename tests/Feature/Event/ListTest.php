@@ -16,6 +16,7 @@ describe('List of events', function (): void {
             ->for($owner, 'owner')
             ->count(20)
             ->create();
+        
         // Act
         $response = actingAs($owner)->get(route('events.all'));
         /** @var Event $firstEvent */

@@ -19,6 +19,7 @@ use LucasLaurens\EventBooking\Database\Factories\EventFactory;
  * @property int $has_deposit - todo: transform to bool
  * @property int $deposit
  * @property EventStatus $status
+ * @property int $owner_id
  */
 final class Event extends Model
 {
@@ -34,7 +35,7 @@ final class Event extends Model
         'has_deposit',
         'deposit',
         'status',
-        //        'owner_id',
+        'owner_id',
     ];
 
     /**
@@ -50,6 +51,7 @@ final class Event extends Model
     {
         return [
             'status' => EventStatus::class,
+            'scheduled_at' => 'datetime',
         ];
     }
 
