@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use LucasLaurens\EventBooking\Database\Factories\EventFactory;
 
 /**
+ * todo: add address (new model or property)
  * @property string $name
  * @property string $description
  * @property Carbon $scheduled_at
