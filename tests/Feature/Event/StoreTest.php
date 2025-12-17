@@ -31,5 +31,6 @@ describe('Store an event', function (): void {
         
         // Assert
         $response->assertCreated();
+        $this->assertDatabaseCount('events', 1);
     });
 });
