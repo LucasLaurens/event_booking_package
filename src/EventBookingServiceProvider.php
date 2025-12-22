@@ -12,7 +12,7 @@ final class EventBookingServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        $this->configureUrl();
+        //        $this->configureUrl();
         $this->configureModels();
         $this->configureCommands();
         $this->configureMigration();
@@ -41,11 +41,11 @@ final class EventBookingServiceProvider extends ServiceProvider
         Model::preventLazyLoading(! $this->app->environment('production'));
     }
 
-    private function configureUrl(): void
-    {
-        $this->loadRoutesFrom(__DIR__ . '/../routes/api.php');
-        //        if ($this->app->isProduction()) {
-        //            URL::forceScheme('https');
-        //        }
-    }
+    //    private function configureUrl(): void
+    //    {
+    //        $this->loadRoutesFrom(__DIR__ . '/../routes/api.php');
+    //        if ($this->app->isProduction()) {
+    //            URL::forceScheme('https');
+    //        }
+    //    }
 }

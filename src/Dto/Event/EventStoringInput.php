@@ -19,7 +19,7 @@ use Spatie\LaravelData\Attributes\Validation\{
     StringType
 };
 
-final class EventStoringInput extends ActionInput
+class EventStoringInput extends ActionInput
 {
     public function __construct(
         #[
@@ -38,12 +38,12 @@ final class EventStoringInput extends ActionInput
         public readonly ?string $description = null,
         #[WithCast(
             DateTimeInterfaceCast::class,
-            format: 'Y-m-d H:i:s'
+            format: 'Y-m-d'
         )]
         #[
             Required,
             Date,
-            DateFormat('Y-m-d H:i:s')
+            DateFormat('Y-m-d')
         ]
         public readonly ?Carbon $scheduled_at = null,
         #[
@@ -65,6 +65,11 @@ final class EventStoringInput extends ActionInput
             Min(0),
         ]
         public readonly int $deposit = 0,
+        #[
+            Required,
+            IntegerType,
+        ]
+        public readonly int $owner_id = 0,
     ) {
     }
 }

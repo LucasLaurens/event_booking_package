@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
+use LucasLaurens\EventBooking\Actions\Event\DeleteAction;
+use LucasLaurens\EventBooking\Dto\Event\EventDeletingInput;
 use LucasLaurens\EventBooking\Models\Event;
 use LucasLaurens\EventBooking\Models\User;
-
-use function Pest\Laravel\actingAs;
 
 describe('Delete an event', function (): void {
     it('successfully deletes an event', function (): void {
@@ -16,17 +16,14 @@ describe('Delete an event', function (): void {
             ->for($owner, 'owner')
             ->count(2)
             ->create();
-        
+        /** @var Event $lastEvent */
+        $lastEvent = $ownerEventList->last();
         // Act
-        $response = actingAs($owner)->delete(
-            route(
-                'events.delete',
-                ['event' => $ownerEventList->last()]
-            )
-        );
+        (new DeleteAction())->handle(new EventDeletingInput(
+            $lastEvent
+        ));
         
         // Assert
-        $response->assertNoContent();
         $this->assertDatabaseCount('events', 1);
     });
 });
