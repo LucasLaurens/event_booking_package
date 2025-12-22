@@ -20,13 +20,7 @@ final class StoreAction implements EventMustBeStorable
     public function handle(ActionInput $input): void
     {
         DB::transaction(function () use ($input): void {
-            /** @var array<string, mixed> $attributes */
-            $attributes = [
-                ...$input->toArray(),
-                ...['owner_id' => auth()->id()]
-            ];
-
-            Event::create($attributes);
+            Event::create($input->toArray());
         });
     }
 }

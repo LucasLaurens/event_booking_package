@@ -8,8 +8,8 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use LucasLaurens\EventBooking\Enums\EventStatus;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use LucasLaurens\EventBooking\Database\Factories\EventFactory;
+use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
 
 /**
  * todo: add address (new model or property)
@@ -22,7 +22,7 @@ use LucasLaurens\EventBooking\Database\Factories\EventFactory;
  * @property EventStatus $status
  * @property int $owner_id
  */
-final class Event extends Model
+class Event extends Model
 {
     /** @use HasFactory<EventFactory> */
     use HasFactory;
@@ -33,6 +33,7 @@ final class Event extends Model
         'description',
         'scheduled_at',
         'price',
+        // todo: transform to bool
         'has_deposit',
         'deposit',
         'status',
@@ -56,7 +57,7 @@ final class Event extends Model
         ];
     }
 
-    protected static function newFactory(): EventFactory
+    protected static function newFactory(): Factory
     {
         return new EventFactory();
     }
