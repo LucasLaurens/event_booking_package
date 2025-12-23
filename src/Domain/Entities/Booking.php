@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Models;
+namespace LucasLaurens\EventBooking\Domain\Entities;
 
 use Illuminate\Database\Eloquent\Model;
-use LucasLaurens\EventBooking\Enums\{BookingStatus};
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LucasLaurens\EventBooking\Domain\Enums\{BookingStatus};
 
 class Booking extends Model
 {

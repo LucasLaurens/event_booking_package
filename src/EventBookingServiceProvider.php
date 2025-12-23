@@ -7,6 +7,7 @@ namespace LucasLaurens\EventBooking;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\ServiceProvider;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Event\{EventRepository, EventRepositoryInterface};
 
 final class EventBookingServiceProvider extends ServiceProvider
 {
@@ -16,6 +17,15 @@ final class EventBookingServiceProvider extends ServiceProvider
         $this->configureModels();
         $this->configureCommands();
         $this->configureMigration();
+        $this->configureContractToConcrete();
+    }
+
+    private function configureContractToConcrete(): void
+    {
+        $this->app->bind(
+            EventRepositoryInterface::class,
+            EventRepository::class
+        );
     }
 
     private function configureMigration(): void

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Models;
+namespace LucasLaurens\EventBooking\Domain\Entities;
 
 use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Database\Eloquent\Factories\{HasFactory};
 use LucasLaurens\EventBooking\Database\Factories\UserFactory;
-use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
 
 /**
  * @property int $id
@@ -52,7 +52,7 @@ class User extends Authenticatable
         ];
     }
 
-    protected static function newFactory(): Factory
+    protected static function newFactory(): UserFactory
     {
         return new UserFactory();
     }

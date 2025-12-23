@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use LucasLaurens\EventBooking\Actions\Event\DeleteAction;
-use LucasLaurens\EventBooking\Dto\Event\EventDeletingInput;
-use LucasLaurens\EventBooking\Models\Event;
-use LucasLaurens\EventBooking\Models\User;
+use LucasLaurens\EventBooking\Application\UseCases\Event\DeleteAction;
+use LucasLaurens\EventBooking\Application\UseCases\Event\EventDeletingInput;
+use LucasLaurens\EventBooking\Domain\Entities\Event;
+use LucasLaurens\EventBooking\Domain\Entities\User;
 
 describe('Delete an event', function (): void {
     it('successfully deletes an event', function (): void {
@@ -18,8 +18,9 @@ describe('Delete an event', function (): void {
             ->create();
         /** @var Event $lastEvent */
         $lastEvent = $ownerEventList->last();
+        
         // Act
-        (new DeleteAction())->handle(new EventDeletingInput(
+        app(DeleteAction::class)->handle(new EventDeletingInput(
             $lastEvent
         ));
         

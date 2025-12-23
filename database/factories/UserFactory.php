@@ -6,8 +6,8 @@ namespace LucasLaurens\EventBooking\Database\Factories;
 
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Hash;
-use LucasLaurens\EventBooking\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use LucasLaurens\EventBooking\Domain\Entities\User;
 
 final class UserFactory extends Factory
 {

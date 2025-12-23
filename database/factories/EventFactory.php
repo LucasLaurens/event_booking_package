@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Database\Factories;
 
 use Illuminate\Support\Arr;
-use LucasLaurens\EventBooking\Enums\EventStatus;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use LucasLaurens\EventBooking\Models\{Event, User};
+use LucasLaurens\EventBooking\Domain\Entities\Event;
+use LucasLaurens\EventBooking\Domain\Entities\{User};
+use LucasLaurens\EventBooking\Domain\Enums\EventStatus;
 
 final class EventFactory extends Factory
 {
@@ -29,5 +30,4 @@ final class EventFactory extends Factory
             'owner_id' => User::factory(),
         ];
     }
-
 }

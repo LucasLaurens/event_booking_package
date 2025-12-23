@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Enums;
+namespace LucasLaurens\EventBooking\Domain\Enums;
 
 enum BookingStatus: int
 {

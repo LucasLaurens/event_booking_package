@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Migrations\Migration;
-use LucasLaurens\EventBooking\Enums\{BookingStatus};
+use LucasLaurens\EventBooking\Domain\Enums\{BookingStatus};
 
 return new class () extends Migration {
     /**
