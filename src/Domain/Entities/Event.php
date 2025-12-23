@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Models;
+namespace LucasLaurens\EventBooking\Domain\Entities;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
-use LucasLaurens\EventBooking\Enums\EventStatus;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LucasLaurens\EventBooking\Domain\Enums\EventStatus;
+use Illuminate\Database\Eloquent\Factories\{HasFactory};
 use LucasLaurens\EventBooking\Database\Factories\EventFactory;
-use Illuminate\Database\Eloquent\Factories\{Factory, HasFactory};
 
 /**
  * todo: add address (new model or property)
@@ -57,7 +57,7 @@ class Event extends Model
         ];
     }
 
-    protected static function newFactory(): Factory
+    protected static function newFactory(): EventFactory
     {
         return new EventFactory();
     }

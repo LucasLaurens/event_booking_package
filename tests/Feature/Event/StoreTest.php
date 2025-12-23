@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use LucasLaurens\EventBooking\Actions\Event\StoreAction;
-use LucasLaurens\EventBooking\Dto\Event\EventStoringInput;
-use LucasLaurens\EventBooking\Models\User;
+use LucasLaurens\EventBooking\Application\UseCases\Event\EventStoringInput;
+use LucasLaurens\EventBooking\Application\UseCases\Event\StoreAction;
+use LucasLaurens\EventBooking\Domain\Entities\User;
 
 describe('Store an event', function (): void {
     it('successfully register an event', function (): void {
@@ -13,15 +13,16 @@ describe('Store an event', function (): void {
         $owner = User::factory()->create();
         $storingInput = new EventStoringInput(
             implode(' ', fake()->words()),
-            fake()->sentence(),
             now()->copy()->addDays(rand(5, 10)),
             rand(2_500, 5_000),
             1,
             rand(1_000, 1_500),
-            $owner->id
+            $owner->id,
+            fake()->sentence()
         );
+        
         // Act
-        (new StoreAction())->handle($storingInput);
+        app(StoreAction::class)->handle($storingInput);
         
         // Assert
         $this->assertDatabaseCount('events', 1);

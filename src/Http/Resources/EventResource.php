@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Http\Resources;
 
 use Illuminate\Http\Request;
-use LucasLaurens\EventBooking\Models\Event;
 use Illuminate\Http\Resources\Json\JsonResource;
+use LucasLaurens\EventBooking\Domain\Entities\Event;
 
 final class EventResource extends JsonResource
 {

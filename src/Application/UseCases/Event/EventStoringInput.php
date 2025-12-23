@@ -2,24 +2,15 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Dto\Event;
+namespace LucasLaurens\EventBooking\Application\UseCases\Event;
 
 use Carbon\Carbon;
+use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Attributes\WithCast;
-use LucasLaurens\EventBooking\Dto\ActionInput;
 use Spatie\LaravelData\Casts\DateTimeInterfaceCast;
-use Spatie\LaravelData\Attributes\Validation\{
-    Date,
-    DateFormat,
-    IntegerType,
-    Max,
-    Min,
-    Required,
-    Sometimes,
-    StringType
-};
+use Spatie\LaravelData\Attributes\Validation\{Date, DateFormat, IntegerType, Max, Min, Required, Sometimes, StringType};
 
-class EventStoringInput extends ActionInput
+class EventStoringInput extends Data
 {
     public function __construct(
         #[
@@ -29,13 +20,6 @@ class EventStoringInput extends ActionInput
             Max(255),
         ]
         public readonly string $name,
-        #[
-            Sometimes,
-            StringType,
-            Min(3),
-            Max(255),
-        ]
-        public readonly ?string $description = null,
         #[WithCast(
             DateTimeInterfaceCast::class,
             format: 'Y-m-d'
@@ -45,7 +29,7 @@ class EventStoringInput extends ActionInput
             Date,
             DateFormat('Y-m-d')
         ]
-        public readonly ?Carbon $scheduled_at = null,
+        public readonly Carbon $scheduled_at,
         #[
             Required,
             IntegerType,
@@ -70,6 +54,13 @@ class EventStoringInput extends ActionInput
             IntegerType,
         ]
         public readonly int $owner_id = 0,
+        #[
+            Sometimes,
+            StringType,
+            Min(3),
+            Max(255),
+        ]
+        public readonly ?string $description = null,
     ) {
     }
 }
