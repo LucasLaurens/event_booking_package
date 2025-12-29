@@ -58,7 +58,7 @@ class EventStoringInput extends Data
             IntegerType,
             Min(0),
         ]
-        public readonly int $deposit = 0,
+        public readonly ?int $deposit = null,
         #[
             Required,
             IntegerType,
