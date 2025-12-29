@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use LucasLaurens\EventBooking\Domain\Entities\User;
 
-final class UserFactory extends Factory
+class UserFactory extends Factory
 {
     /** @var class-string<User> */
     protected $model = User::class;

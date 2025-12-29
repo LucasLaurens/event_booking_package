@@ -10,7 +10,7 @@ use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Domain\Entities\{User};
 use LucasLaurens\EventBooking\Domain\Enums\EventStatus;
 
-final class EventFactory extends Factory
+class EventFactory extends Factory
 {
     /** @var class-string<Event> */
     protected $model = Event::class;
