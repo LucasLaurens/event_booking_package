@@ -8,7 +8,16 @@ use Carbon\Carbon;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Attributes\WithCast;
 use Spatie\LaravelData\Casts\DateTimeInterfaceCast;
-use Spatie\LaravelData\Attributes\Validation\{Date, DateFormat, IntegerType, Max, Min, Required, Sometimes, StringType};
+use Spatie\LaravelData\Attributes\Validation\{Date,
+    DateFormat,
+    IntegerType,
+    LessThan,
+    Max,
+    Min,
+    Required,
+    RequiredIf,
+    Sometimes,
+    StringType};
 
 class EventStoringInput extends Data
 {
@@ -22,12 +31,12 @@ class EventStoringInput extends Data
         public readonly string $name,
         #[WithCast(
             DateTimeInterfaceCast::class,
-            format: 'Y-m-d'
+            format: 'Y-m-d H:i'
         )]
         #[
             Required,
             Date,
-            DateFormat('Y-m-d')
+            DateFormat('Y-m-d H:i')
         ]
         public readonly Carbon $scheduled_at,
         #[
@@ -44,7 +53,8 @@ class EventStoringInput extends Data
         ]
         public readonly int $has_deposit = 0,
         #[
-            Required,
+            RequiredIf('has_deposit'),
+            LessThan('price'),
             IntegerType,
             Min(0),
         ]
