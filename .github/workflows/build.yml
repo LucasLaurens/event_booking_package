@@ -47,7 +47,7 @@ jobs:
         run: composer rector process --dry-run --config=rector.php
 
       - name: Run PHPStan
-        run: composer stan analyse -c phpstan.neon
+        run: composer stan analyse -c phpstan.neon --memory-limit=2G
 
       - name: Run Pest
         run: composer pest --parallel
