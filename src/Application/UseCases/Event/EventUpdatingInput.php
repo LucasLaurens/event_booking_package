@@ -71,6 +71,20 @@ class EventUpdatingInput extends Data
         ]
         public readonly int $deposit = 0,
         #[
+            Required,
+            IntegerType,
+            Min(1),
+            Max(100)
+        ]
+        public readonly int $threshold = 1,
+        #[
+            Required,
+            IntegerType,
+            Min(0),
+            Max(100)
+        ]
+        public readonly int $remaining = 0,
+        #[
             Sometimes,
             StringType,
             Min(3),

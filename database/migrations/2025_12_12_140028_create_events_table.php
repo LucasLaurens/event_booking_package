@@ -21,6 +21,9 @@ return new class () extends Migration {
             $table->integer('price')->default(0);
             $table->tinyInteger('has_deposit')->default(0);
             $table->integer('deposit')->default(0);
+            // todo: add has_threshold
+            $table->integer('threshold')->default(1);
+            $table->integer('remaining')->default(1);
             $table->enum(
                 'status',
                 collect(EventStatus::cases())

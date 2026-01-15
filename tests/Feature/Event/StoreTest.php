@@ -17,6 +17,8 @@ describe('Store an event', function (): void {
             rand(2_500, 5_000),
             1,
             rand(1_000, 1_500),
+            10,
+            10,
             $owner->id,
             fake()->sentence()
         );

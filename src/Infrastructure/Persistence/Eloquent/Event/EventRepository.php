@@ -23,6 +23,8 @@ class EventRepository implements EventRepositoryInterface
                 'price',
                 'has_deposit',
                 'deposit',
+                'threshold',
+                'remaining',
                 'owner_id',
             )->all();
             Event::query()->create($eventAttributeToStore);
@@ -43,6 +45,8 @@ class EventRepository implements EventRepositoryInterface
                 'price' => $input->price ?? $event->price,
                 'has_deposit' => $input->has_deposit ?? $event->has_deposit,
                 'deposit' => $input->deposit ?? $event->deposit,
+                'threshold' => $input->threshold ?? $event->threshold,
+                'remaining' => $input->remaining ?? $event->remaining,
             ];
             $event->update($eventAttributeToUpdate);
         });

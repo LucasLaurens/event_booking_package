@@ -20,6 +20,8 @@ use LucasLaurens\EventBooking\Database\Factories\EventFactory;
  * @property int $has_deposit - todo: transform to bool
  * @property int $deposit
  * @property EventStatus $status
+ * @property int $threshold
+ * @property int $remaining
  * @property int $owner_id
  */
 class Event extends Model
@@ -37,6 +39,8 @@ class Event extends Model
         'has_deposit',
         'deposit',
         'status',
+        'threshold',
+        'remaining',
         'owner_id',
     ];
 

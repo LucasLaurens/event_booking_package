@@ -63,6 +63,20 @@ class EventStoringInput extends Data
         #[
             Required,
             IntegerType,
+            Min(1),
+            Max(100)
+        ]
+        public readonly int $threshold = 1,
+        #[
+            Required,
+            IntegerType,
+            Min(0),
+            Max(100)
+        ]
+        public readonly int $remaining = 0,
+        #[
+            Required,
+            IntegerType,
             Min(1)
         ]
         public readonly int $owner_id = 1,
