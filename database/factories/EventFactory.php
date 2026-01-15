@@ -27,6 +27,8 @@ class EventFactory extends Factory
             'has_deposit' => 1,
             'deposit' => rand(1_000, 1_500),
             'status' => Arr::random(EventStatus::cases())->value,
+            'threshold' => 10,
+            'remaining' => 10,
             'owner_id' => User::factory(),
         ];
     }
