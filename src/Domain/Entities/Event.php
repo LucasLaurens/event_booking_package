@@ -7,12 +7,13 @@ namespace LucasLaurens\EventBooking\Domain\Entities;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use LucasLaurens\EventBooking\Domain\Enums\EventStatus;
-use Illuminate\Database\Eloquent\Factories\{HasFactory};
 use LucasLaurens\EventBooking\Database\Factories\EventFactory;
 
 /**
  * todo: add address (new model or property)
+ *
  * @property string $name
  * @property string $description
  * @property Carbon $scheduled_at
@@ -29,7 +30,7 @@ class Event extends Model
     /** @use HasFactory<EventFactory> */
     use HasFactory;
 
-    /** @var list<string> $fillable  */
+    /** @var list<string> */
     protected $fillable = [
         'name',
         'description',

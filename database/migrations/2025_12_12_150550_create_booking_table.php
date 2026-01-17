@@ -13,9 +13,10 @@ return new class () extends Migration {
      */
     public function up(): void
     {
-        Schema::create('booking', function (Blueprint $table): void {
+        Schema::create('bookings', function (Blueprint $table): void {
             $table->id();
             $table->integer('total')->default(0);
+            // todo: Is this a real need ?
             $table->integer('remaining')->default(0);
             $table->enum(
                 'status',
@@ -40,6 +41,6 @@ return new class () extends Migration {
      */
     public function down(): void
     {
-        Schema::dropIfExists('booking');
+        Schema::dropIfExists('bookings');
     }
 };
