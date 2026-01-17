@@ -7,7 +7,7 @@ namespace LucasLaurens\EventBooking\Application\UseCases\Event;
 use Throwable;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Event\EventRepositoryInterface;
 
-final readonly class StoreAction implements EventMustBeStorable
+readonly class StoreAction implements EventMustBeStorable
 {
     public function __construct(
         private EventRepositoryInterface $eventRepository

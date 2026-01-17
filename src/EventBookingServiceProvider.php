@@ -7,7 +7,14 @@ namespace LucasLaurens\EventBooking;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\ServiceProvider;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Event\{EventRepository, EventRepositoryInterface};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Event\{
+    EventRepository,
+    EventRepositoryInterface
+};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Booking\{
+    EventBookingRepository,
+    EventBookingRepositoryInterface
+};
 
 final class EventBookingServiceProvider extends ServiceProvider
 {
@@ -25,6 +32,10 @@ final class EventBookingServiceProvider extends ServiceProvider
         $this->app->bind(
             EventRepositoryInterface::class,
             EventRepository::class
+        );
+        $this->app->bind(
+            EventBookingRepositoryInterface::class,
+            EventBookingRepository::class
         );
     }
 

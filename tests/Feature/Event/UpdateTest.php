@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Domain\Entities\{Event, User};
 use LucasLaurens\EventBooking\Application\UseCases\Event\{EventUpdatingInput, UpdateAction};
+use LucasLaurens\EventBooking\Domain\Enums\EventStatus;
 
 describe('Update an event', function (): void {
     it('successfully update an existing event', function (): void {
@@ -17,6 +18,7 @@ describe('Update an event', function (): void {
                 'name' => implode(' ', fake()->words()),
                 'scheduled_At' => $scheduleAt = now()->copy()->addDays(rand(5, 10)),
                 'price' => rand(2_500, 5_000),
+                'status' => EventStatus::DRAFT->value,
                 'has_deposit' => 1,
                 'deposit' => rand(1_000, 1_500),
                 'threshold' => 10,
@@ -42,6 +44,7 @@ describe('Update an event', function (): void {
             'name' => $newName,
             'scheduled_at' => $newScheduledAt->format('Y-m-d H:i:s'),
             'price' => $newPrice,
+            'status' => EventStatus::DRAFT->value,
             'threshold' => $threshold,
             'remaining' => $remaining,
             'owner_id' => $owner->id,
