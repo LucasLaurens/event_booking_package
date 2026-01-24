@@ -32,6 +32,12 @@ describe('Store an event booking', function (): void {
             app(StoreAction::class)->handle($storingInput);
             
             // Assert
+            $this->assertDatabaseCount('events', 1);
+            $this->assertDatabaseHas('events', [
+                'id' => $event->id,
+                'threshold' => $event->threshold,
+                'remaining' => $event->threshold - 1,
+            ]);
             $this->assertDatabaseCount('bookings', 1);
             $this->assertDatabaseHas('bookings', [
                 'total' => $event->price,
