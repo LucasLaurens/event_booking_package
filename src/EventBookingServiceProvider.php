@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking;
 
-use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\{DB, Event};
+use LucasLaurens\EventBooking\Domain\Events\EventBooking;
+use LucasLaurens\EventBooking\Application\Listeners\DecrementRemainingForEvent;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Event\{
     EventRepository,
     EventRepositoryInterface
@@ -25,6 +27,7 @@ final class EventBookingServiceProvider extends ServiceProvider
         $this->configureCommands();
         $this->configureMigration();
         $this->configureContractToConcrete();
+        $this->configureEventListener();
     }
 
     private function configureContractToConcrete(): void
@@ -60,6 +63,14 @@ final class EventBookingServiceProvider extends ServiceProvider
     {
         Model::shouldBeStrict();
         Model::preventLazyLoading(! $this->app->environment('production'));
+    }
+
+    private function configureEventListener(): void
+    {
+        Event::listen(
+            EventBooking::class,
+            DecrementRemainingForEvent::class,
+        );
     }
 
     //    private function configureUrl(): void
