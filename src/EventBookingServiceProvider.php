@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\{DB, Event};
 use LucasLaurens\EventBooking\Domain\Events\EventBooking;
-use LucasLaurens\EventBooking\Application\Listeners\DecrementRemainingForEvent;
+use LucasLaurens\EventBooking\Application\Listeners\DecreaseEventSpot;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Event\{
     EventRepository,
     EventRepositoryInterface
@@ -69,7 +69,7 @@ final class EventBookingServiceProvider extends ServiceProvider
     {
         Event::listen(
             EventBooking::class,
-            DecrementRemainingForEvent::class,
+            DecreaseEventSpot::class,
         );
     }
 

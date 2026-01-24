@@ -29,7 +29,14 @@ class EventBookingRepository implements EventBookingRepositoryInterface
                 );
 
             // todo: create an application exception
-            throw_if(0 === $targetedEvent->remaining, new Exception('Event is already sold out'));
+            throw_if(
+                $targetedEvent->scheduled_at <= now()->startOfDay(),
+                new Exception('Event scheduling is passed')
+            );
+            throw_if(
+                0 === $targetedEvent->remaining,
+                new Exception('Every event sport have been booked')
+            );
 
             Booking::query()->create($eventBookingAttributeToStore);
 

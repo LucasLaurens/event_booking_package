@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
+use LucasLaurens\EventBooking\Domain\Enums\BookingStatus;
 use LucasLaurens\EventBooking\Domain\Entities\{Event, User};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\{EventBookingStoringInput, StoreAction};
-use LucasLaurens\EventBooking\Domain\Enums\BookingStatus;
 
 describe('Store an event booking', function (): void {
     it(
@@ -16,12 +16,13 @@ describe('Store an event booking', function (): void {
             // Arrange
             /** @var User $owner */
             $owner = User::factory()->create();
-            /** @var User $owner */
+            /** @var User $user */
             $user = User::factory()->create();
-            /** @var Event $owner */
+            /** @var Event $event */
             $event = Event::factory()
                 ->for($owner, 'owner')
                 ->create();
+
             $storingInput = new EventBookingStoringInput(
                 $event->id,
                 $user->id,
@@ -30,7 +31,7 @@ describe('Store an event booking', function (): void {
 
             // Act
             app(StoreAction::class)->handle($storingInput);
-            
+
             // Assert
             $this->assertDatabaseCount('events', 1);
             $this->assertDatabaseHas('events', [
@@ -45,6 +46,68 @@ describe('Store an event booking', function (): void {
                 'event_id' => $event->id,
                 'user_id' => $user->id,
             ]);
+        }
+    );
+    
+    it(
+        /**
+         * @throws Throwable
+         */
+        'fails to book an event when schedule date is passed',
+        function (): void {
+            // Arrange
+            /** @var User $owner */
+            $owner = User::factory()->create();
+            /** @var User $user */
+            $user = User::factory()->create();
+            /** @var Event $event */
+            $event = Event::factory()
+                ->for($owner, 'owner')
+                ->create([
+                    'scheduled_at' => now()->subYear(),
+                ]);
+            
+            $storingInput = new EventBookingStoringInput(
+                $event->id,
+                $user->id,
+                $event->price,
+            );
+            
+            // Act + Assert
+            $this->expectException(Exception::class);
+            $this->expectExceptionMessage('Event scheduling is passed');
+            app(StoreAction::class)->handle($storingInput);
+        }
+    );
+    
+    it(
+    /**
+     * @throws Throwable
+     */
+        'fails to book an event when no spot are available anymore',
+        function (): void {
+            // Arrange
+            /** @var User $owner */
+            $owner = User::factory()->create();
+            /** @var User $user */
+            $user = User::factory()->create();
+            /** @var Event $event */
+            $event = Event::factory()
+                ->for($owner, 'owner')
+                ->create([
+                    'remaining' => 0,
+                ]);
+            
+            $storingInput = new EventBookingStoringInput(
+                $event->id,
+                $user->id,
+                $event->price,
+            );
+            
+            // Act + Assert
+            $this->expectException(Exception::class);
+            $this->expectExceptionMessage('Every event sport have been booked');
+            app(StoreAction::class)->handle($storingInput);
         }
     );
 });
