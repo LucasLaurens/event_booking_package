@@ -6,7 +6,7 @@ namespace LucasLaurens\EventBooking\Application\Listeners;
 
 use LucasLaurens\EventBooking\Domain\Events\EventBooking;
 
-class DecrementRemainingForEvent
+class DecreaseEventSpot
 {
     public function handle(EventBooking $event): void
     {
