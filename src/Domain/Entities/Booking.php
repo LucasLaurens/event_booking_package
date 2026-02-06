@@ -7,12 +7,11 @@ namespace LucasLaurens\EventBooking\Domain\Entities;
 use Spatie\ModelStates\HasStates;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use LucasLaurens\EventBooking\Domain\Enums\BookingStatus;
-use LucasLaurens\EventBooking\Domain\States\{BookingDraftState};
+use LucasLaurens\EventBooking\Domain\States\{BookingState};
 
 /**
  * @property int $total
- * @property BookingStatus $status
+ * @property string $status
  * @property int $event_id
  * @property int $user_id
  */
@@ -49,20 +48,7 @@ class Booking extends Model
     protected function casts(): array
     {
         return [
-            // todo: manage state with enum: BookingStatus
-            'status' => BookingStatus::class,
+            'status' => BookingState::class,
         ];
-    }
-
-    protected static function booted(): void
-    {
-        // Note: in case the booking event was not yet stored
-        static::creating(function (Booking $booking): void {
-            if (isset($booking->status)) {
-                return;
-            }
-
-            $booking->status = BookingDraftState::status();
-        });
     }
 }

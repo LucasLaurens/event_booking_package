@@ -8,7 +8,6 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use LucasLaurens\EventBooking\Domain\Enums\EventStatus;
 use LucasLaurens\EventBooking\Database\Factories\EventFactory;
 
 /**
@@ -20,7 +19,7 @@ use LucasLaurens\EventBooking\Database\Factories\EventFactory;
  * @property int $price
  * @property int $has_deposit - todo: transform to bool
  * @property int $deposit
- * @property EventStatus $status
+ * @property string $status
  * @property int $threshold
  * @property int $remaining
  * @property int $owner_id
@@ -57,7 +56,6 @@ class Event extends Model
     protected function casts(): array
     {
         return [
-            'status' => EventStatus::class,
             'scheduled_at' => 'datetime',
         ];
     }
