@@ -7,14 +7,22 @@ namespace LucasLaurens\EventBooking\Domain\States;
 use Spatie\ModelStates\{State, StateConfig};
 use Spatie\ModelStates\Exceptions\InvalidConfig;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
-use LucasLaurens\EventBooking\Domain\Enums\BookingStatus;
 
 /**
  * @extends State<Booking>
  */
 abstract class BookingState extends State
 {
-    abstract public static function status(): BookingStatus;
+    /** @return array<int, string> */
+    public static function stateList(): array
+    {
+        return [
+            BookingDraftState::$name,
+            BookingActiveState::$name,
+            BookingDoneState::$name,
+            BookingCancelledState::$name,
+        ];
+    }
 
     /**
      * @throws InvalidConfig
