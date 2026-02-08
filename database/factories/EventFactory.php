@@ -7,6 +7,7 @@ namespace LucasLaurens\EventBooking\Database\Factories;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Domain\Entities\{User};
+use LucasLaurens\EventBooking\Domain\States\Event\EventDraftState;
 
 class EventFactory extends Factory
 {
@@ -24,7 +25,7 @@ class EventFactory extends Factory
             'price' => rand(2_500, 5_000),
             'has_deposit' => 1,
             'deposit' => rand(1_000, 1_500),
-            'status' => 'active', // todo: edit when state model
+            'status' => EventDraftState::$name,
             'threshold' => 10,
             'remaining' => 10,
             'owner_id' => User::factory(),

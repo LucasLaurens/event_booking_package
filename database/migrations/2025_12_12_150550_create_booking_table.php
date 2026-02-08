@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Migrations\Migration;
-use LucasLaurens\EventBooking\Domain\States\BookingState;
+use LucasLaurens\EventBooking\Domain\States\Booking\{BookingPendingState, BookingState};
 
 return new class () extends Migration {
     /**
@@ -19,7 +19,7 @@ return new class () extends Migration {
             // todo: Is this a real need ?
             $table->integer('remaining')->default(0);
             $table->enum('status', BookingState::stateList())
-                ->default('draft');
+                ->default(BookingPendingState::$name);
             $table->unsignedBigInteger('event_id');
             $table->foreign('event_id')
                 ->references('id')

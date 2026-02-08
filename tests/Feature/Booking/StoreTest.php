@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use LucasLaurens\EventBooking\Domain\Enums\BookingStatus;
-use LucasLaurens\EventBooking\Domain\Entities\{Event, User};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\{EventBookingStoringInput, StoreAction};
-use LucasLaurens\EventBooking\Domain\States\BookingDraftState;
+use LucasLaurens\EventBooking\Domain\Entities\{Event, User};
+use LucasLaurens\EventBooking\Domain\Enums\BookingStatus;
+use LucasLaurens\EventBooking\Domain\States\Booking\BookingPendingState;
 
 describe('Store an event booking', function (): void {
     it(
@@ -43,7 +43,7 @@ describe('Store an event booking', function (): void {
             $this->assertDatabaseCount('bookings', 1);
             $this->assertDatabaseHas('bookings', [
                 'total' => $event->price,
-                'status' => BookingDraftState::$name,
+                    'status' => BookingPendingState::$name,
                 'event_id' => $event->id,
                 'user_id' => $user->id,
             ]);
