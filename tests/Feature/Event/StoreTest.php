@@ -5,6 +5,7 @@ declare(strict_types=1);
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventStoringInput;
 use LucasLaurens\EventBooking\Application\UseCases\Event\StoreAction;
 use LucasLaurens\EventBooking\Domain\Entities\User;
+use LucasLaurens\EventBooking\Domain\States\Event\EventDraftState;
 
 describe('Store an event', function (): void {
     it('successfully register an event', function (): void {
@@ -28,5 +29,11 @@ describe('Store an event', function (): void {
         
         // Assert
         $this->assertDatabaseCount('events', 1);
+        $this->assertDatabaseHas('events', [
+            'name' => $storingInput->name,
+            'scheduled_at' => $storingInput->scheduled_at
+                ->format('Y-m-d H:i:s'),
+            'state' => EventDraftState::$name,
+        ]);
     });
 });

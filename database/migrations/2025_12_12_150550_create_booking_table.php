@@ -18,7 +18,7 @@ return new class () extends Migration {
             $table->integer('total')->default(0);
             // todo: Is this a real need ?
             $table->integer('remaining')->default(0);
-            $table->enum('status', BookingState::stateList())
+            $table->enum('state', BookingState::stateList())
                 ->default(BookingPendingState::$name);
             $table->unsignedBigInteger('event_id');
             $table->foreign('event_id')

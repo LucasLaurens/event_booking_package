@@ -16,5 +16,5 @@ interface EventRepositoryInterface
     public function update(EventUpdatingInput $input): void;
 
     /** @throws Throwable */
-    public function delete(EventDeletingInput $input): void;
+    public function cancel(EventDeletingInput $input): void;
 }

@@ -25,7 +25,7 @@ final class EventResource extends JsonResource
             'price' => $event->price,
             'has_deposit' => $event->has_deposit,
             'deposit' => $event->deposit,
-            'status' => $event->status,
+            'state' => $event->state,
         ];
     }
 }

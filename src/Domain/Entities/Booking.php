@@ -11,7 +11,7 @@ use LucasLaurens\EventBooking\Domain\States\{Booking\BookingState};
 
 /**
  * @property int $total
- * @property string $status
+ * @property BookingState $state
  * @property int $event_id
  * @property int $user_id
  */
@@ -23,7 +23,7 @@ class Booking extends Model
     protected $fillable = [
         'total',
         'remaining',
-        'status',
+        'state',
         'event_id',
         'user_id',
     ];
@@ -48,7 +48,7 @@ class Booking extends Model
     protected function casts(): array
     {
         return [
-            'status' => BookingState::class,
+            'state' => BookingState::class,
         ];
     }
 }
