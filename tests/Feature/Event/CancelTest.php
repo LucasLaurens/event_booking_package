@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Application\UseCases\Event\CancelAction;
-use LucasLaurens\EventBooking\Application\UseCases\Event\EventDeletingInput;
+use LucasLaurens\EventBooking\Application\UseCases\Event\EventCancellingInput;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Domain\Entities\User;
 use LucasLaurens\EventBooking\Domain\States\Booking\BookingActiveState;
@@ -11,8 +11,8 @@ use LucasLaurens\EventBooking\Domain\States\Event\EventCancelledState;
 use LucasLaurens\EventBooking\Domain\States\Event\EventDraftState;
 use LucasLaurens\EventBooking\Domain\States\Event\EventPublishedState;
 
-describe('Delete an event', function (): void {
-    it('successfully deletes an event', function (): void {
+describe('Cancel an event', function (): void {
+    it('successfully cancels an event', function (): void {
         // Arrange
         /** @var User $owner */
         $owner = User::factory()->create();
@@ -21,7 +21,7 @@ describe('Delete an event', function (): void {
             ->create(['state' => EventPublishedState::$name]);
         
         // Act
-        app(CancelAction::class)->handle(new EventDeletingInput(
+        app(CancelAction::class)->handle(new EventCancellingInput(
             $ownerEventList
         ));
         
