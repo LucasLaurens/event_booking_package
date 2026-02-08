@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Domain\States;
+namespace LucasLaurens\EventBooking\Domain\States\Booking;
 
 use Spatie\ModelStates\{State, StateConfig};
 use Spatie\ModelStates\Exceptions\InvalidConfig;
@@ -17,7 +17,7 @@ abstract class BookingState extends State
     public static function stateList(): array
     {
         return [
-            BookingDraftState::$name,
+            BookingPendingState::$name,
             BookingActiveState::$name,
             BookingDoneState::$name,
             BookingCancelledState::$name,
@@ -31,8 +31,8 @@ abstract class BookingState extends State
     {
         // todo: active to draft
         return parent::config()
-            ->default(BookingDraftState::class)
-            ->allowTransition(BookingDraftState::class, BookingActiveState::class)
+            ->default(BookingPendingState::class)
+            ->allowTransition(BookingPendingState::class, BookingActiveState::class)
             ->allowTransition(BookingActiveState::class, BookingDoneState::class)
             ->allowTransition(BookingActiveState::class, BookingCancelledState::class);
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Migrations\Migration;
+use LucasLaurens\EventBooking\Domain\States\Event\{EventDraftState, EventState};
 
 return new class () extends Migration {
     /**
@@ -24,8 +25,8 @@ return new class () extends Migration {
             $table->integer('threshold')->default(1);
             $table->integer('remaining')->default(1);
             // todo: using const
-            $table->enum('status', ['draft', 'active', 'done', 'cancelled'])
-                ->default('draft');
+            $table->enum('status', EventState::stateList())
+                ->default(EventDraftState::$name);
             $table->unsignedBigInteger('owner_id');
             $table->foreign('owner_id')
                 ->references('id')

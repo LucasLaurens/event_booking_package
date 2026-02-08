@@ -7,7 +7,7 @@ namespace LucasLaurens\EventBooking\Domain\Entities;
 use Spatie\ModelStates\HasStates;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use LucasLaurens\EventBooking\Domain\States\{BookingState};
+use LucasLaurens\EventBooking\Domain\States\{Booking\BookingState};
 
 /**
  * @property int $total
