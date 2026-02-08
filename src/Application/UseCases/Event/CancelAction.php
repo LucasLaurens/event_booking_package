@@ -7,7 +7,7 @@ namespace LucasLaurens\EventBooking\Application\UseCases\Event;
 use Throwable;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Event\EventRepositoryInterface;
 
-readonly class DeleteAction implements EventMustBeDeletable
+readonly class CancelAction implements EventMustBeDeletable
 {
     public function __construct(
         private EventRepositoryInterface $eventRepository
@@ -17,6 +17,6 @@ readonly class DeleteAction implements EventMustBeDeletable
     /** @throws Throwable */
     public function handle(EventDeletingInput $input): void
     {
-        $this->eventRepository->delete($input);
+        $this->eventRepository->cancel($input);
     }
 }

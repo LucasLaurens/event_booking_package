@@ -25,7 +25,7 @@ return new class () extends Migration {
             $table->integer('threshold')->default(1);
             $table->integer('remaining')->default(1);
             // todo: using const
-            $table->enum('status', EventState::stateList())
+            $table->enum('state', EventState::stateList())
                 ->default(EventDraftState::$name);
             $table->unsignedBigInteger('owner_id');
             $table->foreign('owner_id')

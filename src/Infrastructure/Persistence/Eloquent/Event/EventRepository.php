@@ -7,6 +7,7 @@ namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Event;
 use Throwable;
 use Illuminate\Support\Facades\DB;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
+use LucasLaurens\EventBooking\Domain\States\Event\EventCancelledState;
 use LucasLaurens\EventBooking\Application\UseCases\Event\{EventDeletingInput, EventStoringInput, EventUpdatingInput};
 
 class EventRepository implements EventRepositoryInterface
@@ -53,10 +54,10 @@ class EventRepository implements EventRepositoryInterface
     }
 
     /** @throws Throwable */
-    public function delete(EventDeletingInput $input): void
+    public function cancel(EventDeletingInput $input): void
     {
         DB::transaction(function () use ($input): void {
-            $input->event->delete();
+            $input->event->state->transitionTo(EventCancelledState::class);
         });
     }
 }

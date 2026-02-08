@@ -25,7 +25,7 @@ class EventFactory extends Factory
             'price' => rand(2_500, 5_000),
             'has_deposit' => 1,
             'deposit' => rand(1_000, 1_500),
-            'status' => EventDraftState::$name,
+            'state' => EventDraftState::$name,
             'threshold' => 10,
             'remaining' => 10,
             'owner_id' => User::factory(),
