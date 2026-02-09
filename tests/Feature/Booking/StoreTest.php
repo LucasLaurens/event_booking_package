@@ -5,6 +5,7 @@ declare(strict_types=1);
 use LucasLaurens\EventBooking\Application\UseCases\Booking\{EventBookingStoringInput, StoreAction};
 use LucasLaurens\EventBooking\Domain\Entities\{Event, User};
 use LucasLaurens\EventBooking\Domain\States\Booking\BookingPendingState;
+use LucasLaurens\EventBooking\Domain\States\Event\EventPublishedState;
 
 describe('Store an event booking', function (): void {
     it(
@@ -21,7 +22,7 @@ describe('Store an event booking', function (): void {
             /** @var Event $event */
             $event = Event::factory()
                 ->for($owner, 'owner')
-                ->create();
+                ->create(['state' => EventPublishedState::$name]);
 
             $storingInput = new EventBookingStoringInput(
                 $event->id,
@@ -107,6 +108,35 @@ describe('Store an event booking', function (): void {
             // Act + Assert
             $this->expectException(Exception::class);
             $this->expectExceptionMessage('Every event sport have been booked');
+            app(StoreAction::class)->handle($storingInput);
+        }
+    );
+    
+    it(
+        /**
+         * @throws Throwable
+         */
+        'fails to book an event when this one is not published yet',
+        function (): void {
+            // Arrange
+            /** @var User $owner */
+            $owner = User::factory()->create();
+            /** @var User $user */
+            $user = User::factory()->create();
+            /** @var Event $event */
+            $event = Event::factory()
+                ->for($owner, 'owner')
+                ->create();
+            
+            $storingInput = new EventBookingStoringInput(
+                $event->id,
+                $user->id,
+                $event->price,
+            );
+            
+            // Act + Assert
+            $this->expectException(Exception::class);
+            $this->expectExceptionMessage('Event unavailable for booking');
             app(StoreAction::class)->handle($storingInput);
         }
     );

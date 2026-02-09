@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Domain\Entities;
 
+use Exception;
 use Spatie\ModelStates\HasStates;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use LucasLaurens\EventBooking\Domain\States\{Booking\BookingState};
+use LucasLaurens\EventBooking\Domain\States\{
+    Booking\BookingState,
+    Event\EventPublishedState};
 
 /**
  * @property int $total
@@ -50,5 +53,17 @@ class Booking extends Model
         return [
             'state' => BookingState::class,
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Booking $booking): void {
+            $booking->loadMissing('event');
+
+            throw_if(
+                !$booking->event || ! $booking->event->state->equals(EventPublishedState::class),
+                new Exception('Event unavailable for booking')
+            );
+        });
     }
 }
