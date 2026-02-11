@@ -7,7 +7,7 @@ namespace LucasLaurens\EventBooking\Application\UseCases\Event;
 use Throwable;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Event\EventRepositoryInterface;
 
-readonly class PublishAction implements EventMustBePublishable
+readonly class PublishAction implements EventStateMustBeMutable
 {
     public function __construct(
         private EventRepositoryInterface $eventRepository
@@ -15,7 +15,7 @@ readonly class PublishAction implements EventMustBePublishable
     }
 
     /** @throws Throwable */
-    public function handle(EventPublishingInput $input): void
+    public function handle(EventStateInput $input): void
     {
         $this->eventRepository->publish($input);
     }
