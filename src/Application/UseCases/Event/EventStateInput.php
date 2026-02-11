@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Application\UseCases\Event;
 
-use LucasLaurens\EventBooking\Domain\Entities\Event;
+use LucasLaurens\EventBooking\Domain\States\Event\EventState;
 
-class EventCancellingInput
+class EventStateInput
 {
     public function __construct(
-        public Event $event
+        public EventState $state
     ) {
     }
 }

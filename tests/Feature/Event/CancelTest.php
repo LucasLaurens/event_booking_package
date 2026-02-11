@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Application\UseCases\Event\CancelAction;
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventCancellingInput;
+use LucasLaurens\EventBooking\Application\UseCases\Event\EventStateInput;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Domain\Entities\User;
 use LucasLaurens\EventBooking\Domain\States\Booking\BookingActiveState;
@@ -21,8 +22,8 @@ describe('Cancel an event', function (): void {
             ->create(['state' => EventPublishedState::$name]);
         
         // Act
-        app(CancelAction::class)->handle(new EventCancellingInput(
-            $ownerEventList
+        app(CancelAction::class)->handle(new EventStateInput(
+            $ownerEventList->state
         ));
         
         // Assert

@@ -4,15 +4,10 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Tests\Feature\Event;
 
-use LucasLaurens\EventBooking\Application\UseCases\Event\CancelAction;
-use LucasLaurens\EventBooking\Application\UseCases\Event\EventCancellingInput;
-use LucasLaurens\EventBooking\Application\UseCases\Event\EventPublishingInput;
+use LucasLaurens\EventBooking\Application\UseCases\Event\EventStateInput;
 use LucasLaurens\EventBooking\Application\UseCases\Event\PublishAction;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Domain\Entities\User;
-use LucasLaurens\EventBooking\Domain\States\Booking\BookingActiveState;
-use LucasLaurens\EventBooking\Domain\States\Event\EventCancelledState;
-use LucasLaurens\EventBooking\Domain\States\Event\EventDraftState;
 use LucasLaurens\EventBooking\Domain\States\Event\EventPublishedState;
 
 describe('Publish an event', function (): void {
@@ -27,8 +22,8 @@ describe('Publish an event', function (): void {
         
         // Act
         app(PublishAction::class)->handle(
-            new EventPublishingInput(
-                $ownerEventList
+            new EventStateInput(
+                $ownerEventList->state,
             )
         );
         

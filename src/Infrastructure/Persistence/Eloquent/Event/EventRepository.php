@@ -8,8 +8,8 @@ use Throwable;
 use Illuminate\Support\Facades\DB;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Domain\States\Event\{EventCancelledState, EventPublishedState};
-use LucasLaurens\EventBooking\Application\UseCases\Event\{EventCancellingInput,
-    EventPublishingInput,
+use LucasLaurens\EventBooking\Application\UseCases\Event\{
+    EventStateInput,
     EventStoringInput,
     EventUpdatingInput};
 
@@ -57,18 +57,18 @@ class EventRepository implements EventRepositoryInterface
     }
 
     /** @throws Throwable */
-    public function cancel(EventCancellingInput $input): void
+    public function cancel(EventStateInput $input): void
     {
         DB::transaction(function () use ($input): void {
-            $input->event->state->transitionTo(EventCancelledState::class);
+            $input->state->transitionTo(EventCancelledState::class);
         });
     }
 
     /** @throws Throwable */
-    public function publish(EventPublishingInput $input): void
+    public function publish(EventStateInput $input): void
     {
         DB::transaction(function () use ($input): void {
-            $input->event->state->transitionTo(EventPublishedState::class);
+            $input->state->transitionTo(EventPublishedState::class);
         });
     }
 }
