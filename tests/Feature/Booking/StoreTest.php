@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use LucasLaurens\EventBooking\Application\UseCases\Booking\{EventBookingStoringInput, StoreAction};
+use LucasLaurens\EventBooking\Application\UseCases\Booking\{Store\EventBookingStoringInput, Store\StoreAction};
 use LucasLaurens\EventBooking\Domain\Entities\{Event, User};
 use LucasLaurens\EventBooking\Domain\States\Booking\BookingPendingState;
 use LucasLaurens\EventBooking\Domain\States\Event\EventPublishedState;

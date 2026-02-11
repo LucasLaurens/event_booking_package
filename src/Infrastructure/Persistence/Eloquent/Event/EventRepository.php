@@ -7,16 +7,14 @@ namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Event;
 use Throwable;
 use Illuminate\Support\Facades\DB;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
+use LucasLaurens\EventBooking\Application\UseCases\Event\{EventStateInput
+    };
 use LucasLaurens\EventBooking\Domain\States\Event\{EventCancelledState, EventPublishedState};
-use LucasLaurens\EventBooking\Application\UseCases\Event\{
-    EventStateInput,
-    EventStoringInput,
-    EventUpdatingInput};
 
 class EventRepository implements EventRepositoryInterface
 {
     /** @throws Throwable */
-    public function store(EventStoringInput $input): void
+    public function store(\LucasLaurens\EventBooking\Application\UseCases\Event\Store\EventStoringInput $input): void
     {
         DB::transaction(function () use ($input): void {
             /** @var array<string, mixed> $eventAttributeToStore */
@@ -36,7 +34,7 @@ class EventRepository implements EventRepositoryInterface
     }
 
     /** @throws Throwable */
-    public function update(EventUpdatingInput $input): void
+    public function update(\LucasLaurens\EventBooking\Application\UseCases\Event\Update\EventUpdatingInput $input): void
     {
         DB::transaction(function () use ($input): void {
             /** @var Event $event */

@@ -9,7 +9,7 @@ use Throwable;
 use Illuminate\Support\Facades\DB;
 use LucasLaurens\EventBooking\Domain\Events\EventBooking;
 use LucasLaurens\EventBooking\Domain\Entities\{Booking, Event};
-use LucasLaurens\EventBooking\Application\UseCases\Booking\EventBookingStoringInput;
+use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\EventBookingStoringInput;
 
 class EventBookingRepository implements EventBookingRepositoryInterface
 {

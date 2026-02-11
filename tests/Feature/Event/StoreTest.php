@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use LucasLaurens\EventBooking\Application\UseCases\Event\EventStoringInput;
-use LucasLaurens\EventBooking\Application\UseCases\Event\StoreAction;
+use LucasLaurens\EventBooking\Application\UseCases\Event\Store\EventStoringInput;
+use LucasLaurens\EventBooking\Application\UseCases\Event\Store\StoreAction;
 use LucasLaurens\EventBooking\Domain\Entities\User;
 use LucasLaurens\EventBooking\Domain\States\Event\EventDraftState;
 
