@@ -2,11 +2,9 @@
 
 declare(strict_types=1);
 
+use LucasLaurens\EventBooking\Application\UseCases\Event\{Update\EventUpdatingInput, Update\UpdateAction};
 use LucasLaurens\EventBooking\Domain\Entities\{Event, User};
-use LucasLaurens\EventBooking\Application\UseCases\Event\{EventUpdatingInput, UpdateAction};
-use LucasLaurens\EventBooking\Domain\States\Booking\BookingActiveState;
 use LucasLaurens\EventBooking\Domain\States\Event\EventDraftState;
-use LucasLaurens\EventBooking\Domain\States\Event\EventPublishedState;
 
 describe('Update an event', function (): void {
     it('successfully update an existing event', function (): void {

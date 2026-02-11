@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Application\UseCases\Event;
+namespace LucasLaurens\EventBooking\Application\UseCases\Event\Update;
 
 use Throwable;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Event\EventRepositoryInterface;
 
-readonly class StoreAction implements EventMustBeStorable
+readonly class UpdateAction implements EventMustBeUpdatable
 {
     public function __construct(
         private EventRepositoryInterface $eventRepository
@@ -15,8 +15,8 @@ readonly class StoreAction implements EventMustBeStorable
     }
 
     /** @throws Throwable */
-    public function handle(EventStoringInput $input): void
+    public function handle(EventUpdatingInput $input): void
     {
-        $this->eventRepository->store($input);
+        $this->eventRepository->update($input);
     }
 }
