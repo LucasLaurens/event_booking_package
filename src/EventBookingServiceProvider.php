@@ -18,7 +18,7 @@ use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Booking\{
     EventBookingRepositoryInterface
 };
 
-final class EventBookingServiceProvider extends ServiceProvider
+class EventBookingServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
