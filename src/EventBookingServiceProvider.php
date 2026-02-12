@@ -7,7 +7,7 @@ namespace LucasLaurens\EventBooking;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\{DB, Event};
-use LucasLaurens\EventBooking\Domain\Events\EventBooking;
+use LucasLaurens\EventBooking\Domain\Events\BookingEvent;
 use LucasLaurens\EventBooking\Application\Listeners\DecreaseEventSpot;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Event\{
     EventRepository,
@@ -68,7 +68,7 @@ class EventBookingServiceProvider extends ServiceProvider
     private function configureEventListener(): void
     {
         Event::listen(
-            EventBooking::class,
+            BookingEvent::class,
             DecreaseEventSpot::class,
         );
     }
