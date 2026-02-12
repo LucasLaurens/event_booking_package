@@ -7,7 +7,7 @@ namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Booking;
 use Exception;
 use Throwable;
 use Illuminate\Support\Facades\DB;
-use LucasLaurens\EventBooking\Domain\Events\EventBooking;
+use LucasLaurens\EventBooking\Domain\Events\BookingEvent;
 use LucasLaurens\EventBooking\Domain\Entities\{Booking, Event};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\EventBookingStoringInput;
 
@@ -40,7 +40,7 @@ class EventBookingRepository implements EventBookingRepositoryInterface
 
             Booking::query()->create($eventBookingAttributeToStore);
 
-            event(new EventBooking($targetedEvent));
+            event(new BookingEvent($targetedEvent));
         });
     }
 }
