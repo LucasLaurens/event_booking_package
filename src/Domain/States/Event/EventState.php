@@ -19,7 +19,7 @@ abstract class EventState extends State
             EventDraftState::$name,
             EventPublishedState::$name,
             EventDoneState::$name,
-            EventCancelledState::$name,
+            EventClosedState::$name,
         ];
     }
 
@@ -32,6 +32,6 @@ abstract class EventState extends State
             ->default(EventDraftState::class)
             ->allowTransition(EventDraftState::class, EventPublishedState::class)
             ->allowTransition(EventPublishedState::class, EventDoneState::class)
-            ->allowTransition(EventPublishedState::class, EventCancelledState::class);
+            ->allowTransition(EventPublishedState::class, EventClosedState::class);
     }
 }

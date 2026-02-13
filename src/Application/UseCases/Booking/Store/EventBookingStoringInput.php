@@ -26,7 +26,7 @@ class EventBookingStoringInput extends Data
             IntegerType,
             Min(0)
         ]
-        public readonly int $total = 0,
+        public readonly int $total = 0
     ) {
     }
 }

@@ -23,7 +23,6 @@ class EventFactory extends Factory
             'description' => fake()->sentence(),
             'scheduled_at' => now()->copy()->addDays(rand(5, 10)),
             'price' => rand(2_500, 5_000),
-            'has_deposit' => 1,
             'deposit' => rand(1_000, 1_500),
             'state' => EventDraftState::$name,
             'threshold' => 10,

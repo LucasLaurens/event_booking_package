@@ -7,8 +7,9 @@ namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Booking;
 use Exception;
 use Throwable;
 use Illuminate\Support\Facades\DB;
-use LucasLaurens\EventBooking\Domain\Events\BookingEvent;
 use LucasLaurens\EventBooking\Domain\Entities\{Booking, Event};
+use LucasLaurens\EventBooking\Domain\States\Event\EventPublishedState;
+use LucasLaurens\EventBooking\Domain\Events\{TargetedBooking, TargetedEvent};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\EventBookingStoringInput;
 
 class EventBookingRepository implements EventBookingRepositoryInterface
@@ -16,7 +17,6 @@ class EventBookingRepository implements EventBookingRepositoryInterface
     /** @throws Throwable */
     public function store(EventBookingStoringInput $input): void
     {
-        // todo: store by specific feature rules
         DB::transaction(function () use ($input): void {
             /** @var array<string, mixed> $eventBookingAttributeToStore */
             $eventBookingAttributeToStore = $input->all();
@@ -29,6 +29,11 @@ class EventBookingRepository implements EventBookingRepositoryInterface
                 );
 
             // todo: create an application exception
+            // todo: better dispatch of exception throwing
+            throw_if(
+                ! $targetedEvent->state->equals(EventPublishedState::class),
+                new Exception('Event unavailable for booking')
+            );
             throw_if(
                 $targetedEvent->scheduled_at <= now()->startOfDay(),
                 new Exception('Event scheduling is passed')
@@ -38,9 +43,11 @@ class EventBookingRepository implements EventBookingRepositoryInterface
                 new Exception('Every event sport have been booked')
             );
 
-            Booking::query()->create($eventBookingAttributeToStore);
+            $targetedBooking = Booking::query()->make($eventBookingAttributeToStore);
 
-            event(new BookingEvent($targetedEvent));
+            event(new TargetedBooking($targetedBooking));
+            event(new TargetedEvent($targetedEvent));
+            $targetedBooking->save();
         });
     }
 }

@@ -23,7 +23,6 @@ class EventResource extends JsonResource
             'description' => $event->description,
             'scheduled_at' => $event->scheduled_at,
             'price' => $event->price,
-            'has_deposit' => $event->has_deposit,
             'deposit' => $event->deposit,
             'state' => $event->state,
         ];

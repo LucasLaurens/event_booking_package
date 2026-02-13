@@ -6,15 +6,17 @@ namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Event;
 
 use Throwable;
 use LucasLaurens\EventBooking\Application\UseCases\Event\{EventStateInput
-    };
+};
+use LucasLaurens\EventBooking\Application\UseCases\Event\Store\EventStoringInput;
+use LucasLaurens\EventBooking\Application\UseCases\Event\Update\EventUpdatingInput;
 
 interface EventRepositoryInterface
 {
     /** @throws Throwable */
-    public function store(\LucasLaurens\EventBooking\Application\UseCases\Event\Store\EventStoringInput $input): void;
+    public function store(EventStoringInput $input): void;
 
     /** @throws Throwable */
-    public function update(\LucasLaurens\EventBooking\Application\UseCases\Event\Update\EventUpdatingInput $input): void;
+    public function update(EventUpdatingInput $input): void;
 
     /** @throws Throwable */
     public function cancel(EventStateInput $input): void;

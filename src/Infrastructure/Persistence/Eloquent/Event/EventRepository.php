@@ -8,13 +8,15 @@ use Throwable;
 use Illuminate\Support\Facades\DB;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Application\UseCases\Event\{EventStateInput
-    };
-use LucasLaurens\EventBooking\Domain\States\Event\{EventCancelledState, EventPublishedState};
+};
+use LucasLaurens\EventBooking\Application\UseCases\Event\Store\EventStoringInput;
+use LucasLaurens\EventBooking\Application\UseCases\Event\Update\EventUpdatingInput;
+use LucasLaurens\EventBooking\Domain\States\Event\{EventClosedState, EventPublishedState};
 
 class EventRepository implements EventRepositoryInterface
 {
     /** @throws Throwable */
-    public function store(\LucasLaurens\EventBooking\Application\UseCases\Event\Store\EventStoringInput $input): void
+    public function store(EventStoringInput $input): void
     {
         DB::transaction(function () use ($input): void {
             /** @var array<string, mixed> $eventAttributeToStore */
@@ -23,7 +25,6 @@ class EventRepository implements EventRepositoryInterface
                 'description',
                 'scheduled_at',
                 'price',
-                'has_deposit',
                 'deposit',
                 'threshold',
                 'remaining',
@@ -34,7 +35,7 @@ class EventRepository implements EventRepositoryInterface
     }
 
     /** @throws Throwable */
-    public function update(\LucasLaurens\EventBooking\Application\UseCases\Event\Update\EventUpdatingInput $input): void
+    public function update(EventUpdatingInput $input): void
     {
         DB::transaction(function () use ($input): void {
             /** @var Event $event */
@@ -45,7 +46,6 @@ class EventRepository implements EventRepositoryInterface
                 'description' => $input->description ?? $event->description,
                 'scheduled_at' => $input->scheduled_at ?? $event->scheduled_at,
                 'price' => $input->price ?? $event->price,
-                'has_deposit' => $input->has_deposit ?? $event->has_deposit,
                 'deposit' => $input->deposit ?? $event->deposit,
                 'threshold' => $input->threshold ?? $event->threshold,
                 'remaining' => $input->remaining ?? $event->remaining,
@@ -58,7 +58,7 @@ class EventRepository implements EventRepositoryInterface
     public function cancel(EventStateInput $input): void
     {
         DB::transaction(function () use ($input): void {
-            $input->state->transitionTo(EventCancelledState::class);
+            $input->state->transitionTo(EventClosedState::class);
         });
     }
 

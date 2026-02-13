@@ -16,7 +16,6 @@ return new class () extends Migration {
         Schema::create('bookings', function (Blueprint $table): void {
             $table->id();
             $table->integer('total')->default(0);
-            // todo: Is this a real need ?
             $table->integer('remaining')->default(0);
             $table->enum('state', BookingState::stateList())
                 ->default(BookingPendingState::$name);

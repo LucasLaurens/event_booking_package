@@ -45,8 +45,8 @@
     "scripts": {
         "rector": "php vendor/bin/rector",
         "stan": "php vendor/bin/phpstan analyse --memory-limit=2G",
-        "pest": "php vendor/bin/pest",
-        "pint": "php vendor/bin/pint",
+        "test": "php vendor/bin/pest",
+        "lint": "php vendor/bin/pint",
         "analyse": "php vendor/bin/rector && php vendor/bin/pint && php vendor/bin/phpstan analyse --memory-limit=2G && php vendor/bin/pest"
     },
     "extra": {
