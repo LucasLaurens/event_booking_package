@@ -19,12 +19,9 @@ return new class () extends Migration {
             $table->string('description');
             $table->timestamp('scheduled_at')->nullable();
             $table->integer('price')->default(0);
-            $table->tinyInteger('has_deposit')->default(0);
             $table->integer('deposit')->default(0);
-            // todo: add has_threshold
             $table->integer('threshold')->default(1);
             $table->integer('remaining')->default(1);
-            // todo: using const
             $table->enum('state', EventState::stateList())
                 ->default(EventDraftState::$name);
             $table->unsignedBigInteger('owner_id');

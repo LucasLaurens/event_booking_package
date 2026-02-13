@@ -9,14 +9,14 @@ use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 
-readonly class BookingEvent
+class TargetedEvent
 {
     use Dispatchable;
     use InteractsWithSockets;
     use SerializesModels;
 
     public function __construct(
-        public Event $targetedEvent,
+        public Event $target,
     ) {
     }
 }

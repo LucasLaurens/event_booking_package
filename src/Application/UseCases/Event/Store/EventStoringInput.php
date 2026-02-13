@@ -15,7 +15,6 @@ use Spatie\LaravelData\Attributes\Validation\{Date,
     Max,
     Min,
     Required,
-    RequiredIf,
     Sometimes,
     StringType};
 
@@ -47,14 +46,6 @@ class EventStoringInput extends Data
         public readonly int $price = 0,
         #[
             Required,
-            IntegerType,
-            Min(0),
-            Max(1)
-        ]
-        public readonly int $has_deposit = 0,
-        #[
-            Required,
-            RequiredIf('has_deposit'),
             LessThan('price'),
             IntegerType,
             Min(0),

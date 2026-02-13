@@ -11,11 +11,9 @@ use Spatie\LaravelData\Casts\DateTimeInterfaceCast;
 use Spatie\LaravelData\Attributes\Validation\{Date,
     DateFormat,
     IntegerType,
-    LessThan,
     Max,
     Min,
     Required,
-    RequiredIf,
     Sometimes,
     StringType};
 
@@ -54,22 +52,6 @@ class EventUpdatingInput extends Data
             Min(0)
         ]
         public readonly int $price = 0,
-        #[
-            Sometimes,
-            Required,
-            IntegerType,
-            Min(0),
-            Max(1)
-        ]
-        public readonly int $has_deposit = 0,
-        #[
-            Sometimes,
-            RequiredIf('has_deposit'),
-            LessThan('price'),
-            IntegerType,
-            Min(0),
-        ]
-        public readonly int $deposit = 0,
         #[
             Required,
             IntegerType,

@@ -19,7 +19,6 @@ describe('Update an event', function (): void {
                 'scheduled_At' => $scheduleAt = now()->copy()->addDays(rand(5, 10)),
                 'price' => rand(2_500, 5_000),
                 'state' => EventDraftState::$name,
-                'has_deposit' => 1,
                 'deposit' => rand(1_000, 1_500),
                 'threshold' => 10,
                 'remaining' => 10,

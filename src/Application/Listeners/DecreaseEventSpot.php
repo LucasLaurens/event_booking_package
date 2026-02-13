@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Application\Listeners;
 
-use LucasLaurens\EventBooking\Domain\Events\BookingEvent;
+use LucasLaurens\EventBooking\Domain\Events\TargetedEvent;
 
 readonly class DecreaseEventSpot
 {
-    public function handle(BookingEvent $event): void
+    public function handle(TargetedEvent $event): void
     {
-        $event->targetedEvent->decrement('remaining');
+        $event->target->decrement('remaining');
     }
 }

@@ -19,7 +19,6 @@ use LucasLaurens\EventBooking\Database\Factories\EventFactory;
  * @property string $description
  * @property Carbon $scheduled_at
  * @property int $price
- * @property int $has_deposit - todo: transform to bool
  * @property int $deposit
  * @property EventState $state
  * @property int $threshold
@@ -38,8 +37,6 @@ class Event extends Model
         'description',
         'scheduled_at',
         'price',
-        // todo: transform to bool
-        'has_deposit',
         'deposit',
         'state',
         'threshold',

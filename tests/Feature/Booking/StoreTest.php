@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use LucasLaurens\EventBooking\Domain\States\Booking\BookingActiveState;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\{Store\EventBookingStoringInput, Store\StoreAction};
 use LucasLaurens\EventBooking\Domain\Entities\{Event, User};
 use LucasLaurens\EventBooking\Domain\States\Booking\BookingPendingState;
@@ -12,7 +13,7 @@ describe('Store an event booking', function (): void {
         /**
          * @throws Throwable
          */
-        'successfully register an event booking',
+        'successfully register an event booking with an unpaid deposit',
         function (): void {
             // Arrange
             /** @var User $owner */
@@ -22,12 +23,16 @@ describe('Store an event booking', function (): void {
             /** @var Event $event */
             $event = Event::factory()
                 ->for($owner, 'owner')
-                ->create(['state' => EventPublishedState::$name]);
+                ->create([
+                    'state' => EventPublishedState::$name,
+                    'price' => 25_000, // 25€
+                    'deposit' => 5_000, // 5€
+                ]);
 
             $storingInput = new EventBookingStoringInput(
                 $event->id,
                 $user->id,
-                $event->price,
+                $total = 0
             );
 
             // Act
@@ -42,8 +47,56 @@ describe('Store an event booking', function (): void {
             ]);
             $this->assertDatabaseCount('bookings', 1);
             $this->assertDatabaseHas('bookings', [
-                'total' => $event->price,
-                    'state' => BookingPendingState::$name,
+                'total' => $total,
+                'remaining' => $event->price,
+                'state' => BookingPendingState::$name,
+                'event_id' => $event->id,
+                'user_id' => $user->id,
+            ]);
+        }
+    );
+    
+    it(
+    /**
+     * @throws Throwable
+     */
+        'successfully register an event booking with a paid deposit',
+        function (): void {
+            // Arrange
+            /** @var User $owner */
+            $owner = User::factory()->create();
+            /** @var User $user */
+            $user = User::factory()->create();
+            /** @var Event $event */
+            $event = Event::factory()
+                ->for($owner, 'owner')
+                ->create([
+                    'state' => EventPublishedState::$name,
+                    'price' => 25_000, // 25€
+                    'deposit' => $deposit = 5_000, // 5€
+                ]);
+            
+            $storingInput = new EventBookingStoringInput(
+                $event->id,
+                $user->id,
+                $total = $deposit
+            );
+            
+            // Act
+            app(StoreAction::class)->handle($storingInput);
+            
+            // Assert
+            $this->assertDatabaseCount('events', 1);
+            $this->assertDatabaseHas('events', [
+                'id' => $event->id,
+                'threshold' => $event->threshold,
+                'remaining' => $event->threshold - 1,
+            ]);
+            $this->assertDatabaseCount('bookings', 1);
+            $this->assertDatabaseHas('bookings', [
+                'total' => $deposit,
+                'remaining' => $event->price - $total,
+                'state' => BookingActiveState::$name,
                 'event_id' => $event->id,
                 'user_id' => $user->id,
             ]);
@@ -65,6 +118,7 @@ describe('Store an event booking', function (): void {
             $event = Event::factory()
                 ->for($owner, 'owner')
                 ->create([
+                    'state' => EventPublishedState::$name,
                     'scheduled_at' => now()->subYear(),
                 ]);
             
@@ -96,6 +150,7 @@ describe('Store an event booking', function (): void {
             $event = Event::factory()
                 ->for($owner, 'owner')
                 ->create([
+                    'state' => EventPublishedState::$name,
                     'remaining' => 0,
                 ]);
             
@@ -126,7 +181,7 @@ describe('Store an event booking', function (): void {
             /** @var Event $event */
             $event = Event::factory()
                 ->for($owner, 'owner')
-                ->create();
+                ->create(['scheduled_at' => now()->copy()->addMonth()]);
             
             $storingInput = new EventBookingStoringInput(
                 $event->id,
