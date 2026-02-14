@@ -9,8 +9,10 @@ use Throwable;
 use Illuminate\Support\Facades\DB;
 use LucasLaurens\EventBooking\Domain\Entities\{Booking, Event};
 use LucasLaurens\EventBooking\Domain\States\Event\EventPublishedState;
+use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingStateInput;
 use LucasLaurens\EventBooking\Domain\Events\{TargetedBooking, TargetedEvent};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\EventBookingStoringInput;
+use LucasLaurens\EventBooking\Domain\States\Booking\{BookingActiveState, BookingCancelledState};
 
 class EventBookingRepository implements EventBookingRepositoryInterface
 {
@@ -48,6 +50,19 @@ class EventBookingRepository implements EventBookingRepositoryInterface
             event(new TargetedBooking($targetedBooking));
             event(new TargetedEvent($targetedEvent));
             $targetedBooking->save();
+        });
+    }
+
+    /** @throws Throwable */
+    public function cancel(BookingStateInput $input): void
+    {
+        throw_if(
+            ! $input->state->equals(BookingActiveState::class),
+            new Exception('Unavailable active booking to cancel')
+        );
+
+        DB::transaction(function () use ($input): void {
+            $input->state->transitionTo(BookingCancelledState::class);
         });
     }
 }

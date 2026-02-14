@@ -2,30 +2,39 @@
 
 declare(strict_types=1);
 
+use Carbon\Carbon;
 use LucasLaurens\EventBooking\Application\UseCases\Event\Store\EventStoringInput;
 use LucasLaurens\EventBooking\Application\UseCases\Event\Store\StoreAction;
 use LucasLaurens\EventBooking\Domain\Entities\User;
 use LucasLaurens\EventBooking\Domain\States\Event\EventDraftState;
 
 describe('Store an event', function (): void {
-    it('successfully register an event', function (): void {
+    it('successfully register an event', function (
+        string $name,
+        Carbon $scheduledAt,
+        int $price,
+        int $deposit,
+        int $threshold,
+        int $remaining,
+        string $description,
+    ): void {
         // Arrange
         /** @var User $owner */
         $owner = User::factory()->create();
         $storingInput = new EventStoringInput(
-            implode(' ', fake()->words()),
-            now()->copy()->addDays(rand(5, 10)),
-            rand(2_500, 5_000),
-            rand(1_000, 1_500),
-            10,
-            10,
+            $name,
+            $scheduledAt,
+            $price,
+            $deposit,
+            $threshold,
+            $remaining,
             $owner->id,
-            fake()->sentence()
+            $description,
         );
-        
+
         // Act
         app(StoreAction::class)->handle($storingInput);
-        
+
         // Assert
         $this->assertDatabaseCount('events', 1);
         $this->assertDatabaseHas('events', [
@@ -34,5 +43,5 @@ describe('Store an event', function (): void {
                 ->format('Y-m-d H:i:s'),
             'state' => EventDraftState::$name,
         ]);
-    });
+    })->with('store_event_success');
 });

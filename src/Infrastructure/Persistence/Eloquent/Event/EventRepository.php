@@ -55,7 +55,7 @@ class EventRepository implements EventRepositoryInterface
     }
 
     /** @throws Throwable */
-    public function cancel(EventStateInput $input): void
+    public function close(EventStateInput $input): void
     {
         DB::transaction(function () use ($input): void {
             $input->state->transitionTo(EventClosedState::class);
