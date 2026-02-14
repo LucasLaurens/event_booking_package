@@ -7,9 +7,11 @@ namespace LucasLaurens\EventBooking\Domain\Entities;
 use Spatie\ModelStates\HasStates;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use LucasLaurens\EventBooking\Database\Factories\{BookingFactory};
 use LucasLaurens\EventBooking\Domain\States\{
     Booking\BookingState
-    };
+};
 
 /**
  * @property int $total
@@ -21,6 +23,8 @@ use LucasLaurens\EventBooking\Domain\States\{
  */
 class Booking extends Model
 {
+    /** @use HasFactory<BookingFactory> */
+    use HasFactory;
     use HasStates;
 
     /** @var list<string> */
@@ -54,5 +58,10 @@ class Booking extends Model
         return [
             'state' => BookingState::class,
         ];
+    }
+
+    protected static function newFactory(): BookingFactory
+    {
+        return new BookingFactory();
     }
 }

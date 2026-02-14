@@ -19,7 +19,7 @@ interface EventRepositoryInterface
     public function update(EventUpdatingInput $input): void;
 
     /** @throws Throwable */
-    public function cancel(EventStateInput $input): void;
+    public function close(EventStateInput $input): void;
 
     /** @throws Throwable */
     public function publish(EventStateInput $input): void;

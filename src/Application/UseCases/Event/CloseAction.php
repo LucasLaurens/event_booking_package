@@ -7,7 +7,7 @@ namespace LucasLaurens\EventBooking\Application\UseCases\Event;
 use Throwable;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Event\EventRepositoryInterface;
 
-readonly class CancelAction implements EventStateMustBeMutable
+readonly class CloseAction implements EventStateMustBeMutable
 {
     public function __construct(
         private EventRepositoryInterface $eventRepository
@@ -17,6 +17,6 @@ readonly class CancelAction implements EventStateMustBeMutable
     /** @throws Throwable */
     public function handle(EventStateInput $input): void
     {
-        $this->eventRepository->cancel($input);
+        $this->eventRepository->close($input);
     }
 }
