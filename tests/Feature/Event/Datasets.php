@@ -8,7 +8,7 @@ use LucasLaurens\EventBooking\Domain\States\Event\EventDraftState;
 use LucasLaurens\EventBooking\Domain\States\Event\EventPublishedState;
 
 dataset('store_event_success', [
-    'default event' => function () {
+    'new event' => function () {
         $owner = User::factory()->create();
 
         return [
@@ -25,7 +25,7 @@ dataset('store_event_success', [
 ]);
 
 dataset('update_event_success', [
-    'default update' => function () {
+    'update owner event' => function () {
         $user = User::factory()->create();
         /** @var Event $event */
         $event = Event::factory()
