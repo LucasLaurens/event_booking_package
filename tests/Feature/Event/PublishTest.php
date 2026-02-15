@@ -2,38 +2,26 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Tests\Feature\Event;
-
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventStateInput;
 use LucasLaurens\EventBooking\Application\UseCases\Event\PublishAction;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
-use LucasLaurens\EventBooking\Domain\Entities\User;
 use LucasLaurens\EventBooking\Domain\States\Event\EventPublishedState;
 
 describe('Publish an event', function (): void {
-    it('successfully publish an event', function (): void {
+    it('successfully publish an event', function (Event $event): void {
         // Arrange
-        /** @var User $owner */
-        $owner = User::factory()->create();
-        /** @var Event $ownerEventList */
-        $ownerEventList = Event::factory()
-            ->for($owner, 'owner')
-            ->create();
-        
+        $stateInput = new EventStateInput($event->state);
+
         // Act
-        app(PublishAction::class)->handle(
-            new EventStateInput(
-                $ownerEventList->state,
-            )
-        );
-        
+        app(PublishAction::class)->handle($stateInput);
+
         // Assert
         $this->assertDatabaseCount('events', 1);
         $this->assertDatabaseHas('events', [
-            'name' => $ownerEventList->name,
-            'scheduled_at' => $ownerEventList->scheduled_at
+            'name' => $event->name,
+            'scheduled_at' => $event->scheduled_at
                 ->format('Y-m-d H:i:s'),
             'state' => EventPublishedState::$name,
         ]);
-    });
+    })->with('publish_event_success');
 });

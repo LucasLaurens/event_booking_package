@@ -10,6 +10,7 @@ use LucasLaurens\EventBooking\Domain\States\Event\EventDraftState;
 
 describe('Store an event', function (): void {
     it('successfully register an event', function (
+        User $owner,
         string $name,
         Carbon $scheduledAt,
         int $price,
@@ -19,8 +20,6 @@ describe('Store an event', function (): void {
         string $description,
     ): void {
         // Arrange
-        /** @var User $owner */
-        $owner = User::factory()->create();
         $storingInput = new EventStoringInput(
             $name,
             $scheduledAt,
