@@ -7,15 +7,8 @@ use LucasLaurens\EventBooking\Domain\Entities\{Event, User};
 use LucasLaurens\EventBooking\Domain\States\Event\EventDraftState;
 
 describe('Update an event', function (): void {
-    it('successfully update an existing event', function (array $eventOverrides, array $updatingData): void {
+    it('successfully update an existing event', function (Event $event, User $owner, array $updatingData): void {
         // Arrange
-        /** @var User $owner */
-        $owner = User::factory()->create();
-        /** @var Event $event */
-        $event = Event::factory()
-            ->for($owner, 'owner')
-            ->create($eventOverrides);
-
         $updatingInput = new EventUpdatingInput(
             id: $event->id,
             name: $updatingData['name'],

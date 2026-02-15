@@ -12,21 +12,8 @@ describe('Store an event booking', function (): void {
         /**
          * @throws Throwable
          */
-        function (int $total, string $expectedState, int $expectedRemaining): void {
+        function (Event $event, User $user, int $total, string $expectedState): void {
             // Arrange
-            /** @var User $owner */
-            $owner = User::factory()->create();
-            /** @var User $user */
-            $user = User::factory()->create();
-            /** @var Event $event */
-            $event = Event::factory()
-                ->for($owner, 'owner')
-                ->create([
-                    'state' => EventPublishedState::$name,
-                    'price' => 25_000,
-                    'deposit' => 5_000,
-                ]);
-
             $storingInput = new EventBookingStoringInput(
                 $event->id,
                 $user->id,
@@ -46,7 +33,7 @@ describe('Store an event booking', function (): void {
             $this->assertDatabaseCount('bookings', 1);
             $this->assertDatabaseHas('bookings', [
                 'total' => $total,
-                'remaining' => $expectedRemaining,
+                'remaining' => $event->price - $total,
                 'state' => $expectedState,
                 'event_id' => $event->id,
                 'user_id' => $user->id,
@@ -59,17 +46,8 @@ describe('Store an event booking', function (): void {
         /**
          * @throws Throwable
          */
-        function (array $eventOverrides, string $expectedMessage): void {
+        function (Event $event, User $user, string $expectedMessage): void {
             // Arrange
-            /** @var User $owner */
-            $owner = User::factory()->create();
-            /** @var User $user */
-            $user = User::factory()->create();
-            /** @var Event $event */
-            $event = Event::factory()
-                ->for($owner, 'owner')
-                ->create($eventOverrides);
-
             $storingInput = new EventBookingStoringInput(
                 $event->id,
                 $user->id,
