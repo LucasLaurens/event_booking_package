@@ -15,4 +15,7 @@ interface EventBookingRepositoryInterface
 
     /** @throws Throwable */
     public function cancel(BookingStateInput $input): void;
+
+    /** @throws Throwable */
+    public function finish(BookingStateInput $input): void;
 }
