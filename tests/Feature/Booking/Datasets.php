@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Domain\Entities\User;
 use LucasLaurens\EventBooking\Domain\States\Booking\BookingActiveState;
 use LucasLaurens\EventBooking\Domain\States\Booking\BookingPendingState;
+use LucasLaurens\EventBooking\Domain\States\Event\EventDoneState;
 use LucasLaurens\EventBooking\Domain\States\Event\EventPublishedState;
 
 dataset('store_booking_success', [
@@ -80,4 +82,29 @@ dataset('cancel_booking_failures', [
         ['state' => BookingPendingState::$name],
         'Unavailable active booking to cancel',
     ],
+]);
+
+dataset('finish_booking_success', [
+    'finish active booking event' => function () {
+        $user = User::factory()->create();
+        /** @var Event $event */
+        $event = Event::factory()
+            ->for($user, 'owner')
+            ->create([
+                'state' => EventDoneState::$name,
+                'price' => 25_000,
+                'deposit' => 5_000,
+            ]);
+        
+        $booking = Booking::factory()
+            ->for($event, 'event')
+            ->for($user, 'user')
+            ->create([
+                'total' => 25_000,
+                'remaining' => 0,
+                'state' => BookingActiveState::$name
+            ]);
+        
+        return [$user, $event, $booking];
+    },
 ]);

@@ -12,7 +12,7 @@ use LucasLaurens\EventBooking\Domain\States\Event\EventPublishedState;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingStateInput;
 use LucasLaurens\EventBooking\Domain\Events\{TargetedBooking, TargetedEvent};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\EventBookingStoringInput;
-use LucasLaurens\EventBooking\Domain\States\Booking\{BookingActiveState, BookingCancelledState};
+use LucasLaurens\EventBooking\Domain\States\Booking\{BookingActiveState, BookingCancelledState, BookingDoneState};
 
 class EventBookingRepository implements EventBookingRepositoryInterface
 {
@@ -63,6 +63,18 @@ class EventBookingRepository implements EventBookingRepositoryInterface
 
         DB::transaction(function () use ($input): void {
             $input->state->transitionTo(BookingCancelledState::class);
+        });
+    }
+
+    public function finish(BookingStateInput $input): void
+    {
+        throw_if(
+            ! $input->state->equals(BookingActiveState::class),
+            new Exception('Unavailable active booking to finish')
+        );
+
+        DB::transaction(function () use ($input): void {
+            $input->state->transitionTo(BookingDoneState::class);
         });
     }
 }
