@@ -11,6 +11,7 @@ use LucasLaurens\EventBooking\Domain\Entities\{Booking, Event};
 use LucasLaurens\EventBooking\Domain\States\Event\EventPublishedState;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingStateInput;
 use LucasLaurens\EventBooking\Domain\Events\{TargetedBooking, TargetedEvent};
+use LucasLaurens\EventBooking\Application\UseCases\Event\EventSchedulingInput;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\EventBookingStoringInput;
 use LucasLaurens\EventBooking\Domain\States\Booking\{BookingActiveState, BookingCancelledState, BookingDoneState};
 
@@ -66,15 +67,20 @@ class EventBookingRepository implements EventBookingRepositoryInterface
         });
     }
 
-    public function finish(BookingStateInput $input): void
+    public function finish(EventSchedulingInput $schedulingInput): void
     {
         throw_if(
-            ! $input->state->equals(BookingActiveState::class),
+            $schedulingInput->scheduledAt->isFuture(),
+            new Exception('The event has not already been passed')
+        );
+
+        throw_if(
+            ! $schedulingInput->state->equals(BookingActiveState::class),
             new Exception('Unavailable active booking to finish')
         );
 
-        DB::transaction(function () use ($input): void {
-            $input->state->transitionTo(BookingDoneState::class);
+        DB::transaction(function () use ($schedulingInput): void {
+            $schedulingInput->state->transitionTo(BookingDoneState::class);
         });
     }
 }

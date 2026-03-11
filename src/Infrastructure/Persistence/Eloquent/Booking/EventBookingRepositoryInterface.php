@@ -6,6 +6,7 @@ namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Booking;
 
 use Throwable;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingStateInput;
+use LucasLaurens\EventBooking\Application\UseCases\Event\EventSchedulingInput;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\EventBookingStoringInput;
 
 interface EventBookingRepositoryInterface
@@ -17,5 +18,5 @@ interface EventBookingRepositoryInterface
     public function cancel(BookingStateInput $input): void;
 
     /** @throws Throwable */
-    public function finish(BookingStateInput $input): void;
+    public function finish(EventSchedulingInput $schedulingInput): void;
 }

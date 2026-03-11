@@ -84,6 +84,19 @@ dataset('cancel_booking_failures', [
     ],
 ]);
 
+dataset('finish_booking_failures', [
+    'event in the past' => fn () => [
+        ['scheduled_at' => now()->addMonth(), 'state' => EventPublishedState::$name, 'price' => 25_000, 'deposit' => 5_000],
+        ['total' => 25_000, 'remaining' => 0, 'state' => BookingActiveState::$name],
+        'The event has not already been passed',
+    ],
+    'booking not active' => [
+        ['scheduled_at' => now()->subMonth(), 'state' => EventPublishedState::$name, 'price' => 25_000, 'deposit' => 5_000],
+        ['total' => 25_000, 'remaining' => 0, 'state' => BookingPendingState::$name],
+        'Unavailable active booking to finish',
+    ],
+]);
+
 dataset('finish_booking_success', [
     'finish active booking event' => function () {
         $user = User::factory()->create();
@@ -91,6 +104,7 @@ dataset('finish_booking_success', [
         $event = Event::factory()
             ->for($user, 'owner')
             ->create([
+                'scheduled_at' => now()->copy()->subMonth(),
                 'state' => EventDoneState::$name,
                 'price' => 25_000,
                 'deposit' => 5_000,
