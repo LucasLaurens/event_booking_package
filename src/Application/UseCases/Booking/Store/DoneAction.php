@@ -7,7 +7,7 @@ namespace LucasLaurens\EventBooking\Application\UseCases\Booking\Store;
 use Throwable;
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventSchedulingInput;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\{BookingEventMustBeFinishable
-    };
+};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Booking\EventBookingRepositoryInterface;
 
 final readonly class DoneAction implements BookingEventMustBeFinishable
