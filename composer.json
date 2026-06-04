@@ -45,9 +45,14 @@
     "scripts": {
         "rector": "php vendor/bin/rector",
         "stan": "php vendor/bin/phpstan analyse --memory-limit=2G",
-        "test": "php vendor/bin/pest",
+        "test": "php vendor/bin/pest --parallel",
         "lint": "php vendor/bin/pint",
-        "analyse": "php vendor/bin/rector && php vendor/bin/pint && php vendor/bin/phpstan analyse --memory-limit=2G && php vendor/bin/pest"
+        "analyse": [
+            "@lint",
+            "@rector",
+            "@stan",
+            "@test"
+        ]
     },
     "extra": {
         "laravel": {
