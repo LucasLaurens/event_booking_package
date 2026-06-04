@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use Exception;
-use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingStateInput;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\DoneAction;
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventSchedulingInput;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
