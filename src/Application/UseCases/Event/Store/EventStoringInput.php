@@ -19,10 +19,12 @@ final readonly class EventStoringInput
         public string $location = '',
         /** Hours before the event during which a participant who cancels is not refunded; null keeps the host's default. */
         public ?int $cancellationWindowHours = null,
+        /** Hours an unpaid booking stays pending; null keeps the host's default. */
+        public ?int $pendingExpiryHours = null,
     ) {
     }
 
-    public function toRevision(int $defaultCancellationWindowHours): EventRevision
+    public function toRevision(int $defaultCancellationWindowHours, int $defaultPendingExpiryHours): EventRevision
     {
         return new EventRevision(
             name: $this->name,
@@ -33,6 +35,7 @@ final readonly class EventStoringInput
             deposit: Money::ofCents($this->deposit),
             capacity: Capacity::ofSpots($this->threshold),
             cancellationWindowHours: $this->cancellationWindowHours ?? $defaultCancellationWindowHours,
+            pendingExpiryHours: $this->pendingExpiryHours ?? $defaultPendingExpiryHours,
         );
     }
 }

@@ -25,6 +25,7 @@ describe('Update an event', function (): void {
             deposit: $updatingData['deposit'],
             threshold: $updatingData['threshold'],
             cancellationWindowHours: $cancellationWindowHours = fake()->numberBetween(1, 120),
+            pendingExpiryHours: fake()->numberBetween(1, 48),
             location: $location = fake()->address(),
         );
 
@@ -67,6 +68,7 @@ describe('Update an event', function (): void {
             deposit: $event->deposit,
             threshold: $event->threshold,
             cancellationWindowHours: $event->cancellation_window_hours,
+            pendingExpiryHours: $event->pending_expiry_hours,
         );
 
         // Act & Assert
@@ -116,6 +118,7 @@ function buildUpdatingInput(Event $event, array $changes = []): EventUpdatingInp
         'deposit' => $event->deposit,
         'threshold' => $event->threshold,
         'cancellationWindowHours' => $event->cancellation_window_hours,
+        'pendingExpiryHours' => $event->pending_expiry_hours,
         'description' => $event->description,
         ...$changes,
     ]);

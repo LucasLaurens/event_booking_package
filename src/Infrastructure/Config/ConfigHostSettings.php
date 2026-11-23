@@ -21,4 +21,12 @@ final readonly class ConfigHostSettings implements HostSettings
 
         return $hours;
     }
+
+    public function resolveDefaultPendingExpiryHours(): int
+    {
+        /** @var int $hours */
+        $hours = $this->config->get('event-booking.pending_expiry_hours');
+
+        return $hours;
+    }
 }

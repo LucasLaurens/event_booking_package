@@ -17,6 +17,7 @@ final readonly class EventUpdatingInput
         public int $deposit,
         public int $threshold,
         public int $cancellationWindowHours,
+        public int $pendingExpiryHours,
         public string $description = '',
         public string $location = '',
     ) {
@@ -33,6 +34,7 @@ final readonly class EventUpdatingInput
             deposit: Money::ofCents($this->deposit),
             capacity: Capacity::ofSpots($this->threshold),
             cancellationWindowHours: $this->cancellationWindowHours,
+            pendingExpiryHours: $this->pendingExpiryHours,
         );
     }
 }

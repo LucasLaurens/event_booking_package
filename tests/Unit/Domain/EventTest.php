@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Domain\Entities\Event;
-use LucasLaurens\EventBooking\Domain\Actors\UserActor;
+use LucasLaurens\EventBooking\Domain\Actors\{SystemActor, UserActor};
 use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, Money};
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
-use LucasLaurens\EventBooking\Domain\Exceptions\{EventAlreadyPassed, EventFullyBooked, EventNotBookable, InvalidTransition, NotEventOwner, OwnerCannotBook};
+use LucasLaurens\EventBooking\Domain\Exceptions\{EventAlreadyPassed, EventFullyBooked, EventNotBookable, EventNotYetPassed, InvalidTransition, NotEventOwner, OwnerCannotBook};
 
 function buildEvent(EventStatus $status = EventStatus::Published, int $remaining = 10, string $scheduledAt = '+1 month', int $ownerId = 1, int $cancellationWindowHours = 48, int $deposit = 5_000): Event
 {
@@ -142,6 +142,42 @@ describe('Event', function (): void {
         expect($laterToday->reserveSpotFor(buildStranger(), $now))->toBe(BookingStatus::Pending)
             ->and(fn () => $startedThisMorning->reserveSpotFor(buildStranger(), $now))->toThrow(EventAlreadyPassed::class);
     });
+
+    it('finishes once its day is over, by the system or its owner', function (string $actor): void {
+        // Arrange
+        $event = new Event(...[...buildEventArguments(), 'ownerId' => 1, 'scheduledAt' => new DateTimeImmutable('2026-06-15 10:00')]);
+        $finisher = 'system' === $actor ? new SystemActor() : UserActor::ofUser(1);
+
+        // Act
+        $event->finish($finisher, new DateTimeImmutable('2026-06-16 00:00'));
+
+        // Assert
+        expect($event->getStatus())->toBe(EventStatus::Done);
+    })->with(['system', 'owner']);
+
+    it('refuses to finish before the end of its day', function (): void {
+        // Arrange
+        $event = new Event(...[...buildEventArguments(), 'scheduledAt' => new DateTimeImmutable('2026-06-15 10:00')]);
+
+        // Act & Assert
+        expect(fn () => $event->finish(new SystemActor(), new DateTimeImmutable('2026-06-15 23:59')))->toThrow(EventNotYetPassed::class);
+    });
+
+    it('refuses a finish from someone else than the system or its owner', function (): void {
+        // Arrange
+        $event = new Event(...[...buildEventArguments(), 'ownerId' => 1, 'scheduledAt' => new DateTimeImmutable('-2 days')]);
+
+        // Act & Assert
+        expect(fn () => $event->finish(buildStranger(), new DateTimeImmutable()))->toThrow(NotEventOwner::class);
+    });
+
+    it('cannot finish a draft', function (): void {
+        // Arrange
+        $event = new Event(...[...buildEventArguments(), 'status' => EventStatus::Draft, 'scheduledAt' => new DateTimeImmutable('-2 days')]);
+
+        // Act & Assert
+        expect(fn () => $event->finish(new SystemActor(), new DateTimeImmutable()))->toThrow(InvalidTransition::class);
+    });
 });
 
 /**
@@ -163,5 +199,6 @@ function buildEventArguments(): array
         'status' => EventStatus::Published,
         'cancellationWindowHours' => 48,
         'closingReason' => '',
+        'pendingExpiryHours' => 24,
     ];
 }

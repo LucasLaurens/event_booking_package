@@ -6,11 +6,14 @@ namespace LucasLaurens\EventBooking;
 
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use LucasLaurens\EventBooking\Infrastructure\Console\SweepCommand;
 use LucasLaurens\EventBooking\Infrastructure\Config\ConfigHostSettings;
 use LucasLaurens\EventBooking\Infrastructure\Events\LaravelDomainEventDispatcher;
 use LucasLaurens\EventBooking\Application\Gateways\{BookingGateway, EventGateway};
 use LucasLaurens\EventBooking\Infrastructure\Authorization\{BookingPolicy, EventPolicy};
 use LucasLaurens\EventBooking\Application\{DomainEventDispatcher, HostSettings, TransactionRunner};
+use LucasLaurens\EventBooking\Application\UseCases\Event\{EventMustBeFinishable, FinishEventAction};
+use LucasLaurens\EventBooking\Application\UseCases\Booking\{ExpirePendingBookingsAction, PendingBookingsMustExpire};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\{DatabaseTransactionRunner, EloquentBookingGateway, EloquentEventGateway};
 
 final class EventBookingServiceProvider extends ServiceProvider
@@ -28,6 +31,7 @@ final class EventBookingServiceProvider extends ServiceProvider
         $this->configureMigration();
         $this->configureContractToConcrete();
         $this->configurePolicies();
+        $this->configureCommands();
     }
 
     private function configureContractToConcrete(): void
@@ -37,6 +41,8 @@ final class EventBookingServiceProvider extends ServiceProvider
         $this->app->bind(TransactionRunner::class, DatabaseTransactionRunner::class);
         $this->app->bind(DomainEventDispatcher::class, LaravelDomainEventDispatcher::class);
         $this->app->bind(HostSettings::class, ConfigHostSettings::class);
+        $this->app->bind(EventMustBeFinishable::class, FinishEventAction::class);
+        $this->app->bind(PendingBookingsMustExpire::class, ExpirePendingBookingsAction::class);
     }
 
     private function configurePolicies(): void
@@ -48,6 +54,13 @@ final class EventBookingServiceProvider extends ServiceProvider
 
         Gate::policy($eventModel, EventPolicy::class);
         Gate::policy($bookingModel, BookingPolicy::class);
+    }
+
+    private function configureCommands(): void
+    {
+        if ($this->app->runningInConsole()) {
+            $this->commands([SweepCommand::class]);
+        }
     }
 
     private function configureMigration(): void

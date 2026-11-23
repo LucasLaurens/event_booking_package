@@ -11,7 +11,7 @@ use LucasLaurens\EventBooking\Domain\Exceptions\{DepositMismatch, EventNotYetPas
 const PARTICIPANT_ID = 7;
 const OWNER_ID = 1;
 
-function buildBooking(BookingStatus $status, int $paid = 5_000): Booking
+function buildBooking(BookingStatus $status, int $paid = 5_000, string $createdAt = 'now'): Booking
 {
     return new Booking(
         id: fake()->numberBetween(1, 1_000),
@@ -22,6 +22,7 @@ function buildBooking(BookingStatus $status, int $paid = 5_000): Booking
         status: $status,
         cancellationReason: '',
         refundDue: Money::zero(),
+        createdAt: new DateTimeImmutable($createdAt),
     );
 }
 
@@ -135,4 +136,42 @@ describe('Booking', function (): void {
         expect(fn () => buildBooking(BookingStatus::Active)->recordDepositPayment(Money::ofCents(5_000), buildEvent()))
             ->toThrow(InvalidTransition::class);
     });
+
+    it('becomes overdue once its pending expiry has run out', function (): void {
+        // Arrange
+        $event = buildEvent(scheduledAt: '+1 month');
+        $now = new DateTimeImmutable();
+
+        // Act & Assert
+        expect(buildBooking(BookingStatus::Pending, paid: 0, createdAt: '-25 hours')->isOverdue($event, $now))->toBeTrue()
+            ->and(buildBooking(BookingStatus::Pending, paid: 0, createdAt: '-1 hour')->isOverdue($event, $now))->toBeFalse()
+            ->and(buildBooking(BookingStatus::Active, createdAt: '-25 hours')->isOverdue($event, $now))->toBeFalse();
+    });
+
+    it('never stays pending beyond the start of its event', function (): void {
+        // Arrange
+        $startedEvent = buildEvent(scheduledAt: '-10 minutes');
+
+        // Act & Assert
+        expect(buildBooking(BookingStatus::Pending, paid: 0, createdAt: '-1 hour')->isOverdue($startedEvent, new DateTimeImmutable()))->toBeTrue();
+    });
+
+    it('cancels an unpaid booking for free', function (): void {
+        // Arrange
+        $booking = buildBooking(BookingStatus::Pending, paid: 0);
+
+        // Act
+        $booking->cancelUnpaid(Booking::EXPIRY_REASON);
+
+        // Assert
+        expect($booking->getStatus())->toBe(BookingStatus::Cancelled)
+            ->and($booking->getRefundDue()->isZero())->toBeTrue()
+            ->and($booking->getCancellationReason())->toBe(Booking::EXPIRY_REASON);
+    });
+
+    it('refuses to cancel a paid booking as unpaid', function (): void {
+        // Act & Assert
+        expect(fn () => buildBooking(BookingStatus::Active)->cancelUnpaid(Booking::EXPIRY_REASON))->toThrow(InvalidTransition::class);
+    });
 });
+

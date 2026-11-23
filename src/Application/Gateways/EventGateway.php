@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Application\Gateways;
 
+use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Domain\ValueObjects\EventRevision;
 
@@ -20,6 +21,13 @@ interface EventGateway
      * Loads the event and keeps it locked until the surrounding transaction ends.
      */
     public function findForUpdate(int $eventId): Event;
+
+    /**
+     * Published events scheduled before the given moment, oldest first.
+     *
+     * @return list<int>
+     */
+    public function findPublishedEventIdsScheduledBefore(DateTimeImmutable $moment): array;
 
     public function save(Event $event): void;
 }
