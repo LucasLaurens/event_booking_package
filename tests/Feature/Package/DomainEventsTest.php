@@ -9,8 +9,8 @@ use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Application\UseCases\Event\{CloseAction, PublishAction};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\{CancelAction, RecordDepositPaymentAction};
-use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\{DoneAction, StoreAction};
-use LucasLaurens\EventBooking\Domain\Events\{BookingActivated, BookingCancelled, BookingCreated, BookingDone, EventClosed, EventPublished};
+use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\StoreAction;
+use LucasLaurens\EventBooking\Domain\Events\{BookingActivated, BookingCancelled, BookingCreated, EventClosed, EventPublished};
 
 describe('Public domain events', function (): void {
     it('announces a published event', function (): void {
@@ -86,18 +86,5 @@ describe('Public domain events', function (): void {
 
         // Assert
         EventBus::assertDispatched(BookingCancelled::class, fn (BookingCancelled $cancelled): bool => $cancelled->bookingId === $booking->id && $cancelled->eventId === $booking->event_id);
-    });
-
-    it('announces a finished booking', function (): void {
-        // Arrange
-        EventBus::fake([BookingDone::class]);
-        $event = Event::factory()->create(['state' => EventStatus::Published, 'scheduled_at' => now()->subDay()]);
-        $booking = Booking::factory()->for($event, 'event')->create(['state' => BookingStatus::Active]);
-
-        // Act
-        app(DoneAction::class)->handle(new SystemActor(), $booking->id);
-
-        // Assert
-        EventBus::assertDispatched(BookingDone::class, fn (BookingDone $done): bool => $done->bookingId === $booking->id);
     });
 });

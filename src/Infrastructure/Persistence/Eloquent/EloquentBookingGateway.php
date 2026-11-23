@@ -57,6 +57,14 @@ final readonly class EloquentBookingGateway implements BookingGateway
             ->all());
     }
 
+    public function findPendingBookingIds(): array
+    {
+        /** @var list<int> $ids */
+        $ids = $this->models->queryBookings()->where('state', BookingStatus::Pending->value)->pluck('id')->all();
+
+        return $ids;
+    }
+
     public function save(Booking $booking): void
     {
         $this->models->queryBookings()->whereKey($booking->id)->update($this->mapper->toChangedAttributes($booking));

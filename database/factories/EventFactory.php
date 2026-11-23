@@ -27,6 +27,7 @@ final class EventFactory extends Factory
             'threshold' => 10,
             'remaining' => 10,
             'cancellation_window_hours' => fake()->numberBetween(24, 72),
+            'pending_expiry_hours' => fake()->numberBetween(12, 48),
             'owner_id' => config('event-booking.user_model')::factory(),
         ];
     }

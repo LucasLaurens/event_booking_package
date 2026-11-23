@@ -32,5 +32,10 @@ interface BookingGateway
      */
     public function findOpenForEvent(int $eventId): array;
 
+    /**
+     * @return list<int>
+     */
+    public function findPendingBookingIds(): array;
+
     public function save(Booking $booking): void;
 }

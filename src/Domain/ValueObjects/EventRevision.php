@@ -20,6 +20,8 @@ final readonly class EventRevision
 
     public const MIN_CANCELLATION_WINDOW_HOURS = 0;
 
+    public const MIN_PENDING_EXPIRY_HOURS = 1;
+
     public function __construct(
         public string $name,
         public string $description,
@@ -29,6 +31,7 @@ final readonly class EventRevision
         public Money $deposit,
         public Capacity $capacity,
         public int $cancellationWindowHours,
+        public int $pendingExpiryHours,
     ) {
         $nameLength = mb_strlen($name);
 
@@ -46,6 +49,10 @@ final readonly class EventRevision
 
         if ($cancellationWindowHours < self::MIN_CANCELLATION_WINDOW_HOURS) {
             throw InvalidEventDetails::becauseNegativeWindow($cancellationWindowHours);
+        }
+
+        if ($pendingExpiryHours < self::MIN_PENDING_EXPIRY_HOURS) {
+            throw InvalidEventDetails::becausePendingExpiryTooShort($pendingExpiryHours, self::MIN_PENDING_EXPIRY_HOURS);
         }
 
         if ($deposit->isGreaterThan($price)) {

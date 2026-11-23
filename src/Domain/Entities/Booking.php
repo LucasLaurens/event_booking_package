@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Domain\Entities;
 
+use DateInterval;
 use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Actors\Actor;
 use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
@@ -15,6 +16,8 @@ use LucasLaurens\EventBooking\Domain\Exceptions\{DepositMismatch, EventNotYetPas
  */
 final class Booking
 {
+    public const EXPIRY_REASON = 'The deposit was not paid in time.';
+
     public function __construct(
         public readonly int $id,
         public readonly int $eventId,
@@ -24,6 +27,7 @@ final class Booking
         private BookingStatus $status,
         private string $cancellationReason,
         private Money $refundDue,
+        public readonly DateTimeImmutable $createdAt,
     ) {
     }
 
@@ -96,6 +100,37 @@ final class Booking
         $this->transitionTo(BookingStatus::Active);
         $this->total = $paid;
         $this->balance = $event->computeBalanceAfter($paid);
+    }
+
+    /**
+     * An unpaid booking holds its spot until its pending expiry runs out, and never beyond the event start.
+     */
+    public function isOverdue(Event $event, DateTimeImmutable $now): bool
+    {
+        if (BookingStatus::Pending !== $this->status) {
+            return false;
+        }
+
+        $expiresAt = min(
+            $this->createdAt->add(new DateInterval(sprintf('PT%dH', $event->pendingExpiryHours))),
+            $event->scheduledAt,
+        );
+
+        return $now >= $expiresAt;
+    }
+
+    /**
+     * Cancels a booking nobody paid for: nothing to refund.
+     */
+    public function cancelUnpaid(string $reason): void
+    {
+        if (BookingStatus::Pending !== $this->status) {
+            throw InvalidTransition::forBooking($this->id, $this->status->value, BookingStatus::Cancelled->value);
+        }
+
+        $this->transitionTo(BookingStatus::Cancelled);
+        $this->cancellationReason = $reason;
+        $this->refundDue = Money::zero();
     }
 
     /**

@@ -9,7 +9,7 @@ use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Actors\Actor;
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, EventRevision, Money};
-use LucasLaurens\EventBooking\Domain\Exceptions\{EventAlreadyPassed, EventFrozen, EventFullyBooked, EventNotBookable, InvalidCapacity, InvalidTransition, NotEventOwner, OwnerCannotBook, PastEventNotPublishable, PriceFrozen, ScheduleInPast};
+use LucasLaurens\EventBooking\Domain\Exceptions\{EventAlreadyPassed, EventFrozen, EventFullyBooked, EventNotBookable, EventNotYetPassed, InvalidCapacity, InvalidTransition, NotEventOwner, OwnerCannotBook, PastEventNotPublishable, PriceFrozen, ScheduleInPast};
 
 /**
  * Something scheduled at a date that people can book a place on.
@@ -30,6 +30,7 @@ final class Event
         private EventStatus $status,
         public readonly int $cancellationWindowHours,
         private string $closingReason,
+        public readonly int $pendingExpiryHours,
     ) {
     }
 
@@ -64,6 +65,31 @@ final class Event
         }
 
         $this->transitionTo(EventStatus::Published);
+    }
+
+    /**
+     * An event is done at the end of its day, so a late-running evening still counts as the event.
+     */
+    public function isDayOver(DateTimeImmutable $now): bool
+    {
+        return $now >= $this->scheduledAt->setTime(0, 0)->add(new DateInterval('P1D'));
+    }
+
+    public function finish(Actor $by, DateTimeImmutable $now): void
+    {
+        if (! $by->isSystem() && ! $this->isOwnedBy($by)) {
+            throw NotEventOwner::forEvent($this->id);
+        }
+
+        if (! $this->status->canTransitionTo(EventStatus::Done)) {
+            throw InvalidTransition::forEvent($this->id, $this->status->value, EventStatus::Done->value);
+        }
+
+        if (! $this->isDayOver($now)) {
+            throw EventNotYetPassed::forEvent($this->id);
+        }
+
+        $this->transitionTo(EventStatus::Done);
     }
 
     /**
@@ -105,6 +131,7 @@ final class Event
             status: $this->status,
             cancellationWindowHours: $revision->cancellationWindowHours,
             closingReason: $this->closingReason,
+            pendingExpiryHours: $revision->pendingExpiryHours,
         );
     }
 
