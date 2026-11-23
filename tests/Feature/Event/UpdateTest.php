@@ -22,6 +22,7 @@ describe('Update an event', function (): void {
             deposit: $updatingData['deposit'],
             threshold: $updatingData['threshold'],
             remaining: $updatingData['remaining'],
+            cancellationWindowHours: $cancellationWindowHours = fake()->numberBetween(1, 120),
             location: $location = fake()->address(),
         );
 
@@ -47,6 +48,7 @@ describe('Update an event', function (): void {
             'state' => EventStatus::Draft->value,
             'threshold' => $updatingData['threshold'],
             'remaining' => $updatingData['remaining'],
+            'cancellation_window_hours' => $cancellationWindowHours,
             'owner_id' => $owner->id,
         ]);
     })->with('update_event_success');
@@ -63,6 +65,7 @@ describe('Update an event', function (): void {
             deposit: $event->deposit,
             threshold: $event->threshold,
             remaining: $event->remaining,
+            cancellationWindowHours: $event->cancellation_window_hours,
         );
 
         // Act & Assert

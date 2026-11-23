@@ -28,6 +28,7 @@ describe('Booking status transitions', function (): void {
         'pending to active' => [BookingStatus::Pending, BookingStatus::Active, true],
         'active to done' => [BookingStatus::Active, BookingStatus::Done, true],
         'active to cancelled' => [BookingStatus::Active, BookingStatus::Cancelled, true],
+        'pending to cancelled' => [BookingStatus::Pending, BookingStatus::Cancelled, true],
         'pending to done' => [BookingStatus::Pending, BookingStatus::Done, false],
         'done to cancelled' => [BookingStatus::Done, BookingStatus::Cancelled, false],
         'cancelled to active' => [BookingStatus::Cancelled, BookingStatus::Active, false],

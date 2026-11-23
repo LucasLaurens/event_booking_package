@@ -18,6 +18,8 @@ return new class () extends Migration {
             $table->id();
             $table->integer('total')->default(0);
             $table->integer('remaining')->default(0);
+            $table->string('cancellation_reason')->default('');
+            $table->integer('refund_due')->default(0);
             $table->enum('state', BookingStatus::listValues())->default(BookingStatus::Pending->value);
             $table->unsignedBigInteger('event_id');
             $table->foreign('event_id')

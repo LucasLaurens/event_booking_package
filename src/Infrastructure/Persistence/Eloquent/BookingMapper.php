@@ -23,13 +23,15 @@ final readonly class BookingMapper
             total: Money::ofCents($model->total),
             balance: Money::ofCents($model->remaining),
             status: $model->state,
+            cancellationReason: $model->cancellation_reason,
+            refundDue: Money::ofCents($model->refund_due),
         );
     }
 
     /**
      * The columns a domain operation may change on an existing booking.
      *
-     * @return array{state: string, total: int, remaining: int}
+     * @return array{state: string, total: int, remaining: int, cancellation_reason: string, refund_due: int}
      */
     public function toChangedAttributes(BookingEntity $booking): array
     {
@@ -37,6 +39,8 @@ final readonly class BookingMapper
             'state' => $booking->getStatus()->value,
             'total' => $booking->getTotal()->cents,
             'remaining' => $booking->getBalance()->cents,
+            'cancellation_reason' => $booking->getCancellationReason(),
+            'refund_due' => $booking->getRefundDue()->cents,
         ];
     }
 

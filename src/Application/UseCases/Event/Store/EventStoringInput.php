@@ -17,6 +17,8 @@ final readonly class EventStoringInput
         public int $remaining,
         public string $description = '',
         public string $location = '',
+        /** Hours before the event during which a participant who cancels is not refunded; null keeps the host's default. */
+        public ?int $cancellationWindowHours = null,
     ) {
     }
 }

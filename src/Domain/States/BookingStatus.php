@@ -22,7 +22,7 @@ enum BookingStatus: string
     private function listAllowedTargets(): array
     {
         return match ($this) {
-            self::Pending => [self::Active],
+            self::Pending => [self::Active, self::Cancelled],
             self::Active => [self::Done, self::Cancelled],
             self::Done, self::Cancelled => [],
         };

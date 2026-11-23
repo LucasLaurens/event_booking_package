@@ -2,29 +2,39 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Event as EventBus;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
-use LucasLaurens\EventBooking\Domain\Exceptions\NotEventOwner;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
-use LucasLaurens\EventBooking\Domain\States\EventStatus;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
-use LucasLaurens\EventBooking\Domain\Exceptions\InvalidTransition;
+use LucasLaurens\EventBooking\Domain\Events\BookingCancelled;
+use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Application\UseCases\Event\CloseAction;
+use LucasLaurens\EventBooking\Domain\Exceptions\{InvalidTransition, NotEventOwner};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\{Booking, Event};
 
 describe('Close an event', function (): void {
-    it('successfully closes an event', function (Event $event): void {
+    it('closes the event with its reason and cancels its open bookings, refunded in full', function (): void {
+        // Arrange
+        EventBus::fake([BookingCancelled::class]);
+        $event = Event::factory()->create(['state' => EventStatus::Published, 'scheduled_at' => now()->addDay()]);
+        $active = Booking::factory()->for($event, 'event')->create(['state' => BookingStatus::Active, 'total' => 5_000]);
+        $pending = Booking::factory()->for($event, 'event')->create(['state' => BookingStatus::Pending, 'total' => 0]);
+        $alreadyCancelled = Booking::factory()->for($event, 'event')->create(['state' => BookingStatus::Cancelled, 'total' => 5_000, 'refund_due' => 0]);
+        $reason = fake()->sentence();
+
         // Act
-        app(CloseAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id);
+        app(CloseAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id, $reason);
 
         // Assert
-        $this->assertDatabaseHas('events', [
-            'id' => $event->id,
-            'state' => EventStatus::Closed->value,
-        ]);
-    })->with('close_event_success');
+        $this->assertDatabaseHas('events', ['id' => $event->id, 'state' => EventStatus::Closed->value, 'closing_reason' => $reason]);
+        $this->assertDatabaseHas('bookings', ['id' => $active->id, 'state' => BookingStatus::Cancelled->value, 'refund_due' => 5_000, 'cancellation_reason' => $reason]);
+        $this->assertDatabaseHas('bookings', ['id' => $pending->id, 'state' => BookingStatus::Cancelled->value, 'refund_due' => 0]);
+        $this->assertDatabaseHas('bookings', ['id' => $alreadyCancelled->id, 'refund_due' => 0]);
+        EventBus::assertDispatchedTimes(BookingCancelled::class, 2);
+    });
 
     it('refuses to close a draft event', function (): void {
         // Arrange
-        $event = Event::factory()->create(['state' => EventStatus::Draft->value]);
+        $event = Event::factory()->create(['state' => EventStatus::Draft]);
 
         // Act & Assert
         expect(fn () => app(CloseAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id))
