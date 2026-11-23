@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Http\Request;
+use LucasLaurens\EventBooking\Http\Resources\EventResource;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\EventMapper;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
+
+describe('Event resource', function (): void {
+    it('presents an event response', function (): void {
+        // Arrange
+        $event = Event::factory()->create(['location' => fake()->city()]);
+        $response = app(EventMapper::class)->toResponse($event);
+
+        // Act
+        $presented = (new EventResource($response))->toArray(new Request());
+
+        // Assert
+        expect($presented)->toMatchArray([
+            'id' => $event->id,
+            'name' => $event->name,
+            'location' => $event->location,
+            'price' => $event->price,
+            'deposit' => $event->deposit,
+            'capacity' => $event->threshold,
+            'remaining_spots' => $event->remaining,
+            'state' => $event->state->value,
+        ]);
+    });
+});
