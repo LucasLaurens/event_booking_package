@@ -18,6 +18,7 @@ return new class () extends Migration {
             $table->id();
             $table->string('name');
             $table->string('description');
+            $table->string('location')->default('');
             $table->timestamp('scheduled_at')->nullable();
             $table->integer('price')->default(0);
             $table->integer('deposit')->default(0);

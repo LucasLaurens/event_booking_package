@@ -5,7 +5,7 @@ declare(strict_types=1);
 use LucasLaurens\EventBooking\Domain\States\BookingStatus;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingResponse;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\{Store\EventBookingStoringInput, Store\StoreAction};
-use LucasLaurens\EventBooking\Domain\Entities\Event;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
 
 describe('Store an event booking', function (): void {

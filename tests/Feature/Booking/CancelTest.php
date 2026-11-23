@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Domain\States\BookingStatus;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\CancelAction;
-use LucasLaurens\EventBooking\Domain\Entities\Booking;
-use LucasLaurens\EventBooking\Domain\Entities\Event;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Booking;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
 
 describe('Cancel an event booking', function (): void {

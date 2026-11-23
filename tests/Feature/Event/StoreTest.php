@@ -30,6 +30,7 @@ describe('Store an event', function (): void {
             remaining: $remaining,
             ownerId: $owner->id,
             description: $description,
+            location: $location = fake()->address(),
         );
 
         // Act
@@ -40,12 +41,14 @@ describe('Store an event', function (): void {
             ->and($response->name)->toBe($name)
             ->and($response->deposit)->toBe($deposit)
             ->and($response->state)->toBe(EventStatus::Draft)
-            ->and($response->ownerId)->toBe($owner->id);
+            ->and($response->ownerId)->toBe($owner->id)
+            ->and($response->location)->toBe($location);
         $this->assertDatabaseCount('events', 1);
         $this->assertDatabaseHas('events', [
             'id' => $response->id,
             'name' => $name,
             'description' => $description,
+            'location' => $location,
             'scheduled_at' => $scheduledAt->format('Y-m-d H:i:s'),
             'state' => EventStatus::Draft->value,
         ]);
