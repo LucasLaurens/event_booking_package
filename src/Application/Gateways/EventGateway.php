@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Event;
+namespace LucasLaurens\EventBooking\Application\Gateways;
 
 use Throwable;
 use LucasLaurens\EventBooking\Application\UseCases\Event\{EventStateInput
@@ -10,7 +10,10 @@ use LucasLaurens\EventBooking\Application\UseCases\Event\{EventStateInput
 use LucasLaurens\EventBooking\Application\UseCases\Event\Store\EventStoringInput;
 use LucasLaurens\EventBooking\Application\UseCases\Event\Update\EventUpdatingInput;
 
-interface EventRepositoryInterface
+/**
+ * @internal
+ */
+interface EventGateway
 {
     /** @throws Throwable */
     public function store(EventStoringInput $input): void;
