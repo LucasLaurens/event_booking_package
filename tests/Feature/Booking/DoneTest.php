@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+use LucasLaurens\EventBooking\Domain\States\EventStatus;
+use LucasLaurens\EventBooking\Domain\Exceptions\NotEventOwner;
+use LucasLaurens\EventBooking\Domain\Actors\UserActor;
+use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
 use LucasLaurens\EventBooking\Domain\States\BookingStatus;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\DoneAction;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Booking;
@@ -20,7 +24,7 @@ describe(
                 $booking = Booking::factory()->for($event, 'event')->for($user, 'user')->create($bookingOverrides);
 
                 // Act & Assert
-                expect(fn () => app(DoneAction::class)->handle($booking->id))->toThrow($expectedException);
+                expect(fn () => app(DoneAction::class)->handle(new SystemActor(), $booking->id))->toThrow($expectedException);
             }
         )->with('finish_booking_failures');
 
@@ -28,7 +32,7 @@ describe(
             'successfully passes a booking to done state',
             function (User $user, Event $event, Booking $booking): void {
                 // Act
-                app(DoneAction::class)->handle($booking->id);
+                app(DoneAction::class)->handle(new SystemActor(), $booking->id);
 
                 // Assert
                 $this->assertDatabaseCount('bookings', 1);
@@ -41,5 +45,15 @@ describe(
                 ]);
             }
         )->with('finish_booking_success');
+
+        it('refuses a finish requested by a participant', function (): void {
+            // Arrange
+            $event = Event::factory()->create(['state' => EventStatus::Published, 'scheduled_at' => now()->subDay()]);
+            $booking = Booking::factory()->for($event, 'event')->create(['state' => BookingStatus::Active]);
+
+            // Act & Assert
+            expect(fn () => app(DoneAction::class)->handle(UserActor::ofUser($booking->user_id), $booking->id))
+                ->toThrow(NotEventOwner::class);
+        });
     }
 );

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use LucasLaurens\EventBooking\Domain\States\EventStatus;
 use Carbon\Carbon;
 use LucasLaurens\EventBooking\Application\UseCases\Event\Store\EventStoringInput;
@@ -28,13 +29,12 @@ describe('Store an event', function (): void {
             deposit: $deposit,
             threshold: $threshold,
             remaining: $remaining,
-            ownerId: $owner->id,
             description: $description,
             location: $location = fake()->address(),
         );
 
         // Act
-        $response = app(StoreAction::class)->handle($storingInput);
+        $response = app(StoreAction::class)->handle(UserActor::ofUser($owner->id), $storingInput);
 
         // Assert
         expect($response)->toBeInstanceOf(EventResponse::class)

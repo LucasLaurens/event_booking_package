@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking;
 
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use LucasLaurens\EventBooking\Infrastructure\Events\LaravelDomainEventDispatcher;
 use LucasLaurens\EventBooking\Application\Gateways\{BookingGateway, EventGateway};
 use LucasLaurens\EventBooking\Application\{DomainEventDispatcher, TransactionRunner};
+use LucasLaurens\EventBooking\Infrastructure\Authorization\{BookingPolicy, EventPolicy};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\{DatabaseTransactionRunner, EloquentBookingGateway, EloquentEventGateway};
 
 final class EventBookingServiceProvider extends ServiceProvider
@@ -24,6 +26,7 @@ final class EventBookingServiceProvider extends ServiceProvider
         $this->publishes([self::CONFIG_FILE => config_path('event-booking.php')], 'event-booking-config');
         $this->configureMigration();
         $this->configureContractToConcrete();
+        $this->configurePolicies();
     }
 
     private function configureContractToConcrete(): void
@@ -32,6 +35,17 @@ final class EventBookingServiceProvider extends ServiceProvider
         $this->app->bind(BookingGateway::class, EloquentBookingGateway::class);
         $this->app->bind(TransactionRunner::class, DatabaseTransactionRunner::class);
         $this->app->bind(DomainEventDispatcher::class, LaravelDomainEventDispatcher::class);
+    }
+
+    private function configurePolicies(): void
+    {
+        /** @var class-string $eventModel */
+        $eventModel = config('event-booking.models.event');
+        /** @var class-string $bookingModel */
+        $bookingModel = config('event-booking.models.booking');
+
+        Gate::policy($eventModel, EventPolicy::class);
+        Gate::policy($bookingModel, BookingPolicy::class);
     }
 
     private function configureMigration(): void

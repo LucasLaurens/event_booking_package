@@ -17,7 +17,7 @@ final readonly class EloquentEventGateway implements EventGateway
     ) {
     }
 
-    public function create(EventStoringInput $input): Event
+    public function create(EventStoringInput $input, int $ownerId): Event
     {
         $model = $this->models->queryEvents()->make([
             'name' => $input->name,
@@ -28,7 +28,7 @@ final readonly class EloquentEventGateway implements EventGateway
             'deposit' => $input->deposit,
             'threshold' => $input->threshold,
         ]);
-        $model->forceFill(['remaining' => $input->remaining, 'owner_id' => $input->ownerId])->save();
+        $model->forceFill(['remaining' => $input->remaining, 'owner_id' => $ownerId])->save();
 
         return $this->mapper->toEntity($model->refresh());
     }

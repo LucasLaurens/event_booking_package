@@ -35,6 +35,7 @@ class Event extends Model
     /** @var array<string, mixed> */
     protected $attributes = [
         'state' => EventStatus::Draft->value,
+        'location' => '',
     ];
 
     /** @var list<string> */
