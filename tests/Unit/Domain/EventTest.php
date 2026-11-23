@@ -3,15 +3,16 @@
 declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Domain\Entities\Event;
+use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, Money};
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
-use LucasLaurens\EventBooking\Domain\Exceptions\{DepositMismatch, EventAlreadyPassed, EventFullyBooked, EventNotBookable, InvalidTransition};
+use LucasLaurens\EventBooking\Domain\Exceptions\{EventAlreadyPassed, EventFullyBooked, EventNotBookable, InvalidTransition, NotEventOwner, OwnerCannotBook};
 
-function buildEvent(EventStatus $status = EventStatus::Published, int $remaining = 10, string $scheduledAt = '+1 month'): Event
+function buildEvent(EventStatus $status = EventStatus::Published, int $remaining = 10, string $scheduledAt = '+1 month', int $ownerId = 1): Event
 {
     return new Event(
         id: fake()->numberBetween(1, 1_000),
-        ownerId: fake()->numberBetween(1, 1_000),
+        ownerId: $ownerId,
         name: fake()->words(3, true),
         description: fake()->sentence(),
         location: fake()->address(),
@@ -24,47 +25,58 @@ function buildEvent(EventStatus $status = EventStatus::Published, int $remaining
     );
 }
 
+function buildStranger(): UserActor
+{
+    return UserActor::ofUser(fake()->numberBetween(2, 1_000));
+}
+
 describe('Event', function (): void {
-    it('publishes a draft', function (): void {
+    it('lets its owner publish a draft', function (): void {
         // Arrange
-        $event = buildEvent(EventStatus::Draft);
+        $event = buildEvent(EventStatus::Draft, ownerId: 1);
 
         // Act
-        $event->publish();
+        $event->publish(UserActor::ofUser(1));
 
         // Assert
         expect($event->getStatus())->toBe(EventStatus::Published);
     });
 
-    it('refuses to close a draft', function (): void {
+    it('refuses to be published or closed by someone else than its owner', function (string $operation): void {
         // Arrange
-        $event = buildEvent(EventStatus::Draft);
+        $event = buildEvent($operation === 'publish' ? EventStatus::Draft : EventStatus::Published, ownerId: 1);
 
         // Act & Assert
-        expect(fn () => $event->close())->toThrow(InvalidTransition::class);
+        expect(fn () => $event->{$operation}(buildStranger()))->toThrow(NotEventOwner::class);
+    })->with(['publish', 'close']);
+
+    it('refuses to close a draft', function (): void {
+        // Arrange
+        $event = buildEvent(EventStatus::Draft, ownerId: 1);
+
+        // Act & Assert
+        expect(fn () => $event->close(UserActor::ofUser(1)))->toThrow(InvalidTransition::class);
     });
 
-    it('reserves a spot that stays pending while the deposit is unpaid', function (): void {
+    it('knows its owner', function (): void {
         // Arrange
-        $event = buildEvent(remaining: 10);
+        $event = buildEvent(ownerId: 1);
+
+        // Act & Assert
+        expect($event->isOwnedBy(UserActor::ofUser(1)))->toBeTrue()
+            ->and($event->isOwnedBy(buildStranger()))->toBeFalse();
+    });
+
+    it('reserves a pending spot for a participant', function (): void {
+        // Arrange
+        $event = buildEvent(remaining: 10, ownerId: 1);
 
         // Act
-        $status = $event->reserveSpotFor(Money::zero(), new DateTimeImmutable());
+        $status = $event->reserveSpotFor(buildStranger(), new DateTimeImmutable());
 
         // Assert
         expect($status)->toBe(BookingStatus::Pending)
             ->and($event->getRemainingSpots())->toBe(9);
-    });
-
-    it('reserves an active spot once the exact deposit is paid', function (): void {
-        // Arrange
-        $event = buildEvent();
-
-        // Act
-        $status = $event->reserveSpotFor(Money::ofCents(5_000), new DateTimeImmutable());
-
-        // Assert
-        expect($status)->toBe(BookingStatus::Active);
     });
 
     it('computes the balance left to pay on site', function (): void {
@@ -72,13 +84,13 @@ describe('Event', function (): void {
         expect(buildEvent()->computeBalanceAfter(Money::ofCents(5_000))->cents)->toBe(20_000);
     });
 
-    it('refuses a reservation', function (Event $event, Money $paid, string $expectedException): void {
+    it('refuses a reservation', function (Event $event, UserActor $participant, string $expectedException): void {
         // Act & Assert
-        expect(fn () => $event->reserveSpotFor($paid, new DateTimeImmutable()))->toThrow($expectedException);
+        expect(fn () => $event->reserveSpotFor($participant, new DateTimeImmutable()))->toThrow($expectedException);
     })->with([
-        'not published' => fn () => [buildEvent(EventStatus::Draft), Money::zero(), EventNotBookable::class],
-        'already passed' => fn () => [buildEvent(scheduledAt: '-1 day'), Money::zero(), EventAlreadyPassed::class],
-        'fully booked' => fn () => [buildEvent(remaining: 0), Money::zero(), EventFullyBooked::class],
-        'wrong deposit' => fn () => [buildEvent(), Money::ofCents(5_001), DepositMismatch::class],
+        'not published' => fn () => [buildEvent(EventStatus::Draft), buildStranger(), EventNotBookable::class],
+        'already passed' => fn () => [buildEvent(scheduledAt: '-1 day'), buildStranger(), EventAlreadyPassed::class],
+        'fully booked' => fn () => [buildEvent(remaining: 0), buildStranger(), EventFullyBooked::class],
+        'its own owner' => fn () => [buildEvent(ownerId: 1), UserActor::ofUser(1), OwnerCannotBook::class],
     ]);
 });

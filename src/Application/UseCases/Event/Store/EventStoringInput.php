@@ -15,7 +15,6 @@ final readonly class EventStoringInput
         public int $deposit,
         public int $threshold,
         public int $remaining,
-        public int $ownerId,
         public string $description = '',
         public string $location = '',
     ) {

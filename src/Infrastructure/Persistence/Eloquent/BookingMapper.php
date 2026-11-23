@@ -29,11 +29,15 @@ final readonly class BookingMapper
     /**
      * The columns a domain operation may change on an existing booking.
      *
-     * @return array{state: string}
+     * @return array{state: string, total: int, remaining: int}
      */
     public function toChangedAttributes(BookingEntity $booking): array
     {
-        return ['state' => $booking->getStatus()->value];
+        return [
+            'state' => $booking->getStatus()->value,
+            'total' => $booking->getTotal()->cents,
+            'remaining' => $booking->getBalance()->cents,
+        ];
     }
 
     /**

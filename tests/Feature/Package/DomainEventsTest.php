@@ -2,13 +2,14 @@
 
 declare(strict_types=1);
 
+use LucasLaurens\EventBooking\Domain\Actors\{SystemActor, UserActor};
 use Illuminate\Support\Facades\Event as EventBus;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\{Booking, Event};
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Application\UseCases\Event\{CloseAction, PublishAction};
-use LucasLaurens\EventBooking\Application\UseCases\Booking\CancelAction;
-use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\{DoneAction, EventBookingStoringInput, StoreAction};
+use LucasLaurens\EventBooking\Application\UseCases\Booking\{CancelAction, RecordDepositPaymentAction};
+use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\{DoneAction, StoreAction};
 use LucasLaurens\EventBooking\Domain\Events\{BookingActivated, BookingCancelled, BookingCreated, BookingDone, EventClosed, EventPublished};
 
 describe('Public domain events', function (): void {
@@ -18,7 +19,7 @@ describe('Public domain events', function (): void {
         $event = Event::factory()->create(['state' => EventStatus::Draft]);
 
         // Act
-        app(PublishAction::class)->handle($event->id);
+        app(PublishAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id);
 
         // Assert
         EventBus::assertDispatched(EventPublished::class, fn (EventPublished $published): bool => $published->eventId === $event->id);
@@ -30,7 +31,7 @@ describe('Public domain events', function (): void {
         $event = Event::factory()->create(['state' => EventStatus::Published]);
 
         // Act
-        rescue(fn () => app(PublishAction::class)->handle($event->id), report: false);
+        rescue(fn () => app(PublishAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id), report: false);
 
         // Assert
         EventBus::assertNotDispatched(EventPublished::class);
@@ -42,40 +43,37 @@ describe('Public domain events', function (): void {
         $event = Event::factory()->create(['state' => EventStatus::Published]);
 
         // Act
-        app(CloseAction::class)->handle($event->id);
+        app(CloseAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id);
 
         // Assert
         EventBus::assertDispatched(EventClosed::class, fn (EventClosed $closed): bool => $closed->eventId === $event->id);
     });
 
-    it('announces a created booking, and its activation once the deposit is paid', function (): void {
+    it('announces a created booking, without activating it', function (): void {
         // Arrange
         EventBus::fake([BookingCreated::class, BookingActivated::class]);
         $event = Event::factory()->create(['state' => EventStatus::Published, 'scheduled_at' => now()->addMonth()]);
         $participant = User::factory()->create();
 
         // Act
-        $booking = app(StoreAction::class)->handle(
-            new EventBookingStoringInput(eventId: $event->id, userId: $participant->id, total: $event->deposit),
-        );
+        $booking = app(StoreAction::class)->handle(UserActor::ofUser($participant->id), $event->id);
 
         // Assert
-        EventBus::assertDispatched(BookingCreated::class, fn (BookingCreated $created): bool => $created->bookingId === $booking->id && $created->eventId === $event->id);
-        EventBus::assertDispatched(BookingActivated::class, fn (BookingActivated $activated): bool => $activated->bookingId === $booking->id);
+        EventBus::assertDispatched(BookingCreated::class, fn (BookingCreated $created): bool => $created->bookingId === $booking->id && $created->eventId === $event->id && $created->userId === $participant->id);
+        EventBus::assertNotDispatched(BookingActivated::class);
     });
 
-    it('does not announce an activation while the deposit is unpaid', function (): void {
+    it('announces an activation once the host records the deposit', function (): void {
         // Arrange
-        EventBus::fake([BookingCreated::class, BookingActivated::class]);
-        $event = Event::factory()->create(['state' => EventStatus::Published, 'scheduled_at' => now()->addMonth()]);
-        $participant = User::factory()->create();
+        EventBus::fake([BookingActivated::class]);
+        $event = Event::factory()->create(['state' => EventStatus::Published]);
+        $booking = Booking::factory()->for($event, 'event')->create(['state' => BookingStatus::Pending]);
 
         // Act
-        app(StoreAction::class)->handle(new EventBookingStoringInput(eventId: $event->id, userId: $participant->id));
+        app(RecordDepositPaymentAction::class)->handle(new SystemActor(), $booking->id, $event->deposit);
 
         // Assert
-        EventBus::assertDispatched(BookingCreated::class);
-        EventBus::assertNotDispatched(BookingActivated::class);
+        EventBus::assertDispatched(BookingActivated::class, fn (BookingActivated $activated): bool => $activated->bookingId === $booking->id);
     });
 
     it('announces a cancelled booking', function (): void {
@@ -84,7 +82,7 @@ describe('Public domain events', function (): void {
         $booking = Booking::factory()->create(['state' => BookingStatus::Active]);
 
         // Act
-        app(CancelAction::class)->handle($booking->id);
+        app(CancelAction::class)->handle(UserActor::ofUser($booking->user_id), $booking->id);
 
         // Assert
         EventBus::assertDispatched(BookingCancelled::class, fn (BookingCancelled $cancelled): bool => $cancelled->bookingId === $booking->id && $cancelled->eventId === $booking->event_id);
@@ -97,7 +95,7 @@ describe('Public domain events', function (): void {
         $booking = Booking::factory()->for($event, 'event')->create(['state' => BookingStatus::Active]);
 
         // Act
-        app(DoneAction::class)->handle($booking->id);
+        app(DoneAction::class)->handle(new SystemActor(), $booking->id);
 
         // Assert
         EventBus::assertDispatched(BookingDone::class, fn (BookingDone $done): bool => $done->bookingId === $booking->id);

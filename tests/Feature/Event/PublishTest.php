@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use LucasLaurens\EventBooking\Tests\Fixtures\User;
+use LucasLaurens\EventBooking\Domain\Exceptions\NotEventOwner;
+use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use LucasLaurens\EventBooking\Domain\States\EventStatus;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
 use LucasLaurens\EventBooking\Domain\Exceptions\InvalidTransition;
@@ -10,7 +13,7 @@ use LucasLaurens\EventBooking\Application\UseCases\Event\PublishAction;
 describe('Publish an event', function (): void {
     it('successfully publish an event', function (Event $event): void {
         // Act
-        app(PublishAction::class)->handle($event->id);
+        app(PublishAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id);
 
         // Assert
         $this->assertDatabaseHas('events', [
@@ -24,7 +27,17 @@ describe('Publish an event', function (): void {
         $event = Event::factory()->create(['state' => EventStatus::Published->value]);
 
         // Act & Assert
-        expect(fn () => app(PublishAction::class)->handle($event->id))
+        expect(fn () => app(PublishAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id))
             ->toThrow(InvalidTransition::class);
+    });
+
+    it('refuses it from someone else than the owner', function (): void {
+        // Arrange
+        $event = Event::factory()->create(['state' => EventStatus::Draft]);
+        $stranger = User::factory()->create();
+
+        // Act & Assert
+        expect(fn () => app(PublishAction::class)->handle(UserActor::ofUser($stranger->id), $event->id))
+            ->toThrow(NotEventOwner::class);
     });
 });
