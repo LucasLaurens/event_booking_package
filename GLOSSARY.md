@@ -1,0 +1,68 @@
+# Event Booking
+
+A Laravel package that lets a host application publish events and take bookings on them.
+
+## Language
+
+**Host application**:
+The Laravel application that installs this package and owns its users, routes and authorization.
+_Avoid_: Client app, consumer
+
+**Event**:
+Something scheduled at a date that people can book a place on.
+_Avoid_: Session, activity
+
+**Owner**:
+The user of the host application who created an event and sets its rules.
+_Avoid_: Admin, organizer, creator, author
+
+**Participant**:
+The user who holds a booking.
+_Avoid_: Attendee, booker, customer
+
+**Booking**:
+One user's reservation on one event.
+_Avoid_: Reservation, registration, ticket
+
+**Deposit**:
+The part of an event's price a participant pays to confirm a booking, set by the owner; the rest is paid on site.
+_Avoid_: Down payment, advance
+
+**Cancellation window**:
+The period before an event's date during which participants can no longer cancel their booking.
+_Avoid_: Cut-off, deadline
+
+**Pending expiry**:
+The delay after which a booking whose deposit is still unpaid is cancelled to free its spot.
+_Avoid_: Timeout, hold
+
+## Event states
+
+**Draft**:
+An event not yet visible to anyone but its owner.
+
+**Published**:
+An event that is visible and bookable.
+_Avoid_: Active
+
+**Closed**:
+An event cancelled before its date, for any reason.
+_Avoid_: Cancelled (reserved for bookings)
+
+**Done** (event):
+An event whose scheduled day has ended.
+
+## Booking states
+
+**Pending**:
+A booking whose deposit has not been paid yet.
+_Avoid_: Draft
+
+**Active**:
+A booking that entitles its user to attend the event.
+
+**Cancelled**:
+A booking that will not be honoured, for any reason.
+
+**Done** (booking):
+A booking whose event has taken place.
