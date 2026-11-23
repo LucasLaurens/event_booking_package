@@ -2,14 +2,11 @@
 
 declare(strict_types=1);
 
+use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\Exceptions\{DepositMismatch, EventAlreadyPassed, EventFullyBooked, EventNotBookable, EventNotYetPassed, InvalidTransition};
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
-use LucasLaurens\EventBooking\Domain\States\Booking\BookingActiveState;
-use LucasLaurens\EventBooking\Domain\States\Booking\BookingPendingState;
-use LucasLaurens\EventBooking\Domain\States\Event\EventDoneState;
-use LucasLaurens\EventBooking\Domain\States\Event\EventPublishedState;
 
 dataset('store_booking_success', [
     'unpaid deposit' => function () {
@@ -18,12 +15,12 @@ dataset('store_booking_success', [
         $event = Event::factory()
             ->for($user, 'owner')
             ->create([
-                'state' => EventPublishedState::$name,
+                'state' => EventStatus::Published->value,
                 'price' => 25_000,
                 'deposit' => 5_000,
             ]);
 
-        return [$event, $user, 0, BookingPendingState::$name];
+        return [$event, $user, 0, BookingStatus::Pending];
     },
     'paid deposit' => function () {
         $user = User::factory()->create();
@@ -31,12 +28,12 @@ dataset('store_booking_success', [
         $event = Event::factory()
             ->for($user, 'owner')
             ->create([
-                'state' => EventPublishedState::$name,
+                'state' => EventStatus::Published->value,
                 'price' => 25_000,
                 'deposit' => 5_000,
             ]);
 
-        return [$event, $user, 5_000, BookingActiveState::$name];
+        return [$event, $user, 5_000, BookingStatus::Active];
     },
 ]);
 
@@ -46,7 +43,7 @@ dataset('store_booking_failures', [
         /** @var Event $event */
         $event = Event::factory()
             ->for($user, 'owner')
-            ->create(['state' => EventPublishedState::$name, 'scheduled_at' => now()->subYear()]);
+            ->create(['state' => EventStatus::Published->value, 'scheduled_at' => now()->subYear()]);
 
         return [$event, $user, $event->price, EventAlreadyPassed::class];
     },
@@ -55,7 +52,7 @@ dataset('store_booking_failures', [
         /** @var Event $event */
         $event = Event::factory()
             ->for($user, 'owner')
-            ->create(['state' => EventPublishedState::$name, 'remaining' => 0]);
+            ->create(['state' => EventStatus::Published->value, 'remaining' => 0]);
 
         return [$event, $user, $event->deposit, EventFullyBooked::class];
     },
@@ -73,7 +70,7 @@ dataset('store_booking_failures', [
         /** @var Event $event */
         $event = Event::factory()
             ->for($user, 'owner')
-            ->create(['state' => EventPublishedState::$name, 'scheduled_at' => now()->copy()->addMonth()]);
+            ->create(['state' => EventStatus::Published->value, 'scheduled_at' => now()->copy()->addMonth()]);
 
         return [$event, $user, $event->deposit + 1, DepositMismatch::class];
     },
@@ -81,28 +78,28 @@ dataset('store_booking_failures', [
 
 dataset('cancel_booking_success', [
     'paid deposit' => [
-        ['state' => EventPublishedState::$name, 'price' => 25_000, 'deposit' => 5_000],
-        ['total' => 5_000, 'remaining' => 20_000, 'state' => BookingActiveState::$name],
+        ['state' => EventStatus::Published->value, 'price' => 25_000, 'deposit' => 5_000],
+        ['total' => 5_000, 'remaining' => 20_000, 'state' => BookingStatus::Active->value],
     ],
 ]);
 
 dataset('cancel_booking_failures', [
     'unpaid deposit' => [
-        ['state' => EventPublishedState::$name, 'price' => 25_000, 'deposit' => 5_000],
-        ['state' => BookingPendingState::$name],
+        ['state' => EventStatus::Published->value, 'price' => 25_000, 'deposit' => 5_000],
+        ['state' => BookingStatus::Pending->value],
         InvalidTransition::class,
     ],
 ]);
 
 dataset('finish_booking_failures', [
     'event not passed yet' => fn () => [
-        ['scheduled_at' => now()->addMonth(), 'state' => EventPublishedState::$name, 'price' => 25_000, 'deposit' => 5_000],
-        ['total' => 25_000, 'remaining' => 0, 'state' => BookingActiveState::$name],
+        ['scheduled_at' => now()->addMonth(), 'state' => EventStatus::Published->value, 'price' => 25_000, 'deposit' => 5_000],
+        ['total' => 25_000, 'remaining' => 0, 'state' => BookingStatus::Active->value],
         EventNotYetPassed::class,
     ],
     'booking not active' => [
-        ['scheduled_at' => now()->subMonth(), 'state' => EventPublishedState::$name, 'price' => 25_000, 'deposit' => 5_000],
-        ['total' => 25_000, 'remaining' => 0, 'state' => BookingPendingState::$name],
+        ['scheduled_at' => now()->subMonth(), 'state' => EventStatus::Published->value, 'price' => 25_000, 'deposit' => 5_000],
+        ['total' => 25_000, 'remaining' => 0, 'state' => BookingStatus::Pending->value],
         InvalidTransition::class,
     ],
 ]);
@@ -115,7 +112,7 @@ dataset('finish_booking_success', [
             ->for($user, 'owner')
             ->create([
                 'scheduled_at' => now()->copy()->subMonth(),
-                'state' => EventDoneState::$name,
+                'state' => EventStatus::Done->value,
                 'price' => 25_000,
                 'deposit' => 5_000,
             ]);
@@ -126,7 +123,7 @@ dataset('finish_booking_success', [
             ->create([
                 'total' => 25_000,
                 'remaining' => 0,
-                'state' => BookingActiveState::$name
+                'state' => BookingStatus::Active->value
             ]);
         
         return [$user, $event, $booking];

@@ -17,8 +17,8 @@ interface BookingGateway
     public function store(EventBookingStoringInput $input): Booking;
 
     /** @throws Throwable */
-    public function cancel(int $bookingId): void;
+    public function cancel(int $bookingId): Booking;
 
     /** @throws Throwable */
-    public function finish(int $bookingId): void;
+    public function finish(int $bookingId): Booking;
 }

@@ -13,8 +13,7 @@
     ],
     "require": {
         "php": "^8.2",
-        "laravel/framework": "^12.71|^13.40",
-        "spatie/laravel-model-states": "^2.12"
+        "laravel/framework": "^12.71|^13.40"
     },
     "require-dev": {
         "driftingly/rector-laravel": "^2.1",

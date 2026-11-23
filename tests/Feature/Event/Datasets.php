@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
+use LucasLaurens\EventBooking\Domain\States\EventStatus;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
-use LucasLaurens\EventBooking\Domain\States\Event\EventDraftState;
-use LucasLaurens\EventBooking\Domain\States\Event\EventPublishedState;
 
 dataset('store_event_success', [
     'new event' => function () {
@@ -34,7 +33,7 @@ dataset('update_event_success', [
                 'name' => implode(' ', fake()->words()),
                 'scheduled_at' => $scheduledAt = now()->copy()->addDays(fake()->numberBetween(5, 10)),
                 'price' => fake()->numberBetween(2_500, 5_000),
-                'state' => EventDraftState::$name,
+                'state' => EventStatus::Draft->value,
                 'deposit' => fake()->numberBetween(1_000, 1_500),
                 'threshold' => 10,
                 'remaining' => 10,
@@ -63,7 +62,7 @@ dataset('close_event_success', [
 
         return Event::factory()
             ->for($user, 'owner')
-            ->create(['state' => EventPublishedState::$name]);
+            ->create(['state' => EventStatus::Published->value]);
     },
 ]);
 

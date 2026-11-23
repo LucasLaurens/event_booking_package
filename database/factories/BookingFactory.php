@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
+use LucasLaurens\EventBooking\Domain\States\BookingStatus;
 use LucasLaurens\EventBooking\Domain\Entities\{Booking, Event};
-use LucasLaurens\EventBooking\Domain\States\Booking\BookingPendingState;
 
 final class BookingFactory extends Factory
 {
@@ -20,7 +20,7 @@ final class BookingFactory extends Factory
         return [
             'user_id' => config('event-booking.user_model')::factory(),
             'event_id' => Event::factory(),
-            'state' => BookingPendingState::$name,
+            'state' => BookingStatus::Pending,
             'total' => 1_000,
             'remaining' => 0,
         ];

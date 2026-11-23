@@ -4,19 +4,16 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Domain\Entities;
 
-use Spatie\ModelStates\HasStates;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use LucasLaurens\EventBooking\Domain\States\BookingStatus;
 use LucasLaurens\EventBooking\Database\Factories\{BookingFactory};
-use LucasLaurens\EventBooking\Domain\States\{
-    Booking\BookingState
-};
 
 /**
  * @property int $total
  * @property int $remaining
- * @property BookingState $state
+ * @property BookingStatus $state
  * @property int $event_id
  * @property int $user_id
  * @property-read Event $event
@@ -25,7 +22,11 @@ class Booking extends Model
 {
     /** @use HasFactory<BookingFactory> */
     use HasFactory;
-    use HasStates;
+
+    /** @var array<string, mixed> */
+    protected $attributes = [
+        'state' => BookingStatus::Pending->value,
+    ];
 
     /** @var list<string> */
     protected $fillable = [
@@ -59,7 +60,7 @@ class Booking extends Model
     protected function casts(): array
     {
         return [
-            'state' => BookingState::class,
+            'state' => BookingStatus::class,
         ];
     }
 

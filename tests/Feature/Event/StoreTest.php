@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
+use LucasLaurens\EventBooking\Domain\States\EventStatus;
 use Carbon\Carbon;
 use LucasLaurens\EventBooking\Application\UseCases\Event\Store\EventStoringInput;
 use LucasLaurens\EventBooking\Application\UseCases\Event\Store\StoreAction;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
-use LucasLaurens\EventBooking\Domain\States\Event\EventDraftState;
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
 
 describe('Store an event', function (): void {
@@ -39,7 +39,7 @@ describe('Store an event', function (): void {
         expect($response)->toBeInstanceOf(EventResponse::class)
             ->and($response->name)->toBe($name)
             ->and($response->deposit)->toBe($deposit)
-            ->and($response->state)->toBe(EventDraftState::$name)
+            ->and($response->state)->toBe(EventStatus::Draft)
             ->and($response->ownerId)->toBe($owner->id);
         $this->assertDatabaseCount('events', 1);
         $this->assertDatabaseHas('events', [
@@ -47,7 +47,7 @@ describe('Store an event', function (): void {
             'name' => $name,
             'description' => $description,
             'scheduled_at' => $scheduledAt->format('Y-m-d H:i:s'),
-            'state' => EventDraftState::$name,
+            'state' => EventStatus::Draft->value,
         ]);
     })->with('store_event_success');
 });

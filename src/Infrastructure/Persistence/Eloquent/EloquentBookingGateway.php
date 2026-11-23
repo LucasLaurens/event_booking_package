@@ -7,58 +7,57 @@ namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent;
 use Throwable;
 use LucasLaurens\EventBooking\Domain\Entities\{Booking, Event};
 use LucasLaurens\EventBooking\Application\Gateways\BookingGateway;
-use LucasLaurens\EventBooking\Domain\States\Event\EventPublishedState;
-use LucasLaurens\EventBooking\Domain\Events\{TargetedBooking, TargetedEvent};
+use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\EventBookingStoringInput;
-use LucasLaurens\EventBooking\Domain\States\Booking\{BookingActiveState, BookingCancelledState, BookingDoneState};
-use LucasLaurens\EventBooking\Domain\Exceptions\{EventAlreadyPassed, EventFullyBooked, EventNotBookable, EventNotYetPassed, InvalidTransition};
+use LucasLaurens\EventBooking\Domain\Exceptions\{DepositMismatch, EventAlreadyPassed, EventFullyBooked, EventNotBookable, EventNotYetPassed, InvalidTransition};
 
 final class EloquentBookingGateway implements BookingGateway
 {
     /** @throws Throwable */
     public function store(EventBookingStoringInput $input): Booking
     {
-        /** @var Event $targetedEvent */
-        $targetedEvent = Event::query()->lockForUpdate()->findOrFail($input->eventId);
+        /** @var Event $event */
+        $event = Event::query()->lockForUpdate()->findOrFail($input->eventId);
 
-        if (! $targetedEvent->state->equals(EventPublishedState::class)) {
-            throw EventNotBookable::becauseNotPublished($targetedEvent->id);
+        if (EventStatus::Published !== $event->state) {
+            throw EventNotBookable::becauseNotPublished($event->id);
         }
 
-        if ($targetedEvent->scheduled_at <= now()->startOfDay()) {
-            throw EventAlreadyPassed::forBooking($targetedEvent->id);
+        if ($event->scheduled_at <= now()->startOfDay()) {
+            throw EventAlreadyPassed::forBooking($event->id);
         }
 
-        if (0 === $targetedEvent->remaining) {
-            throw EventFullyBooked::forEvent($targetedEvent->id);
+        if (0 === $event->remaining) {
+            throw EventFullyBooked::forEvent($event->id);
         }
 
-        $targetedBooking = Booking::query()->make([
-            'event_id' => $input->eventId,
+        $isDepositPaid = $input->total > 0;
+
+        if ($isDepositPaid && $input->total !== $event->deposit) {
+            throw DepositMismatch::forEvent($event->id, $event->deposit, $input->total);
+        }
+
+        $booking = Booking::query()->create([
+            'event_id' => $event->id,
             'user_id' => $input->userId,
             'total' => $input->total,
+            'remaining' => $event->price - $input->total,
+            'state' => $isDepositPaid ? BookingStatus::Active : BookingStatus::Pending,
         ]);
+        $event->decrement('remaining');
 
-        event(new TargetedBooking($targetedBooking));
-        event(new TargetedEvent($targetedEvent));
-        $targetedBooking->save();
-
-        return $targetedBooking;
+        return $booking;
     }
 
-    /** @throws Throwable */
-    public function cancel(int $bookingId): void
+    public function cancel(int $bookingId): Booking
     {
         $booking = $this->findLockedBooking($bookingId);
+        $this->transitionTo($booking, BookingStatus::Cancelled);
 
-        if (! $booking->state->equals(BookingActiveState::class)) {
-            throw InvalidTransition::forBooking($bookingId, $booking->state->getValue(), BookingCancelledState::getMorphClass());
-        }
-
-        $booking->state->transitionTo(BookingCancelledState::class);
+        return $booking;
     }
 
-    public function finish(int $bookingId): void
+    public function finish(int $bookingId): Booking
     {
         $booking = $this->findLockedBooking($bookingId);
 
@@ -66,11 +65,9 @@ final class EloquentBookingGateway implements BookingGateway
             throw EventNotYetPassed::forBooking($bookingId);
         }
 
-        if (! $booking->state->equals(BookingActiveState::class)) {
-            throw InvalidTransition::forBooking($bookingId, $booking->state->getValue(), BookingDoneState::getMorphClass());
-        }
+        $this->transitionTo($booking, BookingStatus::Done);
 
-        $booking->state->transitionTo(BookingDoneState::class);
+        return $booking;
     }
 
     private function findLockedBooking(int $bookingId): Booking
@@ -81,4 +78,13 @@ final class EloquentBookingGateway implements BookingGateway
         return $booking;
     }
 
+    private function transitionTo(Booking $booking, BookingStatus $target): void
+    {
+        if (! $booking->state->canTransitionTo($target)) {
+            throw InvalidTransition::forBooking($booking->id, $booking->state->value, $target->value);
+        }
+
+        $booking->state = $target;
+        $booking->save();
+    }
 }

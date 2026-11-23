@@ -6,6 +6,7 @@ namespace LucasLaurens\EventBooking\Application\UseCases\Event;
 
 use Carbon\CarbonImmutable;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
+use LucasLaurens\EventBooking\Domain\States\EventStatus;
 
 final readonly class EventResponse
 {
@@ -18,7 +19,7 @@ final readonly class EventResponse
         public int $deposit,
         public int $threshold,
         public int $remaining,
-        public string $state,
+        public EventStatus $state,
         public int $ownerId,
     ) {
     }
@@ -34,7 +35,7 @@ final readonly class EventResponse
             deposit: $event->deposit,
             threshold: $event->threshold,
             remaining: $event->remaining,
-            state: $event->state->getValue(),
+            state: $event->state,
             ownerId: $event->owner_id,
         );
     }
