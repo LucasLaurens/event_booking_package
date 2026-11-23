@@ -12,6 +12,10 @@ _Avoid_: Client app, consumer
 Something scheduled at a date that people can book a place on.
 _Avoid_: Session, activity
 
+**Location**:
+Where an event takes place, as free text: a postal address or an online place.
+_Avoid_: Address, venue
+
 **Owner**:
 The user of the host application who created an event and sets its rules.
 _Avoid_: Admin, organizer, creator, author
