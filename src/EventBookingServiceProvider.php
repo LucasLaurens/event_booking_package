@@ -19,8 +19,16 @@ use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Booking\{
 
 class EventBookingServiceProvider extends ServiceProvider
 {
+    private const CONFIG_FILE = __DIR__ . '/../config/event-booking.php';
+
+    public function register(): void
+    {
+        $this->mergeConfigFrom(self::CONFIG_FILE, 'event-booking');
+    }
+
     public function boot(): void
     {
+        $this->publishes([self::CONFIG_FILE => config_path('event-booking.php')], 'event-booking-config');
         $this->configureMigration();
         $this->configureContractToConcrete();
         $this->configureEventListener();
@@ -40,7 +48,10 @@ class EventBookingServiceProvider extends ServiceProvider
 
     private function configureMigration(): void
     {
-        $this->loadMigrationsFrom($this->app->databasePath('migrations'));
+        $this->publishesMigrations(
+            [__DIR__ . '/../database/migrations' => database_path('migrations')],
+            'event-booking-migrations',
+        );
     }
 
     private function configureEventListener(): void
