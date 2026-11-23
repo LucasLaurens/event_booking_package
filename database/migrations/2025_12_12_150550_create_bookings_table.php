@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Migrations\Migration;
 use LucasLaurens\EventBooking\Domain\States\Booking\{BookingPendingState, BookingState};
@@ -13,7 +14,7 @@ return new class () extends Migration {
      */
     public function up(): void
     {
-        Schema::create('bookings', function (Blueprint $table): void {
+        Schema::create(config('event-booking.table_names.bookings'), function (Blueprint $table): void {
             $table->id();
             $table->integer('total')->default(0);
             $table->integer('remaining')->default(0);
@@ -22,11 +23,11 @@ return new class () extends Migration {
             $table->unsignedBigInteger('event_id');
             $table->foreign('event_id')
                 ->references('id')
-                ->on('events');
+                ->on(config('event-booking.table_names.events'));
             $table->unsignedBigInteger('user_id');
             $table->foreign('user_id')
                 ->references('id')
-                ->on('users');
+                ->on($this->resolveUserTable())->restrictOnDelete();
             $table->timestamps();
         });
     }
@@ -36,6 +37,14 @@ return new class () extends Migration {
      */
     public function down(): void
     {
-        Schema::dropIfExists('bookings');
+        Schema::dropIfExists(config('event-booking.table_names.bookings'));
+    }
+
+    private function resolveUserTable(): string
+    {
+        /** @var class-string<Model> $userModel */
+        $userModel = config('event-booking.user_model');
+
+        return (new $userModel())->getTable();
     }
 };
