@@ -24,6 +24,7 @@ final readonly class EventResponse
         public int $ownerId,
         public int $cancellationWindowHours,
         public string $closingReason,
+        public int $pendingExpiryHours,
     ) {
     }
 
@@ -43,6 +44,7 @@ final readonly class EventResponse
             ownerId: $event->ownerId,
             cancellationWindowHours: $event->cancellationWindowHours,
             closingReason: $event->getClosingReason(),
+            pendingExpiryHours: $event->pendingExpiryHours,
         );
     }
 }

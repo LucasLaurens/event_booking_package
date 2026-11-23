@@ -16,6 +16,11 @@ final class InvalidEventDetails extends EventBookingException
         return new self(sprintf('The event %s holds at most %d characters.', $field, $max));
     }
 
+    public static function becausePendingExpiryTooShort(int $hours, int $min): self
+    {
+        return new self(sprintf('An unpaid booking stays pending at least %d hour(s), %d given.', $min, $hours));
+    }
+
     public static function becauseNegativeWindow(int $hours): self
     {
         return new self(sprintf('A cancellation window cannot be negative, %d given.', $hours));

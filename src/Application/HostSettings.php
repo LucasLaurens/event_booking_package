@@ -12,4 +12,6 @@ namespace LucasLaurens\EventBooking\Application;
 interface HostSettings
 {
     public function resolveDefaultCancellationWindowHours(): int;
+
+    public function resolveDefaultPendingExpiryHours(): int;
 }

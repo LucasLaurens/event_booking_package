@@ -31,6 +31,7 @@ final readonly class EventMapper
             status: $model->state,
             cancellationWindowHours: $model->cancellation_window_hours,
             closingReason: $model->closing_reason,
+            pendingExpiryHours: $model->pending_expiry_hours,
         );
     }
 
@@ -50,6 +51,7 @@ final readonly class EventMapper
             'deposit' => $revision->deposit->cents,
             'threshold' => $revision->capacity->spots,
             'cancellation_window_hours' => $revision->cancellationWindowHours,
+            'pending_expiry_hours' => $revision->pendingExpiryHours,
         ];
     }
 
@@ -69,6 +71,7 @@ final readonly class EventMapper
             'deposit' => $event->deposit->cents,
             'threshold' => $event->capacity->spots,
             'cancellation_window_hours' => $event->cancellationWindowHours,
+            'pending_expiry_hours' => $event->pendingExpiryHours,
             'state' => $event->getStatus()->value,
             'remaining' => $event->getRemainingSpots(),
             'closing_reason' => $event->getClosingReason(),
