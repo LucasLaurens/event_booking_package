@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
-use LucasLaurens\EventBooking\Domain\Entities\User;
+use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\States\Booking\BookingActiveState;
 use LucasLaurens\EventBooking\Domain\States\Booking\BookingPendingState;
 use LucasLaurens\EventBooking\Domain\States\Event\EventDoneState;

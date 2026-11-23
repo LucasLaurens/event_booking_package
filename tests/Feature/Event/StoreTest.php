@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Carbon\Carbon;
 use LucasLaurens\EventBooking\Application\UseCases\Event\Store\EventStoringInput;
 use LucasLaurens\EventBooking\Application\UseCases\Event\Store\StoreAction;
-use LucasLaurens\EventBooking\Domain\Entities\User;
+use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\States\Event\EventDraftState;
 
 describe('Store an event', function (): void {
