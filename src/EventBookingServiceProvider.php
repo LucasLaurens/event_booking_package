@@ -6,18 +6,13 @@ namespace LucasLaurens\EventBooking;
 
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use LucasLaurens\EventBooking\Application\TransactionRunner;
 use LucasLaurens\EventBooking\Domain\Events\{TargetedBooking, TargetedEvent};
+use LucasLaurens\EventBooking\Application\Gateways\{BookingGateway, EventGateway};
 use LucasLaurens\EventBooking\Application\Listeners\{ApplyBookingState, DecreaseBookingRemaining, DecreaseEventSpot};
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Event\{
-    EventRepository,
-    EventRepositoryInterface
-};
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Booking\{
-    EventBookingRepository,
-    EventBookingRepositoryInterface
-};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\{DatabaseTransactionRunner, EloquentBookingGateway, EloquentEventGateway};
 
-class EventBookingServiceProvider extends ServiceProvider
+final class EventBookingServiceProvider extends ServiceProvider
 {
     private const CONFIG_FILE = __DIR__ . '/../config/event-booking.php';
 
@@ -36,14 +31,9 @@ class EventBookingServiceProvider extends ServiceProvider
 
     private function configureContractToConcrete(): void
     {
-        $this->app->bind(
-            EventRepositoryInterface::class,
-            EventRepository::class
-        );
-        $this->app->bind(
-            EventBookingRepositoryInterface::class,
-            EventBookingRepository::class
-        );
+        $this->app->bind(EventGateway::class, EloquentEventGateway::class);
+        $this->app->bind(BookingGateway::class, EloquentBookingGateway::class);
+        $this->app->bind(TransactionRunner::class, DatabaseTransactionRunner::class);
     }
 
     private function configureMigration(): void

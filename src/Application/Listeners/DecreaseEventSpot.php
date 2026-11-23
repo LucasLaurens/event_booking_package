@@ -6,7 +6,7 @@ namespace LucasLaurens\EventBooking\Application\Listeners;
 
 use LucasLaurens\EventBooking\Domain\Events\TargetedEvent;
 
-readonly class DecreaseEventSpot
+final readonly class DecreaseEventSpot
 {
     public function handle(TargetedEvent $event): void
     {

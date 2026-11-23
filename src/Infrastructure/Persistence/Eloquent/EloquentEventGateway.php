@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent;
+
+use Throwable;
+use LucasLaurens\EventBooking\Domain\Entities\Event;
+use LucasLaurens\EventBooking\Application\Gateways\EventGateway;
+use LucasLaurens\EventBooking\Application\UseCases\Event\{EventStateInput
+};
+use LucasLaurens\EventBooking\Application\UseCases\Event\Store\EventStoringInput;
+use LucasLaurens\EventBooking\Application\UseCases\Event\Update\EventUpdatingInput;
+use LucasLaurens\EventBooking\Domain\States\Event\{EventClosedState, EventPublishedState};
+
+final class EloquentEventGateway implements EventGateway
+{
+    /** @throws Throwable */
+    public function store(EventStoringInput $input): void
+    {
+        /** @var array<string, mixed> $eventAttributeToStore */
+        $eventAttributeToStore = $input->only(
+            'name',
+            'description',
+            'scheduled_at',
+            'price',
+            'deposit',
+            'threshold',
+            'remaining',
+            'owner_id',
+        )->all();
+        Event::query()->create($eventAttributeToStore);
+    }
+
+    /** @throws Throwable */
+    public function update(EventUpdatingInput $input): void
+    {
+        /** @var Event $event */
+        $event = Event::query()->findOrFail($input->id);
+        /** @var array<string, mixed> $eventAttributeToUpdate */
+        $eventAttributeToUpdate = [
+            'name' => $input->name ?? $event->name,
+            'description' => $input->description ?? $event->description,
+            'scheduled_at' => $input->scheduled_at ?? $event->scheduled_at,
+            'price' => $input->price ?? $event->price,
+            'deposit' => $input->deposit ?? $event->deposit,
+            'threshold' => $input->threshold ?? $event->threshold,
+            'remaining' => $input->remaining ?? $event->remaining,
+        ];
+        $event->update($eventAttributeToUpdate);
+    }
+
+    /** @throws Throwable */
+    public function close(EventStateInput $input): void
+    {
+        $input->state->transitionTo(EventClosedState::class);
+    }
+
+    /** @throws Throwable */
+    public function publish(EventStateInput $input): void
+    {
+        $input->state->transitionTo(EventPublishedState::class);
+    }
+}

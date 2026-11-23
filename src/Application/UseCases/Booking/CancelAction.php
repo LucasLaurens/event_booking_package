@@ -5,18 +5,20 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\UseCases\Booking;
 
 use Throwable;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Booking\EventBookingRepositoryInterface;
+use LucasLaurens\EventBooking\Application\TransactionRunner;
+use LucasLaurens\EventBooking\Application\Gateways\BookingGateway;
 
-readonly class CancelAction implements BookingStateMustBeMutable
+final readonly class CancelAction implements BookingStateMustBeMutable
 {
     public function __construct(
-        private EventBookingRepositoryInterface $eventBookingRepository
+        private BookingGateway $bookingGateway,
+        private TransactionRunner $transactionRunner
     ) {
     }
 
     /** @throws Throwable */
     public function handle(BookingStateInput $input): void
     {
-        $this->eventBookingRepository->cancel($input);
+        $this->transactionRunner->run(fn () => $this->bookingGateway->cancel($input));
     }
 }

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Domain\States\Event\EventDraftState;
 
-class EventFactory extends Factory
+final class EventFactory extends Factory
 {
     /** @var class-string<Event> */
     protected $model = Event::class;
@@ -20,9 +20,9 @@ class EventFactory extends Factory
         return [
             'name' => implode(' ', fake()->words()),
             'description' => fake()->sentence(),
-            'scheduled_at' => now()->copy()->addDays(rand(5, 10)),
-            'price' => rand(2_500, 5_000),
-            'deposit' => rand(1_000, 1_500),
+            'scheduled_at' => now()->copy()->addDays(fake()->numberBetween(5, 10)),
+            'price' => fake()->numberBetween(2_500, 5_000),
+            'deposit' => fake()->numberBetween(1_000, 1_500),
             'state' => EventDraftState::$name,
             'threshold' => 10,
             'remaining' => 10,

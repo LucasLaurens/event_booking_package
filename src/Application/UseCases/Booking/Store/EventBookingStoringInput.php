@@ -8,7 +8,7 @@ use Spatie\LaravelData\Data;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use Spatie\LaravelData\Attributes\Validation\{Exists, IntegerType, Min, Required};
 
-class EventBookingStoringInput extends Data
+final class EventBookingStoringInput extends Data
 {
     public function __construct(
         #[

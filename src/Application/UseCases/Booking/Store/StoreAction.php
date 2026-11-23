@@ -5,18 +5,20 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\UseCases\Booking\Store;
 
 use Throwable;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Booking\EventBookingRepositoryInterface;
+use LucasLaurens\EventBooking\Application\TransactionRunner;
+use LucasLaurens\EventBooking\Application\Gateways\BookingGateway;
 
-readonly class StoreAction implements EventBookingMustBeStorable
+final readonly class StoreAction implements EventBookingMustBeStorable
 {
     public function __construct(
-        private EventBookingRepositoryInterface $eventBookingRepository
+        private BookingGateway $bookingGateway,
+        private TransactionRunner $transactionRunner
     ) {
     }
 
     /** @throws Throwable */
     public function handle(EventBookingStoringInput $input): void
     {
-        $this->eventBookingRepository->store($input);
+        $this->transactionRunner->run(fn () => $this->bookingGateway->store($input));
     }
 }

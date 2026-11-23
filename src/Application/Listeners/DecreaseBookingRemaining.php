@@ -7,7 +7,7 @@ namespace LucasLaurens\EventBooking\Application\Listeners;
 use Exception;
 use LucasLaurens\EventBooking\Domain\Events\TargetedBooking;
 
-readonly class DecreaseBookingRemaining
+final readonly class DecreaseBookingRemaining
 {
     public function handle(TargetedBooking $booking): void
     {

@@ -7,7 +7,7 @@ namespace LucasLaurens\EventBooking\Application\Listeners;
 use LucasLaurens\EventBooking\Domain\Events\TargetedBooking;
 use LucasLaurens\EventBooking\Domain\States\Booking\BookingActiveState;
 
-readonly class ApplyBookingState
+final readonly class ApplyBookingState
 {
     public function handle(TargetedBooking $booking): void
     {
