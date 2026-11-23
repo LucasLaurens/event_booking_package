@@ -21,6 +21,11 @@ interface BookingGateway
     public function findForUpdate(int $bookingId): Booking;
 
     /**
+     * Whether the user still holds a pending or active booking on the event.
+     */
+    public function hasOpenBookingFor(int $eventId, int $userId): bool;
+
+    /**
      * The pending and active bookings of an event, locked until the surrounding transaction ends.
      *
      * @return list<Booking>
