@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
-use LucasLaurens\EventBooking\Domain\Entities\Booking;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Booking;
 use LucasLaurens\EventBooking\Domain\Exceptions\{DepositMismatch, EventAlreadyPassed, EventFullyBooked, EventNotBookable, EventNotYetPassed, InvalidTransition};
-use LucasLaurens\EventBooking\Domain\Entities\Event;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
 
 dataset('store_booking_success', [

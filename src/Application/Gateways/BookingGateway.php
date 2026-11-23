@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Application\Gateways;
 
-use Throwable;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
-use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\EventBookingStoringInput;
+use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
+use LucasLaurens\EventBooking\Domain\States\BookingStatus;
 
 /**
  * @internal
  */
 interface BookingGateway
 {
-    /** @throws Throwable */
-    public function store(EventBookingStoringInput $input): Booking;
+    public function create(int $eventId, int $userId, Money $total, Money $balance, BookingStatus $status): Booking;
 
-    /** @throws Throwable */
-    public function cancel(int $bookingId): Booking;
+    /**
+     * Loads the booking and keeps it locked until the surrounding transaction ends.
+     */
+    public function findForUpdate(int $bookingId): Booking;
 
-    /** @throws Throwable */
-    public function finish(int $bookingId): Booking;
+    public function save(Booking $booking): void;
 }

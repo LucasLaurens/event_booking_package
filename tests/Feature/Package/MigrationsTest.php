@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\{File, Schema};
 use Illuminate\Database\QueryException;
-use LucasLaurens\EventBooking\Domain\Entities\Event;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
 
 describe('Migrations', function (): void {

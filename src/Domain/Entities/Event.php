@@ -4,71 +4,93 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Domain\Entities;
 
-use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use LucasLaurens\EventBooking\Domain\States\EventStatus;
-use LucasLaurens\EventBooking\Database\Factories\EventFactory;
+use DateTimeImmutable;
+use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, Money};
+use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
+use LucasLaurens\EventBooking\Domain\Exceptions\{DepositMismatch, EventAlreadyPassed, EventFullyBooked, EventNotBookable, InvalidTransition};
 
 /**
- * todo: add address (new model or property)
- *
- * @property string $name
- * @property string $description
- * @property Carbon $scheduled_at
- * @property int $price
- * @property int $deposit
- * @property EventStatus $state
- * @property int $threshold
- * @property int $remaining
- * @property int $owner_id
+ * Something scheduled at a date that people can book a place on.
  */
-class Event extends Model
+final class Event
 {
-    /** @use HasFactory<EventFactory> */
-    use HasFactory;
+    public function __construct(
+        public readonly int $id,
+        public readonly int $ownerId,
+        public readonly string $name,
+        public readonly string $description,
+        public readonly string $location,
+        public readonly DateTimeImmutable $scheduledAt,
+        public readonly Money $price,
+        public readonly Money $deposit,
+        public readonly Capacity $capacity,
+        private int $remainingSpots,
+        private EventStatus $status,
+    ) {
+    }
 
-    /** @var array<string, mixed> */
-    protected $attributes = [
-        'state' => EventStatus::Draft->value,
-    ];
+    public function getStatus(): EventStatus
+    {
+        return $this->status;
+    }
 
-    /** @var list<string> */
-    protected $fillable = [
-        'name',
-        'description',
-        'scheduled_at',
-        'price',
-        'deposit',
-        'state',
-        'threshold',
-        'remaining',
-        'owner_id',
-    ];
+    public function getRemainingSpots(): int
+    {
+        return $this->remainingSpots;
+    }
+
+    public function publish(): void
+    {
+        $this->transitionTo(EventStatus::Published);
+    }
+
+    public function close(): void
+    {
+        $this->transitionTo(EventStatus::Closed);
+    }
 
     /**
-     * @return BelongsTo<Model, $this>
+     * Takes one spot for a participant who paid $paid, and says in which state their booking starts.
      */
-    public function owner(): BelongsTo
+    public function reserveSpotFor(Money $paid, DateTimeImmutable $today): BookingStatus
     {
-        /** @var class-string<Model> $userModel */
-        $userModel = config('event-booking.user_model');
+        if (EventStatus::Published !== $this->status) {
+            throw EventNotBookable::becauseNotPublished($this->id);
+        }
 
-        return $this->belongsTo($userModel, 'owner_id');
+        if ($this->scheduledAt <= $today->setTime(0, 0)) {
+            throw EventAlreadyPassed::forBooking($this->id);
+        }
+
+        if (0 === $this->remainingSpots) {
+            throw EventFullyBooked::forEvent($this->id);
+        }
+
+        if (! $paid->isZero() && ! $paid->equals($this->deposit)) {
+            throw DepositMismatch::forEvent($this->id, $this->deposit->cents, $paid->cents);
+        }
+
+        --$this->remainingSpots;
+
+        return $paid->isZero() ? BookingStatus::Pending : BookingStatus::Active;
     }
 
-    /** @return string[] */
-    protected function casts(): array
+    public function computeBalanceAfter(Money $paid): Money
     {
-        return [
-            'scheduled_at' => 'datetime',
-            'state' => EventStatus::class,
-        ];
+        return $this->price->subtract($paid);
     }
 
-    protected static function newFactory(): EventFactory
+    public function hasTakenPlace(DateTimeImmutable $now): bool
     {
-        return new EventFactory();
+        return $this->scheduledAt <= $now;
+    }
+
+    private function transitionTo(EventStatus $target): void
+    {
+        if (! $this->status->canTransitionTo($target)) {
+            throw InvalidTransition::forEvent($this->id, $this->status->value, $target->value);
+        }
+
+        $this->status = $target;
     }
 }

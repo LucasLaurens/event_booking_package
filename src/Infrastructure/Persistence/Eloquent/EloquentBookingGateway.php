@@ -4,87 +4,40 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent;
 
-use Throwable;
-use LucasLaurens\EventBooking\Domain\Entities\{Booking, Event};
+use LucasLaurens\EventBooking\Domain\Entities\Booking;
+use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
+use LucasLaurens\EventBooking\Domain\States\BookingStatus;
 use LucasLaurens\EventBooking\Application\Gateways\BookingGateway;
-use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
-use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\EventBookingStoringInput;
-use LucasLaurens\EventBooking\Domain\Exceptions\{DepositMismatch, EventAlreadyPassed, EventFullyBooked, EventNotBookable, EventNotYetPassed, InvalidTransition};
 
-final class EloquentBookingGateway implements BookingGateway
+final readonly class EloquentBookingGateway implements BookingGateway
 {
-    /** @throws Throwable */
-    public function store(EventBookingStoringInput $input): Booking
-    {
-        /** @var Event $event */
-        $event = Event::query()->lockForUpdate()->findOrFail($input->eventId);
-
-        if (EventStatus::Published !== $event->state) {
-            throw EventNotBookable::becauseNotPublished($event->id);
-        }
-
-        if ($event->scheduled_at <= now()->startOfDay()) {
-            throw EventAlreadyPassed::forBooking($event->id);
-        }
-
-        if (0 === $event->remaining) {
-            throw EventFullyBooked::forEvent($event->id);
-        }
-
-        $isDepositPaid = $input->total > 0;
-
-        if ($isDepositPaid && $input->total !== $event->deposit) {
-            throw DepositMismatch::forEvent($event->id, $event->deposit, $input->total);
-        }
-
-        $booking = Booking::query()->create([
-            'event_id' => $event->id,
-            'user_id' => $input->userId,
-            'total' => $input->total,
-            'remaining' => $event->price - $input->total,
-            'state' => $isDepositPaid ? BookingStatus::Active : BookingStatus::Pending,
-        ]);
-        $event->decrement('remaining');
-
-        return $booking;
+    public function __construct(
+        private ConfiguredModels $models,
+        private BookingMapper $mapper,
+    ) {
     }
 
-    public function cancel(int $bookingId): Booking
+    public function create(int $eventId, int $userId, Money $total, Money $balance, BookingStatus $status): Booking
     {
-        $booking = $this->findLockedBooking($bookingId);
-        $this->transitionTo($booking, BookingStatus::Cancelled);
+        $model = $this->models->queryBookings()->make();
+        $model->forceFill([
+            'event_id' => $eventId,
+            'user_id' => $userId,
+            'total' => $total->cents,
+            'remaining' => $balance->cents,
+            'state' => $status,
+        ])->save();
 
-        return $booking;
+        return $this->mapper->toEntity($model);
     }
 
-    public function finish(int $bookingId): Booking
+    public function findForUpdate(int $bookingId): Booking
     {
-        $booking = $this->findLockedBooking($bookingId);
-
-        if ($booking->event->scheduled_at->isFuture()) {
-            throw EventNotYetPassed::forBooking($bookingId);
-        }
-
-        $this->transitionTo($booking, BookingStatus::Done);
-
-        return $booking;
+        return $this->mapper->toEntity($this->models->queryBookings()->lockForUpdate()->findOrFail($bookingId));
     }
 
-    private function findLockedBooking(int $bookingId): Booking
+    public function save(Booking $booking): void
     {
-        /** @var Booking $booking */
-        $booking = Booking::query()->with('event')->lockForUpdate()->findOrFail($bookingId);
-
-        return $booking;
-    }
-
-    private function transitionTo(Booking $booking, BookingStatus $target): void
-    {
-        if (! $booking->state->canTransitionTo($target)) {
-            throw InvalidTransition::forBooking($booking->id, $booking->state->value, $target->value);
-        }
-
-        $booking->state = $target;
-        $booking->save();
+        $this->models->queryBookings()->whereKey($booking->id)->update($this->mapper->toChangedAttributes($booking));
     }
 }
