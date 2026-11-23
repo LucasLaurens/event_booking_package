@@ -1,0 +1,15 @@
+# Changelog
+
+All notable changes to this package are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Events with a price, a deposit, a capacity, a location, a cancellation window and a pending expiry; drafts, publishing, closing and finishing.
+- Bookings: one open booking per participant and event, deposit payment recorded by the host, cancellation with the refund due recorded, expiry of unpaid bookings.
+- Explicit actors on every action (`UserActor`, `SystemActor`) and policies applying the same rules.
+- Domain events for every transition, announced after the transaction commits.
+- `event-booking:sweep` command finishing events and expiring unpaid bookings.
+- GDPR: forget a user (cancel, close, delete drafts, anonymise) and export their data.
+- Publishable configuration and migrations, replaceable models and table names, public validation rules.

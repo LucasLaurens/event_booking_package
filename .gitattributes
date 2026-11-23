@@ -13,7 +13,6 @@
 /.gitignore export-ignore
 /.phpstorm.meta.php export-ignore
 /CHANGELOG.md export-ignore
-/CLEAN_ARCHITECTURE.md export-ignore
 /CONTRIBUTING.md export-ignore
 /GLOSSARY.md export-ignore
 /SECURITY.md export-ignore
