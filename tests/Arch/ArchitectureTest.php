@@ -124,3 +124,23 @@ test('every action is reachable through an interface', function (): void {
     expect($actions)->not->toBeEmpty()
         ->and(array_map(fn (ReflectionClass $class): string => $class->getName(), $actionsWithoutInterface))->toBeEmpty();
 });
+
+test('every action is told who performs it', function (): void {
+    // Arrange
+    $actions = array_filter(
+        findUseCaseClasses(),
+        fn (ReflectionClass $class): bool => str_ends_with($class->getShortName(), 'Action'),
+    );
+
+    // Act
+    $actionsWithoutActor = array_filter($actions, function (ReflectionClass $class): bool {
+        $firstParameterType = $class->getMethod('handle')->getParameters()[0]->getType();
+
+        return ! $firstParameterType instanceof ReflectionNamedType
+            || ! is_a($firstParameterType->getName(), 'LucasLaurens\EventBooking\Domain\Actors\Actor', true);
+    });
+
+    // Assert
+    expect($actions)->not->toBeEmpty()
+        ->and(array_map(fn (ReflectionClass $class): string => $class->getName(), $actionsWithoutActor))->toBeEmpty();
+});

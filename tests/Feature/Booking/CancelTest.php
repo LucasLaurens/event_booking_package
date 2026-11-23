@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use LucasLaurens\EventBooking\Domain\Actors\UserActor;
+use LucasLaurens\EventBooking\Domain\Exceptions\NotBookingParty;
 use LucasLaurens\EventBooking\Domain\States\BookingStatus;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\CancelAction;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Booking;
@@ -26,7 +28,7 @@ describe('Cancel an event booking', function (): void {
             ->create($bookingOverrides);
 
         // Act
-        app(CancelAction::class)->handle($booking->id);
+        app(CancelAction::class)->handle(UserActor::ofUser($user->id), $booking->id);
 
         // Assert
         $this->assertDatabaseCount('bookings', 1);
@@ -56,6 +58,16 @@ describe('Cancel an event booking', function (): void {
             ->create($bookingOverrides);
 
         // Act & Assert
-        expect(fn () => app(CancelAction::class)->handle($booking->id))->toThrow($expectedException);
+        expect(fn () => app(CancelAction::class)->handle(UserActor::ofUser($user->id), $booking->id))->toThrow($expectedException);
     })->with('cancel_booking_failures');
+
+    it('refuses a cancellation from someone unrelated to the booking', function (): void {
+        // Arrange
+        $booking = Booking::factory()->create(['state' => BookingStatus::Active]);
+        $stranger = User::factory()->create();
+
+        // Act & Assert
+        expect(fn () => app(CancelAction::class)->handle(UserActor::ofUser($stranger->id), $booking->id))
+            ->toThrow(NotBookingParty::class);
+    });
 });

@@ -25,8 +25,8 @@ final readonly class BookingResponse
             id: $booking->id,
             eventId: $booking->eventId,
             userId: $booking->userId,
-            total: $booking->total->cents,
-            remaining: $booking->balance->cents,
+            total: $booking->getTotal()->cents,
+            remaining: $booking->getBalance()->cents,
             state: $booking->getStatus(),
         );
     }

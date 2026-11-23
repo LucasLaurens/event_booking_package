@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use LucasLaurens\EventBooking\Domain\Actors\UserActor;
+use LucasLaurens\EventBooking\Domain\Exceptions\NotEventOwner;
 use LucasLaurens\EventBooking\Domain\States\EventStatus;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
@@ -24,7 +26,7 @@ describe('Update an event', function (): void {
         );
 
         // Act
-        $response = app(UpdateAction::class)->handle($updatingInput);
+        $response = app(UpdateAction::class)->handle(UserActor::ofUser($owner->id), $updatingInput);
 
         // Assert
         expect($response)->toBeInstanceOf(EventResponse::class)
@@ -48,4 +50,23 @@ describe('Update an event', function (): void {
             'owner_id' => $owner->id,
         ]);
     })->with('update_event_success');
+
+    it('refuses an update from someone else than the owner', function (): void {
+        // Arrange
+        $event = Event::factory()->create();
+        $stranger = User::factory()->create();
+        $updatingInput = new EventUpdatingInput(
+            id: $event->id,
+            name: fake()->words(3, true),
+            scheduledAt: now()->addMonth(),
+            price: $event->price,
+            deposit: $event->deposit,
+            threshold: $event->threshold,
+            remaining: $event->remaining,
+        );
+
+        // Act & Assert
+        expect(fn () => app(UpdateAction::class)->handle(UserActor::ofUser($stranger->id), $updatingInput))
+            ->toThrow(NotEventOwner::class);
+    });
 });

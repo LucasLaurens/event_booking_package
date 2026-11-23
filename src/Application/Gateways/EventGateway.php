@@ -13,7 +13,7 @@ use LucasLaurens\EventBooking\Application\UseCases\Event\Update\EventUpdatingInp
  */
 interface EventGateway
 {
-    public function create(EventStoringInput $input): Event;
+    public function create(EventStoringInput $input, int $ownerId): Event;
 
     public function update(EventUpdatingInput $input): Event;
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\UseCases\Event;
 
 use Throwable;
+use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use LucasLaurens\EventBooking\Domain\Events\EventPublished;
 use LucasLaurens\EventBooking\Application\Gateways\EventGateway;
 use LucasLaurens\EventBooking\Application\{DomainEventDispatcher, TransactionRunner};
@@ -19,11 +20,11 @@ final readonly class PublishAction implements EventStateMustBeMutable
     }
 
     /** @throws Throwable */
-    public function handle(int $eventId): void
+    public function handle(UserActor $owner, int $eventId): void
     {
-        $this->transactionRunner->run(function () use ($eventId): void {
+        $this->transactionRunner->run(function () use ($owner, $eventId): void {
             $event = $this->eventGateway->findForUpdate($eventId);
-            $event->publish();
+            $event->publish($owner);
 
             $this->eventGateway->save($event);
         });
