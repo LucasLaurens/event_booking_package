@@ -14,6 +14,7 @@ final readonly class EventResponse
         public int $id,
         public string $name,
         public string $description,
+        public string $location,
         public CarbonImmutable $scheduledAt,
         public int $price,
         public int $deposit,
@@ -24,19 +25,20 @@ final readonly class EventResponse
     ) {
     }
 
-    public static function fromModel(Event $event): self
+    public static function fromEntity(Event $event): self
     {
         return new self(
             id: $event->id,
             name: $event->name,
             description: $event->description,
-            scheduledAt: $event->scheduled_at->toImmutable(),
-            price: $event->price,
-            deposit: $event->deposit,
-            threshold: $event->threshold,
-            remaining: $event->remaining,
-            state: $event->state,
-            ownerId: $event->owner_id,
+            location: $event->location,
+            scheduledAt: CarbonImmutable::instance($event->scheduledAt),
+            price: $event->price->cents,
+            deposit: $event->deposit->cents,
+            threshold: $event->capacity->spots,
+            remaining: $event->getRemainingSpots(),
+            state: $event->getStatus(),
+            ownerId: $event->ownerId,
         );
     }
 }

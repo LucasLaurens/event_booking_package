@@ -22,7 +22,15 @@ final readonly class CancelAction implements BookingStateMustBeMutable
     /** @throws Throwable */
     public function handle(int $bookingId): void
     {
-        $booking = $this->transactionRunner->run(fn (): Booking => $this->bookingGateway->cancel($bookingId));
-        $this->domainEventDispatcher->dispatch(new BookingCancelled($booking->id, $booking->event_id));
+        $booking = $this->transactionRunner->run(function () use ($bookingId): Booking {
+            $booking = $this->bookingGateway->findForUpdate($bookingId);
+            $booking->cancel();
+
+            $this->bookingGateway->save($booking);
+
+            return $booking;
+        });
+
+        $this->domainEventDispatcher->dispatch(new BookingCancelled($booking->id, $booking->eventId));
     }
 }

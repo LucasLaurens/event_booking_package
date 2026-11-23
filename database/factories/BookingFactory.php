@@ -6,7 +6,7 @@ namespace LucasLaurens\EventBooking\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use LucasLaurens\EventBooking\Domain\States\BookingStatus;
-use LucasLaurens\EventBooking\Domain\Entities\{Booking, Event};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\{Booking, Event};
 
 final class BookingFactory extends Factory
 {

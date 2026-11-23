@@ -12,8 +12,8 @@ return [
      * Replace a package model by a class extending it.
      */
     'models' => [
-        'event' => LucasLaurens\EventBooking\Domain\Entities\Event::class,
-        'booking' => LucasLaurens\EventBooking\Domain\Entities\Booking::class,
+        'event' => LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event::class,
+        'booking' => LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Booking::class,
     ],
 
     /*

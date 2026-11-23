@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
-use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Domain\States\EventStatus;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
 
 final class EventFactory extends Factory
 {

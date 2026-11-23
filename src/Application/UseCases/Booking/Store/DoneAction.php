@@ -5,17 +5,18 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\UseCases\Booking\Store;
 
 use Throwable;
+use Carbon\CarbonImmutable;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\Events\BookingDone;
-use LucasLaurens\EventBooking\Application\Gateways\BookingGateway;
+use LucasLaurens\EventBooking\Application\Gateways\{BookingGateway, EventGateway};
 use LucasLaurens\EventBooking\Application\{DomainEventDispatcher, TransactionRunner};
-use LucasLaurens\EventBooking\Application\UseCases\Booking\{BookingEventMustBeFinishable
-};
+use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingEventMustBeFinishable;
 
 final readonly class DoneAction implements BookingEventMustBeFinishable
 {
     public function __construct(
         private BookingGateway $bookingGateway,
+        private EventGateway $eventGateway,
         private TransactionRunner $transactionRunner,
         private DomainEventDispatcher $domainEventDispatcher,
     ) {
@@ -24,7 +25,15 @@ final readonly class DoneAction implements BookingEventMustBeFinishable
     /** @throws Throwable */
     public function handle(int $bookingId): void
     {
-        $booking = $this->transactionRunner->run(fn (): Booking => $this->bookingGateway->finish($bookingId));
-        $this->domainEventDispatcher->dispatch(new BookingDone($booking->id, $booking->event_id));
+        $booking = $this->transactionRunner->run(function () use ($bookingId): Booking {
+            $booking = $this->bookingGateway->findForUpdate($bookingId);
+            $booking->finish($this->eventGateway->find($booking->eventId), CarbonImmutable::now());
+
+            $this->bookingGateway->save($booking);
+
+            return $booking;
+        });
+
+        $this->domainEventDispatcher->dispatch(new BookingDone($booking->id, $booking->eventId));
     }
 }

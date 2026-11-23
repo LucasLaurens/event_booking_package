@@ -14,15 +14,15 @@ final readonly class StoreAction implements EventMustBeStorable
 {
     public function __construct(
         private EventGateway $eventGateway,
-        private TransactionRunner $transactionRunner
+        private TransactionRunner $transactionRunner,
     ) {
     }
 
     /** @throws Throwable */
     public function handle(EventStoringInput $input): EventResponse
     {
-        return EventResponse::fromModel(
-            $this->transactionRunner->run(fn (): Event => $this->eventGateway->store($input)),
+        return EventResponse::fromEntity(
+            $this->transactionRunner->run(fn (): Event => $this->eventGateway->create($input)),
         );
     }
 }

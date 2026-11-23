@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Application\Gateways;
 
-use Throwable;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Application\UseCases\Event\Store\EventStoringInput;
 use LucasLaurens\EventBooking\Application\UseCases\Event\Update\EventUpdatingInput;
@@ -14,15 +13,16 @@ use LucasLaurens\EventBooking\Application\UseCases\Event\Update\EventUpdatingInp
  */
 interface EventGateway
 {
-    /** @throws Throwable */
-    public function store(EventStoringInput $input): Event;
+    public function create(EventStoringInput $input): Event;
 
-    /** @throws Throwable */
     public function update(EventUpdatingInput $input): Event;
 
-    /** @throws Throwable */
-    public function close(int $eventId): void;
+    public function find(int $eventId): Event;
 
-    /** @throws Throwable */
-    public function publish(int $eventId): void;
+    /**
+     * Loads the event and keeps it locked until the surrounding transaction ends.
+     */
+    public function findForUpdate(int $eventId): Event;
+
+    public function save(Event $event): void;
 }
