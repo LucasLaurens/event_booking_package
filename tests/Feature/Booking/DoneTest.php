@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\DoneAction;
-use LucasLaurens\EventBooking\Application\UseCases\Event\EventSchedulingInput;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
@@ -14,18 +13,14 @@ describe(
     function (): void {
         it(
             'fails to finish a booking',
-            function (array $eventOverrides, array $bookingOverrides, string $expectedMessage): void {
+            function (array $eventOverrides, array $bookingOverrides, string $expectedException): void {
                 // Arrange
                 $user = User::factory()->create();
                 $event = Event::factory()->for($user, 'owner')->create($eventOverrides);
                 $booking = Booking::factory()->for($event, 'event')->for($user, 'user')->create($bookingOverrides);
 
-                // Act + Assert
-                $this->expectException(Exception::class);
-                $this->expectExceptionMessage($expectedMessage);
-                app(DoneAction::class)->handle(
-                    new EventSchedulingInput($booking->state, $event->scheduled_at)
-                );
+                // Act & Assert
+                expect(fn () => app(DoneAction::class)->handle($booking->id))->toThrow($expectedException);
             }
         )->with('finish_booking_failures');
 
@@ -33,13 +28,8 @@ describe(
             'successfully passes a booking to done state',
             function (User $user, Event $event, Booking $booking): void {
                 // Act
-                app(DoneAction::class)->handle(
-                    new EventSchedulingInput(
-                        $booking->state,
-                        $event->scheduled_at
-                    )
-                );
-                
+                app(DoneAction::class)->handle($booking->id);
+
                 // Assert
                 $this->assertDatabaseCount('bookings', 1);
                 $this->assertDatabaseHas('bookings', [

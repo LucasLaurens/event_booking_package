@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\UseCases\Event\Store;
 
 use Throwable;
+use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Application\TransactionRunner;
 use LucasLaurens\EventBooking\Application\Gateways\EventGateway;
+use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
 
 final readonly class StoreAction implements EventMustBeStorable
 {
@@ -17,8 +19,10 @@ final readonly class StoreAction implements EventMustBeStorable
     }
 
     /** @throws Throwable */
-    public function handle(EventStoringInput $input): void
+    public function handle(EventStoringInput $input): EventResponse
     {
-        $this->transactionRunner->run(fn () => $this->eventGateway->store($input));
+        return EventResponse::fromModel(
+            $this->transactionRunner->run(fn (): Event => $this->eventGateway->store($input)),
+        );
     }
 }

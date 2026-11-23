@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\UseCases\Event\Update;
 
 use Throwable;
+use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Application\TransactionRunner;
 use LucasLaurens\EventBooking\Application\Gateways\EventGateway;
+use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
 
 final readonly class UpdateAction implements EventMustBeUpdatable
 {
@@ -17,8 +19,10 @@ final readonly class UpdateAction implements EventMustBeUpdatable
     }
 
     /** @throws Throwable */
-    public function handle(EventUpdatingInput $input): void
+    public function handle(EventUpdatingInput $input): EventResponse
     {
-        $this->transactionRunner->run(fn () => $this->eventGateway->update($input));
+        return EventResponse::fromModel(
+            $this->transactionRunner->run(fn (): Event => $this->eventGateway->update($input)),
+        );
     }
 }
