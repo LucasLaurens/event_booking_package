@@ -25,6 +25,7 @@ return new class () extends Migration {
             $table->integer('threshold')->default(1);
             $table->integer('remaining')->default(1);
             $table->unsignedInteger('cancellation_window_hours');
+            $table->unsignedInteger('pending_expiry_hours');
             $table->string('closing_reason')->default('');
             $table->enum('state', EventStatus::listValues())->default(EventStatus::Draft->value);
             $table->unsignedBigInteger('owner_id');

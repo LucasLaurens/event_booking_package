@@ -22,6 +22,7 @@ function buildRevision(array $overrides = []): EventRevision
         'deposit' => Money::ofCents(5_000),
         'capacity' => Capacity::ofSpots(10),
         'cancellationWindowHours' => 48,
+        'pendingExpiryHours' => 24,
         ...$overrides,
     ]);
 }
@@ -42,6 +43,7 @@ describe('Event revision', function (): void {
         'description too long' => [['description' => str_repeat('a', 256)]],
         'location too long' => [['location' => str_repeat('a', 256)]],
         'negative window' => [['cancellationWindowHours' => -1]],
+        'no pending expiry' => [['pendingExpiryHours' => 0]],
     ]);
 });
 

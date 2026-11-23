@@ -25,6 +25,7 @@ final readonly class BookingMapper
             status: $model->state,
             cancellationReason: $model->cancellation_reason,
             refundDue: Money::ofCents($model->refund_due),
+            createdAt: $model->created_at->toImmutable(),
         );
     }
 

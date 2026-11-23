@@ -20,6 +20,7 @@ final class EventValidationRules
         return [
             ...self::buildSharedRules(),
             'cancellation_window_hours' => ['nullable', 'integer', 'min:' . EventRevision::MIN_CANCELLATION_WINDOW_HOURS],
+            'pending_expiry_hours' => ['nullable', 'integer', 'min:' . EventRevision::MIN_PENDING_EXPIRY_HOURS],
         ];
     }
 
@@ -31,6 +32,7 @@ final class EventValidationRules
         return [
             ...self::buildSharedRules(),
             'cancellation_window_hours' => ['required', 'integer', 'min:' . EventRevision::MIN_CANCELLATION_WINDOW_HOURS],
+            'pending_expiry_hours' => ['required', 'integer', 'min:' . EventRevision::MIN_PENDING_EXPIRY_HOURS],
         ];
     }
 

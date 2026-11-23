@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models;
 
+use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,6 +19,7 @@ use LucasLaurens\EventBooking\Database\Factories\{BookingFactory};
  * @property int $user_id
  * @property string $cancellation_reason
  * @property int $refund_due
+ * @property Carbon $created_at
  * @property-read Event $event
  */
 class Booking extends Model

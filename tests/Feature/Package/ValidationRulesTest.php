@@ -23,6 +23,7 @@ function isAcceptedByTheDomain(array $data): bool
             deposit: Money::ofCents($data['deposit']),
             capacity: Capacity::ofSpots($data['threshold']),
             cancellationWindowHours: $data['cancellation_window_hours'],
+            pendingExpiryHours: $data['pending_expiry_hours'],
         );
         $revision->ensureScheduledAfter(CarbonImmutable::now());
 
@@ -48,6 +49,7 @@ function buildEventData(array $overrides): array
         'deposit' => 5_000,
         'threshold' => 10,
         'cancellation_window_hours' => 48,
+        'pending_expiry_hours' => 24,
         ...$overrides,
     ];
 }
@@ -80,12 +82,14 @@ describe('Public validation rules', function (): void {
         'date in the past' => [['scheduled_at' => now()->subDay()->toDateTimeString()], false],
         'negative cancellation window' => [['cancellation_window_hours' => -1], false],
         'no cancellation window' => [['cancellation_window_hours' => 0], true],
+        'pending expiry of 1 hour' => [['pending_expiry_hours' => 1], true],
+        'no pending expiry' => [['pending_expiry_hours' => 0], false],
     ]);
 
-    it('require the cancellation window on update only', function (): void {
+    it('require the cancellation window and the pending expiry on update only', function (): void {
         // Arrange
         $data = buildEventData([]);
-        unset($data['cancellation_window_hours']);
+        unset($data['cancellation_window_hours'], $data['pending_expiry_hours']);
 
         // Act & Assert
         expect(Validator::make($data, EventValidationRules::buildStoreRules())->passes())->toBeTrue()
