@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
+use LucasLaurens\EventBooking\Domain\States\BookingStatus;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingResponse;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\{Store\EventBookingStoringInput, Store\StoreAction};
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
-use LucasLaurens\EventBooking\Domain\States\Event\EventPublishedState;
 
 describe('Store an event booking', function (): void {
     it(
@@ -14,7 +14,7 @@ describe('Store an event booking', function (): void {
         /**
          * @throws Throwable
          */
-        function (Event $event, User $user, int $total, string $expectedState): void {
+        function (Event $event, User $user, int $total, BookingStatus $expectedState): void {
             // Arrange
             $storingInput = new EventBookingStoringInput(
                 eventId: $event->id,
@@ -41,7 +41,7 @@ describe('Store an event booking', function (): void {
             $this->assertDatabaseHas('bookings', [
                 'total' => $total,
                 'remaining' => $event->price - $total,
-                'state' => $expectedState,
+                'state' => $expectedState->value,
                 'event_id' => $event->id,
                 'user_id' => $user->id,
             ]);

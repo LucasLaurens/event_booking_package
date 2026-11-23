@@ -6,7 +6,7 @@ namespace LucasLaurens\EventBooking\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
-use LucasLaurens\EventBooking\Domain\States\Event\EventDraftState;
+use LucasLaurens\EventBooking\Domain\States\EventStatus;
 
 final class EventFactory extends Factory
 {
@@ -23,7 +23,7 @@ final class EventFactory extends Factory
             'scheduled_at' => now()->copy()->addDays(fake()->numberBetween(5, 10)),
             'price' => fake()->numberBetween(2_500, 5_000),
             'deposit' => fake()->numberBetween(1_000, 1_500),
-            'state' => EventDraftState::$name,
+            'state' => EventStatus::Draft,
             'threshold' => 10,
             'remaining' => 10,
             'owner_id' => config('event-booking.user_model')::factory(),

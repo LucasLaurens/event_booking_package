@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
+
+describe('Event status transitions', function (): void {
+    it('allows only the agreed event transitions', function (EventStatus $from, EventStatus $to, bool $allowed): void {
+        // Act & Assert
+        expect($from->canTransitionTo($to))->toBe($allowed);
+    })->with([
+        'draft to published' => [EventStatus::Draft, EventStatus::Published, true],
+        'published to done' => [EventStatus::Published, EventStatus::Done, true],
+        'published to closed' => [EventStatus::Published, EventStatus::Closed, true],
+        'draft to closed' => [EventStatus::Draft, EventStatus::Closed, false],
+        'draft to done' => [EventStatus::Draft, EventStatus::Done, false],
+        'closed to published' => [EventStatus::Closed, EventStatus::Published, false],
+        'done to published' => [EventStatus::Done, EventStatus::Published, false],
+        'published to published' => [EventStatus::Published, EventStatus::Published, false],
+    ]);
+});
+
+describe('Booking status transitions', function (): void {
+    it('allows only the agreed booking transitions', function (BookingStatus $from, BookingStatus $to, bool $allowed): void {
+        // Act & Assert
+        expect($from->canTransitionTo($to))->toBe($allowed);
+    })->with([
+        'pending to active' => [BookingStatus::Pending, BookingStatus::Active, true],
+        'active to done' => [BookingStatus::Active, BookingStatus::Done, true],
+        'active to cancelled' => [BookingStatus::Active, BookingStatus::Cancelled, true],
+        'pending to done' => [BookingStatus::Pending, BookingStatus::Done, false],
+        'done to cancelled' => [BookingStatus::Done, BookingStatus::Cancelled, false],
+        'cancelled to active' => [BookingStatus::Cancelled, BookingStatus::Active, false],
+    ]);
+});
