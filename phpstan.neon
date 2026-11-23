@@ -1,10 +1,15 @@
 includes:
     - vendor/larastan/larastan/extension.neon
     - vendor/nesbot/carbon/extension.neon
+    # Temporary: the 5 pre-existing errors of the event update path, removed by #36 and #38.
+    - phpstan-baseline.neon
 
 parameters:
-    reportUnmatchedIgnoredErrors: false
+    reportUnmatchedIgnoredErrors: true
     treatPhpDocTypesAsCertain: false
+    phpVersion:
+        min: 80200
+        max: 80699
     paths:
         - src
     excludePaths:
