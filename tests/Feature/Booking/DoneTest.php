@@ -6,7 +6,7 @@ use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\DoneAction;
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventSchedulingInput;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
-use LucasLaurens\EventBooking\Domain\Entities\User;
+use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\States\Booking\BookingDoneState;
 
 describe(

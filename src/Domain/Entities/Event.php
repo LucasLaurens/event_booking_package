@@ -45,11 +45,14 @@ class Event extends Model
     ];
 
     /**
-     * @return BelongsTo<User, $this>
+     * @return BelongsTo<Model, $this>
      */
     public function owner(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'owner_id');
+        /** @var class-string<Model> $userModel */
+        $userModel = config('event-booking.user_model');
+
+        return $this->belongsTo($userModel, 'owner_id');
     }
 
     /** @return string[] */

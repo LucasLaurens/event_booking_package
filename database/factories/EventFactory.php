@@ -6,7 +6,6 @@ namespace LucasLaurens\EventBooking\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
-use LucasLaurens\EventBooking\Domain\Entities\{User};
 use LucasLaurens\EventBooking\Domain\States\Event\EventDraftState;
 
 class EventFactory extends Factory
@@ -27,7 +26,7 @@ class EventFactory extends Factory
             'state' => EventDraftState::$name,
             'threshold' => 10,
             'remaining' => 10,
-            'owner_id' => User::factory(),
+            'owner_id' => config('event-booking.user_model')::factory(),
         ];
     }
 }

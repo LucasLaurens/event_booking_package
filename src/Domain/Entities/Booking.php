@@ -37,11 +37,14 @@ class Booking extends Model
     ];
 
     /**
-     * @return BelongsTo<User, $this>
+     * @return BelongsTo<Model, $this>
      */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        /** @var class-string<Model> $userModel */
+        $userModel = config('event-booking.user_model');
+
+        return $this->belongsTo($userModel, 'user_id');
     }
 
     /**

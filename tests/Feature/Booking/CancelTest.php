@@ -6,7 +6,7 @@ use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingStateInput;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\CancelAction;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
-use LucasLaurens\EventBooking\Domain\Entities\User;
+use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\States\Booking\BookingCancelledState;
 
 describe('Cancel an event booking', function (): void {

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\UseCases\Booking\Store;
 
 use Spatie\LaravelData\Data;
-use LucasLaurens\EventBooking\Domain\Entities\{Event, User};
+use LucasLaurens\EventBooking\Domain\Entities\Event;
 use Spatie\LaravelData\Attributes\Validation\{Exists, IntegerType, Min, Required};
 
 class EventBookingStoringInput extends Data
@@ -18,7 +18,6 @@ class EventBookingStoringInput extends Data
         public readonly int $event_id,
         #[
             Required,
-            Exists(User::class)
         ]
         public readonly int $user_id,
         #[
