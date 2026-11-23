@@ -22,7 +22,6 @@ it('stores events in the table the host configured', function (): void {
         price: fake()->numberBetween(2_500, 5_000),
         deposit: fake()->numberBetween(500, 2_000),
         threshold: 10,
-        remaining: 10,
     ));
 
     // Assert

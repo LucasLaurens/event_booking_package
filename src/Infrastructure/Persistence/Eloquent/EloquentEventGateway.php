@@ -6,8 +6,7 @@ namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent;
 
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Application\Gateways\EventGateway;
-use LucasLaurens\EventBooking\Application\UseCases\Event\Store\EventStoringInput;
-use LucasLaurens\EventBooking\Application\UseCases\Event\Update\EventUpdatingInput;
+use LucasLaurens\EventBooking\Domain\ValueObjects\EventRevision;
 
 final readonly class EloquentEventGateway implements EventGateway
 {
@@ -17,42 +16,16 @@ final readonly class EloquentEventGateway implements EventGateway
     ) {
     }
 
-    public function create(EventStoringInput $input, int $ownerId): Event
+    public function create(EventRevision $revision, int $ownerId): Event
     {
-        $model = $this->models->queryEvents()->make([
-            'name' => $input->name,
-            'description' => $input->description,
-            'location' => $input->location,
-            'scheduled_at' => $input->scheduledAt,
-            'price' => $input->price,
-            'deposit' => $input->deposit,
-            'threshold' => $input->threshold,
-        ]);
+        $model = $this->models->queryEvents()->make();
         $model->forceFill([
-            'remaining' => $input->remaining,
+            ...$this->mapper->toRevisionAttributes($revision),
+            'remaining' => $revision->capacity->spots,
             'owner_id' => $ownerId,
-            'cancellation_window_hours' => $input->cancellationWindowHours ?? $this->resolveDefaultCancellationWindowHours(),
         ])->save();
 
         return $this->mapper->toEntity($model->refresh());
-    }
-
-    public function update(EventUpdatingInput $input): Event
-    {
-        $model = $this->models->queryEvents()->lockForUpdate()->findOrFail($input->id);
-        $model->fill([
-            'name' => $input->name,
-            'description' => $input->description,
-            'location' => $input->location,
-            'scheduled_at' => $input->scheduledAt,
-            'price' => $input->price,
-            'deposit' => $input->deposit,
-            'threshold' => $input->threshold,
-            'cancellation_window_hours' => $input->cancellationWindowHours,
-        ]);
-        $model->forceFill(['remaining' => $input->remaining])->save();
-
-        return $this->mapper->toEntity($model);
     }
 
     public function find(int $eventId): Event
@@ -68,13 +41,5 @@ final readonly class EloquentEventGateway implements EventGateway
     public function save(Event $event): void
     {
         $this->models->queryEvents()->whereKey($event->id)->update($this->mapper->toChangedAttributes($event));
-    }
-
-    private function resolveDefaultCancellationWindowHours(): int
-    {
-        /** @var int $hours */
-        $hours = config('event-booking.cancellation_window_hours');
-
-        return $hours;
     }
 }
