@@ -37,6 +37,15 @@ final readonly class EloquentBookingGateway implements BookingGateway
         return $this->mapper->toEntity($this->models->queryBookings()->lockForUpdate()->findOrFail($bookingId));
     }
 
+    public function hasOpenBookingFor(int $eventId, int $userId): bool
+    {
+        return $this->models->queryBookings()
+            ->where('event_id', $eventId)
+            ->where('user_id', $userId)
+            ->whereIn('state', [BookingStatus::Pending->value, BookingStatus::Active->value])
+            ->exists();
+    }
+
     public function findOpenForEvent(int $eventId): array
     {
         return array_values($this->models->queryBookings()

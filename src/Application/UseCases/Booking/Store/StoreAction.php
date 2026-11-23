@@ -10,6 +10,7 @@ use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
 use LucasLaurens\EventBooking\Domain\States\BookingStatus;
+use LucasLaurens\EventBooking\Domain\Exceptions\AlreadyBooked;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingResponse;
 use LucasLaurens\EventBooking\Domain\Events\{BookingActivated, BookingCreated};
 use LucasLaurens\EventBooking\Application\Gateways\{BookingGateway, EventGateway};
@@ -29,7 +30,13 @@ final readonly class StoreAction implements EventBookingMustBeStorable
     public function handle(UserActor $participant, int $eventId): BookingResponse
     {
         $booking = BookingResponse::fromEntity($this->transactionRunner->run(function () use ($participant, $eventId): Booking {
+            // The event row lock serialises bookings of one event, so the duplicate check cannot race.
             $event = $this->eventGateway->findForUpdate($eventId);
+
+            if ($this->bookingGateway->hasOpenBookingFor($eventId, $participant->userId)) {
+                throw AlreadyBooked::forEvent($eventId, $participant->userId);
+            }
+
             $status = $event->reserveSpotFor($participant, CarbonImmutable::now());
             $booking = $this->bookingGateway->create($event->id, $participant->userId, Money::zero(), $event->computeBalanceAfter(Money::zero()), $status);
             $this->eventGateway->save($event);

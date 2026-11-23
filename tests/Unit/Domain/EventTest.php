@@ -8,23 +8,17 @@ use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, Money};
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Domain\Exceptions\{EventAlreadyPassed, EventFullyBooked, EventNotBookable, InvalidTransition, NotEventOwner, OwnerCannotBook};
 
-function buildEvent(EventStatus $status = EventStatus::Published, int $remaining = 10, string $scheduledAt = '+1 month', int $ownerId = 1, int $cancellationWindowHours = 48): Event
+function buildEvent(EventStatus $status = EventStatus::Published, int $remaining = 10, string $scheduledAt = '+1 month', int $ownerId = 1, int $cancellationWindowHours = 48, int $deposit = 5_000): Event
 {
-    return new Event(
-        id: fake()->numberBetween(1, 1_000),
-        ownerId: $ownerId,
-        name: fake()->words(3, true),
-        description: fake()->sentence(),
-        location: fake()->address(),
-        scheduledAt: new DateTimeImmutable($scheduledAt),
-        price: Money::ofCents(25_000),
-        deposit: Money::ofCents(5_000),
-        capacity: Capacity::ofSpots(10),
-        remainingSpots: $remaining,
-        status: $status,
-        cancellationWindowHours: $cancellationWindowHours,
-        closingReason: '',
-    );
+    return new Event(...[
+        ...buildEventArguments(),
+        'ownerId' => $ownerId,
+        'scheduledAt' => new DateTimeImmutable($scheduledAt),
+        'deposit' => Money::ofCents($deposit),
+        'remainingSpots' => $remaining,
+        'status' => $status,
+        'cancellationWindowHours' => $cancellationWindowHours,
+    ]);
 }
 
 function buildStranger(): UserActor
@@ -129,5 +123,45 @@ describe('Event', function (): void {
         expect($event->isWithinCancellationWindow(new DateTimeImmutable()))->toBeTrue()
             ->and(buildEvent(scheduledAt: '+3 days', cancellationWindowHours: 48)->isWithinCancellationWindow(new DateTimeImmutable()))->toBeFalse();
     });
+
+    it('activates a reservation straight away when the event asks no deposit', function (): void {
+        // Arrange
+        $event = buildEvent(deposit: 0);
+
+        // Act & Assert
+        expect($event->reserveSpotFor(buildStranger(), new DateTimeImmutable()))->toBe(BookingStatus::Active);
+    });
+
+    it('stays bookable until it starts, the same day included', function (): void {
+        // Arrange
+        $now = new DateTimeImmutable('2026-06-15 15:00');
+        $laterToday = new Event(...[...buildEventArguments(), 'scheduledAt' => new DateTimeImmutable('2026-06-15 18:00')]);
+        $startedThisMorning = new Event(...[...buildEventArguments(), 'scheduledAt' => new DateTimeImmutable('2026-06-15 10:00')]);
+
+        // Act & Assert
+        expect($laterToday->reserveSpotFor(buildStranger(), $now))->toBe(BookingStatus::Pending)
+            ->and(fn () => $startedThisMorning->reserveSpotFor(buildStranger(), $now))->toThrow(EventAlreadyPassed::class);
+    });
 });
 
+/**
+ * @return array<string, mixed>
+ */
+function buildEventArguments(): array
+{
+    return [
+        'id' => fake()->numberBetween(1, 1_000),
+        'ownerId' => 1,
+        'name' => fake()->words(3, true),
+        'description' => fake()->sentence(),
+        'location' => fake()->address(),
+        'scheduledAt' => new DateTimeImmutable('+1 month'),
+        'price' => Money::ofCents(25_000),
+        'deposit' => Money::ofCents(5_000),
+        'capacity' => Capacity::ofSpots(10),
+        'remainingSpots' => 10,
+        'status' => EventStatus::Published,
+        'cancellationWindowHours' => 48,
+        'closingReason' => '',
+    ];
+}
