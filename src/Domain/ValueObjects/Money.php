@@ -11,6 +11,8 @@ use LucasLaurens\EventBooking\Domain\Exceptions\InvalidAmount;
  */
 final readonly class Money
 {
+    public const MIN_CENTS = 0;
+
     private function __construct(
         public int $cents,
     ) {
@@ -38,7 +40,7 @@ final readonly class Money
 
     public static function ofCents(int $cents): self
     {
-        if ($cents < 0) {
+        if ($cents < self::MIN_CENTS) {
             throw InvalidAmount::becauseNegative($cents);
         }
 

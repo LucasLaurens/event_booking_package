@@ -11,6 +11,8 @@ use LucasLaurens\EventBooking\Domain\Exceptions\InvalidCapacity;
  */
 final readonly class Capacity
 {
+    public const MIN_SPOTS = 1;
+
     private function __construct(
         public int $spots,
     ) {
@@ -18,7 +20,7 @@ final readonly class Capacity
 
     public static function ofSpots(int $spots): self
     {
-        if ($spots < 1) {
+        if ($spots < self::MIN_SPOTS) {
             throw InvalidCapacity::becauseBelowOne($spots);
         }
 

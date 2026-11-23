@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent;
 
+use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Entities\Event as EventEntity;
-use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, Money};
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
+use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, EventRevision, Money};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event as EventModel;
 
 /**
@@ -34,13 +35,40 @@ final readonly class EventMapper
     }
 
     /**
+     * The columns an owner sets on an event.
+     *
+     * @return array<string, int|string|DateTimeImmutable>
+     */
+    public function toRevisionAttributes(EventRevision $revision): array
+    {
+        return [
+            'name' => $revision->name,
+            'description' => $revision->description,
+            'location' => $revision->location,
+            'scheduled_at' => $revision->scheduledAt,
+            'price' => $revision->price->cents,
+            'deposit' => $revision->deposit->cents,
+            'threshold' => $revision->capacity->spots,
+            'cancellation_window_hours' => $revision->cancellationWindowHours,
+        ];
+    }
+
+    /**
      * The columns a domain operation may change on an existing event.
      *
-     * @return array{state: string, remaining: int, closing_reason: string}
+     * @return array<string, int|string|DateTimeImmutable>
      */
     public function toChangedAttributes(EventEntity $event): array
     {
         return [
+            'name' => $event->name,
+            'description' => $event->description,
+            'location' => $event->location,
+            'scheduled_at' => $event->scheduledAt,
+            'price' => $event->price->cents,
+            'deposit' => $event->deposit->cents,
+            'threshold' => $event->capacity->spots,
+            'cancellation_window_hours' => $event->cancellationWindowHours,
             'state' => $event->getStatus()->value,
             'remaining' => $event->getRemainingSpots(),
             'closing_reason' => $event->getClosingReason(),
