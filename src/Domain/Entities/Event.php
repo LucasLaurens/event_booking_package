@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Domain\Entities;
 
 use DateTimeImmutable;
+use LucasLaurens\EventBooking\Domain\Actors\Actor;
 use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, Money};
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
-use LucasLaurens\EventBooking\Domain\Exceptions\{DepositMismatch, EventAlreadyPassed, EventFullyBooked, EventNotBookable, InvalidTransition};
+use LucasLaurens\EventBooking\Domain\Exceptions\{EventAlreadyPassed, EventFullyBooked, EventNotBookable, InvalidTransition, NotEventOwner, OwnerCannotBook};
 
 /**
  * Something scheduled at a date that people can book a place on.
@@ -39,21 +40,39 @@ final class Event
         return $this->remainingSpots;
     }
 
-    public function publish(): void
+    public function isOwnedBy(Actor $actor): bool
     {
+        return $actor->isUser($this->ownerId);
+    }
+
+    public function ensureManagedBy(Actor $actor): void
+    {
+        if (! $this->isOwnedBy($actor)) {
+            throw NotEventOwner::forEvent($this->id);
+        }
+    }
+
+    public function publish(Actor $by): void
+    {
+        $this->ensureManagedBy($by);
         $this->transitionTo(EventStatus::Published);
     }
 
-    public function close(): void
+    public function close(Actor $by): void
     {
+        $this->ensureManagedBy($by);
         $this->transitionTo(EventStatus::Closed);
     }
 
     /**
-     * Takes one spot for a participant who paid $paid, and says in which state their booking starts.
+     * Takes one spot for a participant, and says in which state their booking starts.
      */
-    public function reserveSpotFor(Money $paid, DateTimeImmutable $today): BookingStatus
+    public function reserveSpotFor(Actor $participant, DateTimeImmutable $today): BookingStatus
     {
+        if ($this->isOwnedBy($participant)) {
+            throw OwnerCannotBook::forEvent($this->id);
+        }
+
         if (EventStatus::Published !== $this->status) {
             throw EventNotBookable::becauseNotPublished($this->id);
         }
@@ -66,13 +85,9 @@ final class Event
             throw EventFullyBooked::forEvent($this->id);
         }
 
-        if (! $paid->isZero() && ! $paid->equals($this->deposit)) {
-            throw DepositMismatch::forEvent($this->id, $this->deposit->cents, $paid->cents);
-        }
-
         --$this->remainingSpots;
 
-        return $paid->isZero() ? BookingStatus::Pending : BookingStatus::Active;
+        return BookingStatus::Pending;
     }
 
     public function computeBalanceAfter(Money $paid): Money

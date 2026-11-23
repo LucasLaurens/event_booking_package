@@ -6,6 +6,7 @@ namespace LucasLaurens\EventBooking\Application\UseCases\Booking\Store;
 
 use Throwable;
 use Carbon\CarbonImmutable;
+use LucasLaurens\EventBooking\Domain\Actors\Actor;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\Events\BookingDone;
 use LucasLaurens\EventBooking\Application\Gateways\{BookingGateway, EventGateway};
@@ -23,11 +24,11 @@ final readonly class DoneAction implements BookingEventMustBeFinishable
     }
 
     /** @throws Throwable */
-    public function handle(int $bookingId): void
+    public function handle(Actor $actor, int $bookingId): void
     {
-        $booking = $this->transactionRunner->run(function () use ($bookingId): Booking {
+        $booking = $this->transactionRunner->run(function () use ($actor, $bookingId): Booking {
             $booking = $this->bookingGateway->findForUpdate($bookingId);
-            $booking->finish($this->eventGateway->find($booking->eventId), CarbonImmutable::now());
+            $booking->finish($actor, $this->eventGateway->find($booking->eventId), CarbonImmutable::now());
 
             $this->bookingGateway->save($booking);
 

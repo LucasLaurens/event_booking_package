@@ -6,6 +6,7 @@ namespace LucasLaurens\EventBooking\Application\UseCases\Booking\Store;
 
 use Throwable;
 use Carbon\CarbonImmutable;
+use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
 use LucasLaurens\EventBooking\Domain\States\BookingStatus;
@@ -25,13 +26,12 @@ final readonly class StoreAction implements EventBookingMustBeStorable
     }
 
     /** @throws Throwable */
-    public function handle(EventBookingStoringInput $input): BookingResponse
+    public function handle(UserActor $participant, int $eventId): BookingResponse
     {
-        $booking = BookingResponse::fromEntity($this->transactionRunner->run(function () use ($input): Booking {
-            $event = $this->eventGateway->findForUpdate($input->eventId);
-            $paid = Money::ofCents($input->total);
-            $status = $event->reserveSpotFor($paid, CarbonImmutable::now());
-            $booking = $this->bookingGateway->create($event->id, $input->userId, $paid, $event->computeBalanceAfter($paid), $status);
+        $booking = BookingResponse::fromEntity($this->transactionRunner->run(function () use ($participant, $eventId): Booking {
+            $event = $this->eventGateway->findForUpdate($eventId);
+            $status = $event->reserveSpotFor($participant, CarbonImmutable::now());
+            $booking = $this->bookingGateway->create($event->id, $participant->userId, Money::zero(), $event->computeBalanceAfter(Money::zero()), $status);
             $this->eventGateway->save($event);
 
             return $booking;
