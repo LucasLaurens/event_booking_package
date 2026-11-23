@@ -89,7 +89,7 @@ final class Event
     /**
      * Takes one spot for a participant, and says in which state their booking starts.
      */
-    public function reserveSpotFor(Actor $participant, DateTimeImmutable $today): BookingStatus
+    public function reserveSpotFor(Actor $participant, DateTimeImmutable $now): BookingStatus
     {
         if ($this->isOwnedBy($participant)) {
             throw OwnerCannotBook::forEvent($this->id);
@@ -99,7 +99,7 @@ final class Event
             throw EventNotBookable::becauseNotPublished($this->id);
         }
 
-        if ($this->scheduledAt <= $today->setTime(0, 0)) {
+        if ($this->scheduledAt <= $now) {
             throw EventAlreadyPassed::forBooking($this->id);
         }
 
@@ -109,7 +109,7 @@ final class Event
 
         --$this->remainingSpots;
 
-        return BookingStatus::Pending;
+        return $this->deposit->isZero() ? BookingStatus::Active : BookingStatus::Pending;
     }
 
     public function computeBalanceAfter(Money $paid): Money
