@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Domain\Entities;
 
 use Carbon\Carbon;
-use Spatie\ModelStates\HasStates;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use LucasLaurens\EventBooking\Domain\States\Event\EventState;
+use LucasLaurens\EventBooking\Domain\States\EventStatus;
 use LucasLaurens\EventBooking\Database\Factories\EventFactory;
 
 /**
@@ -20,7 +19,7 @@ use LucasLaurens\EventBooking\Database\Factories\EventFactory;
  * @property Carbon $scheduled_at
  * @property int $price
  * @property int $deposit
- * @property EventState $state
+ * @property EventStatus $state
  * @property int $threshold
  * @property int $remaining
  * @property int $owner_id
@@ -29,7 +28,11 @@ class Event extends Model
 {
     /** @use HasFactory<EventFactory> */
     use HasFactory;
-    use HasStates;
+
+    /** @var array<string, mixed> */
+    protected $attributes = [
+        'state' => EventStatus::Draft->value,
+    ];
 
     /** @var list<string> */
     protected $fillable = [
@@ -60,7 +63,7 @@ class Event extends Model
     {
         return [
             'scheduled_at' => 'datetime',
-            'state' => EventState::class,
+            'state' => EventStatus::class,
         ];
     }
 

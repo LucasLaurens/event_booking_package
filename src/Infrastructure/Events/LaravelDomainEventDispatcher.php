@@ -1,0 +1,22 @@
+<?php
+
+declare(strict_types=1);
+
+namespace LucasLaurens\EventBooking\Infrastructure\Events;
+
+use Illuminate\Contracts\Events\Dispatcher;
+use LucasLaurens\EventBooking\Domain\Events\DomainEvent;
+use LucasLaurens\EventBooking\Application\DomainEventDispatcher;
+
+final readonly class LaravelDomainEventDispatcher implements DomainEventDispatcher
+{
+    public function __construct(
+        private Dispatcher $dispatcher,
+    ) {
+    }
+
+    public function dispatch(DomainEvent $event): void
+    {
+        $this->dispatcher->dispatch($event);
+    }
+}

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
+use LucasLaurens\EventBooking\Domain\States\BookingStatus;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\DoneAction;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
-use LucasLaurens\EventBooking\Domain\States\Booking\BookingDoneState;
 
 describe(
     'Finish of a booking once the event has passed',
@@ -35,7 +35,7 @@ describe(
                 $this->assertDatabaseHas('bookings', [
                     'total' => $booking->total, // 25_000 (25€)
                     'remaining' => $booking->remaining, // 0
-                    'state' => BookingDoneState::$name,
+                    'state' => BookingStatus::Done->value,
                     'event_id' => $event->id,
                     'user_id' => $user->id,
                 ]);

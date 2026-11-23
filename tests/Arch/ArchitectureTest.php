@@ -11,14 +11,12 @@ arch('package code avoids insecure PHP functions')
 // Allow-list, each entry with its reason:
 // - Domain\Entities: Eloquent models need protected methods and stay extendable by hosts (config
 //   `event-booking.models`); they move to Infrastructure in #38.
-// - Domain\States: abstract bases required by spatie/laravel-model-states, replaced by enums in #37.
 // - Domain\Exceptions\EventBookingException: abstract on purpose, hosts catch it to handle every package rule.
 // - Tests: the base test case is abstract by nature.
 arch('package classes are final, strictly typed and strictly compared')
     ->preset()->strict()
     ->ignoring([
         'LucasLaurens\EventBooking\Domain\Entities',
-        'LucasLaurens\EventBooking\Domain\States',
         'LucasLaurens\EventBooking\Domain\Exceptions\EventBookingException',
         'LucasLaurens\EventBooking\Tests',
     ]);
@@ -38,6 +36,24 @@ arch('the Application layer depends on no Infrastructure nor database facade')
         'LucasLaurens\EventBooking\Infrastructure',
         'Illuminate\Support\Facades\DB',
     ]);
+
+arch('states are enums owning their transition table')
+    ->expect('LucasLaurens\EventBooking\Domain\States')
+    ->toBeEnums();
+
+arch('the package does not depend on spatie/laravel-model-states')
+    ->expect('LucasLaurens\EventBooking')
+    ->not->toUse('Spatie\ModelStates');
+
+arch('domain events are immutable')
+    ->expect('LucasLaurens\EventBooking\Domain\Events')
+    ->classes()
+    ->toBeReadonly()
+    ->toImplement('LucasLaurens\EventBooking\Domain\Events\DomainEvent');
+
+arch('domain events are free of Laravel')
+    ->expect('LucasLaurens\EventBooking\Domain\Events')
+    ->not->toUse('Illuminate');
 
 arch('the package does not depend on spatie/laravel-data')
     ->expect('LucasLaurens\EventBooking')

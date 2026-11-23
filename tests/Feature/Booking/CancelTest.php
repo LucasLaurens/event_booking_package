@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
+use LucasLaurens\EventBooking\Domain\States\BookingStatus;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\CancelAction;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
-use LucasLaurens\EventBooking\Domain\States\Booking\BookingCancelledState;
 
 describe('Cancel an event booking', function (): void {
     it('successfully cancels an event booking', function (array $eventOverrides, array $bookingOverrides): void {
@@ -33,7 +33,7 @@ describe('Cancel an event booking', function (): void {
         $this->assertDatabaseHas('bookings', [
             'total' => $bookingOverrides['total'],
             'remaining' => $bookingOverrides['remaining'],
-            'state' => BookingCancelledState::$name,
+            'state' => BookingStatus::Cancelled->value,
             'event_id' => $event->id,
             'user_id' => $user->id,
         ]);

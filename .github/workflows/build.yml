@@ -57,12 +57,9 @@ jobs:
             framework: "^13.40"
             testbench: "^11.0"
         exclude:
-          # Laravel 13 needs PHP 8.3, and spatie/laravel-model-states needs PHP 8.4 on Laravel 13
-          # until the package drops it.
+          # Laravel 13 needs PHP 8.3.
           - laravel: "13"
             php: "8.2"
-          - laravel: "13"
-            php: "8.3"
 
     name: PHP ${{ matrix.php }} - Laravel ${{ matrix.laravel }} - ${{ matrix.stability }}
 
