@@ -17,8 +17,8 @@ final readonly class PublishAction implements EventStateMustBeMutable
     }
 
     /** @throws Throwable */
-    public function handle(EventStateInput $input): void
+    public function handle(int $eventId): void
     {
-        $this->transactionRunner->run(fn () => $this->eventGateway->publish($input));
+        $this->transactionRunner->run(fn () => $this->eventGateway->publish($eventId));
     }
 }

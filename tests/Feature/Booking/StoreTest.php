@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingResponse;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\{Store\EventBookingStoringInput, Store\StoreAction};
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
@@ -16,15 +17,20 @@ describe('Store an event booking', function (): void {
         function (Event $event, User $user, int $total, string $expectedState): void {
             // Arrange
             $storingInput = new EventBookingStoringInput(
-                $event->id,
-                $user->id,
-                $total,
+                eventId: $event->id,
+                userId: $user->id,
+                total: $total,
             );
 
             // Act
-            app(StoreAction::class)->handle($storingInput);
+            $response = app(StoreAction::class)->handle($storingInput);
 
             // Assert
+            expect($response)->toBeInstanceOf(BookingResponse::class)
+                ->and($response->eventId)->toBe($event->id)
+                ->and($response->userId)->toBe($user->id)
+                ->and($response->total)->toBe($total)
+                ->and($response->state)->toBe($expectedState);
             $this->assertDatabaseCount('events', 1);
             $this->assertDatabaseHas('events', [
                 'id' => $event->id,
@@ -47,18 +53,12 @@ describe('Store an event booking', function (): void {
         /**
          * @throws Throwable
          */
-        function (Event $event, User $user, string $expectedMessage): void {
+        function (Event $event, User $user, int $total, string $expectedException): void {
             // Arrange
-            $storingInput = new EventBookingStoringInput(
-                $event->id,
-                $user->id,
-                $event->price,
-            );
+            $storingInput = new EventBookingStoringInput(eventId: $event->id, userId: $user->id, total: $total);
 
-            // Act + Assert
-            $this->expectException(Exception::class);
-            $this->expectExceptionMessage($expectedMessage);
-            app(StoreAction::class)->handle($storingInput);
+            // Act & Assert
+            expect(fn () => app(StoreAction::class)->handle($storingInput))->toThrow($expectedException);
         }
     )->with('store_booking_failures');
 });

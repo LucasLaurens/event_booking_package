@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\Gateways;
 
 use Throwable;
-use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingStateInput;
-use LucasLaurens\EventBooking\Application\UseCases\Event\EventSchedulingInput;
+use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\EventBookingStoringInput;
 
 /**
@@ -15,11 +14,11 @@ use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\EventBookingSto
 interface BookingGateway
 {
     /** @throws Throwable */
-    public function store(EventBookingStoringInput $input): void;
+    public function store(EventBookingStoringInput $input): Booking;
 
     /** @throws Throwable */
-    public function cancel(BookingStateInput $input): void;
+    public function cancel(int $bookingId): void;
 
     /** @throws Throwable */
-    public function finish(EventSchedulingInput $schedulingInput): void;
+    public function finish(int $bookingId): void;
 }

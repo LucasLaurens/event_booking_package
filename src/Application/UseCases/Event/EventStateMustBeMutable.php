@@ -6,5 +6,5 @@ namespace LucasLaurens\EventBooking\Application\UseCases\Event;
 
 interface EventStateMustBeMutable
 {
-    public function handle(EventStateInput $input): void;
+    public function handle(int $eventId): void;
 }
