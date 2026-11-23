@@ -3,7 +3,8 @@
 declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Application\UseCases\Event\{Update\EventUpdatingInput, Update\UpdateAction};
-use LucasLaurens\EventBooking\Domain\Entities\{Event, User};
+use LucasLaurens\EventBooking\Domain\Entities\Event;
+use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\States\Event\EventDraftState;
 
 describe('Update an event', function (): void {
