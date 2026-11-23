@@ -6,6 +6,24 @@
 *.md diff=markdown
 *.php diff=php
 
+# The Composer archive ships only src/, config/, database/ (without factories), LICENSE, README.md and composer.json.
+/.editorconfig export-ignore
+/.gitattributes export-ignore
 /.github export-ignore
-CHANGELOG.md export-ignore
-.styleci.yml export-ignore
+/.gitignore export-ignore
+/.phpstorm.meta.php export-ignore
+/CHANGELOG.md export-ignore
+/CLEAN_ARCHITECTURE.md export-ignore
+/CONTRIBUTING.md export-ignore
+/GLOSSARY.md export-ignore
+/SECURITY.md export-ignore
+/UPGRADE.md export-ignore
+/composer.lock export-ignore
+/database/factories export-ignore
+/docs export-ignore
+/phpstan-baseline.neon export-ignore
+/phpstan.neon export-ignore
+/phpunit.xml export-ignore
+/pint.json export-ignore
+/rector.php export-ignore
+/tests export-ignore

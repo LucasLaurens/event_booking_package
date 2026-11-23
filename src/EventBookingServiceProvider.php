@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking;
 
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Facades\{DB, Event};
 use LucasLaurens\EventBooking\Domain\Events\{TargetedBooking, TargetedEvent};
 use LucasLaurens\EventBooking\Application\Listeners\{ApplyBookingState, DecreaseBookingRemaining, DecreaseEventSpot};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Event\{
@@ -22,9 +21,6 @@ class EventBookingServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        //        $this->configureUrl();
-        $this->configureModels();
-        $this->configureCommands();
         $this->configureMigration();
         $this->configureContractToConcrete();
         $this->configureEventListener();
@@ -44,25 +40,7 @@ class EventBookingServiceProvider extends ServiceProvider
 
     private function configureMigration(): void
     {
-        /** @see https://laravel.com/docs/12.x/packages */
-        //        $this->publishesMigrations([
-        //            __DIR__ . '/../database/migrations' => database_path('migrations'),
-        //        ]);
-        //        DB::whenQueryingForLongerThan();
         $this->loadMigrationsFrom($this->app->databasePath('migrations'));
-    }
-
-    private function configureCommands(): void
-    {
-        DB::prohibitDestructiveCommands(
-            $this->app->environment('production'),
-        );
-    }
-
-    private function configureModels(): void
-    {
-        Model::shouldBeStrict();
-        Model::preventLazyLoading(! $this->app->environment('production'));
     }
 
     private function configureEventListener(): void
@@ -82,12 +60,4 @@ class EventBookingServiceProvider extends ServiceProvider
             ApplyBookingState::class,
         );
     }
-
-    //    private function configureUrl(): void
-    //    {
-    //        $this->loadRoutesFrom(__DIR__ . '/../routes/api.php');
-    //        if ($this->app->isProduction()) {
-    //            URL::forceScheme('https');
-    //        }
-    //    }
 }
