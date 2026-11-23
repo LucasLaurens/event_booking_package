@@ -7,7 +7,6 @@ namespace LucasLaurens\EventBooking\Application\UseCases\Booking\Store;
 use Throwable;
 use LucasLaurens\EventBooking\Application\TransactionRunner;
 use LucasLaurens\EventBooking\Application\Gateways\BookingGateway;
-use LucasLaurens\EventBooking\Application\UseCases\Event\EventSchedulingInput;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\{BookingEventMustBeFinishable
 };
 
@@ -20,8 +19,8 @@ final readonly class DoneAction implements BookingEventMustBeFinishable
     }
 
     /** @throws Throwable */
-    public function handle(EventSchedulingInput $scheduleInput): void
+    public function handle(int $bookingId): void
     {
-        $this->transactionRunner->run(fn () => $this->bookingGateway->finish($scheduleInput));
+        $this->transactionRunner->run(fn () => $this->bookingGateway->finish($bookingId));
     }
 }

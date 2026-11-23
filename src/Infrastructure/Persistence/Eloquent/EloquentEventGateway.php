@@ -7,58 +7,70 @@ namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent;
 use Throwable;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Application\Gateways\EventGateway;
-use LucasLaurens\EventBooking\Application\UseCases\Event\{EventStateInput
-};
+use LucasLaurens\EventBooking\Domain\Exceptions\InvalidTransition;
 use LucasLaurens\EventBooking\Application\UseCases\Event\Store\EventStoringInput;
 use LucasLaurens\EventBooking\Application\UseCases\Event\Update\EventUpdatingInput;
-use LucasLaurens\EventBooking\Domain\States\Event\{EventClosedState, EventPublishedState};
+use LucasLaurens\EventBooking\Domain\States\Event\{EventClosedState, EventPublishedState, EventState};
 
 final class EloquentEventGateway implements EventGateway
 {
     /** @throws Throwable */
-    public function store(EventStoringInput $input): void
+    public function store(EventStoringInput $input): Event
     {
-        /** @var array<string, mixed> $eventAttributeToStore */
-        $eventAttributeToStore = $input->only(
-            'name',
-            'description',
-            'scheduled_at',
-            'price',
-            'deposit',
-            'threshold',
-            'remaining',
-            'owner_id',
-        )->all();
-        Event::query()->create($eventAttributeToStore);
+        return Event::query()->create([
+            'name' => $input->name,
+            'description' => $input->description,
+            'scheduled_at' => $input->scheduledAt,
+            'price' => $input->price,
+            'deposit' => $input->deposit,
+            'threshold' => $input->threshold,
+            'remaining' => $input->remaining,
+            'owner_id' => $input->ownerId,
+        ]);
     }
 
     /** @throws Throwable */
-    public function update(EventUpdatingInput $input): void
+    public function update(EventUpdatingInput $input): Event
     {
         /** @var Event $event */
-        $event = Event::query()->findOrFail($input->id);
-        /** @var array<string, mixed> $eventAttributeToUpdate */
-        $eventAttributeToUpdate = [
-            'name' => $input->name ?? $event->name,
-            'description' => $input->description ?? $event->description,
-            'scheduled_at' => $input->scheduled_at ?? $event->scheduled_at,
-            'price' => $input->price ?? $event->price,
-            'deposit' => $input->deposit ?? $event->deposit,
-            'threshold' => $input->threshold ?? $event->threshold,
-            'remaining' => $input->remaining ?? $event->remaining,
-        ];
-        $event->update($eventAttributeToUpdate);
+        $event = Event::query()->lockForUpdate()->findOrFail($input->id);
+        $event->update([
+            'name' => $input->name,
+            'description' => $input->description,
+            'scheduled_at' => $input->scheduledAt,
+            'price' => $input->price,
+            'deposit' => $input->deposit,
+            'threshold' => $input->threshold,
+            'remaining' => $input->remaining,
+        ]);
+
+        return $event;
     }
 
     /** @throws Throwable */
-    public function close(EventStateInput $input): void
+    public function close(int $eventId): void
     {
-        $input->state->transitionTo(EventClosedState::class);
+        $this->transitionTo($eventId, EventClosedState::class);
     }
 
     /** @throws Throwable */
-    public function publish(EventStateInput $input): void
+    public function publish(int $eventId): void
     {
-        $input->state->transitionTo(EventPublishedState::class);
+        $this->transitionTo($eventId, EventPublishedState::class);
+    }
+
+    /**
+     * @param class-string<EventState> $targetState
+     */
+    private function transitionTo(int $eventId, string $targetState): void
+    {
+        /** @var Event $event */
+        $event = Event::query()->lockForUpdate()->findOrFail($eventId);
+
+        if (! $event->state->canTransitionTo($targetState)) {
+            throw InvalidTransition::forEvent($eventId, $event->state->getValue(), $targetState::getMorphClass());
+        }
+
+        $event->state->transitionTo($targetState);
     }
 }

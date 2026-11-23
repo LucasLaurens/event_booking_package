@@ -17,8 +17,8 @@ final readonly class CancelAction implements BookingStateMustBeMutable
     }
 
     /** @throws Throwable */
-    public function handle(BookingStateInput $input): void
+    public function handle(int $bookingId): void
     {
-        $this->transactionRunner->run(fn () => $this->bookingGateway->cancel($input));
+        $this->transactionRunner->run(fn () => $this->bookingGateway->cancel($bookingId));
     }
 }

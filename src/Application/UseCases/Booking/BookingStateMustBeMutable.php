@@ -6,5 +6,5 @@ namespace LucasLaurens\EventBooking\Application\UseCases\Booking;
 
 interface BookingStateMustBeMutable
 {
-    public function handle(BookingStateInput $input): void;
+    public function handle(int $bookingId): void;
 }
