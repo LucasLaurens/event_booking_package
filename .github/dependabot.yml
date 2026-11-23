@@ -3,16 +3,22 @@ updates:
   - package-ecosystem: composer
     directory: "/"
     schedule:
-      interval: "monthly"
+      interval: weekly
       timezone: "Europe/Paris"
-    pull-request-branch-name:
-      separator: "_"
     open-pull-requests-limit: 10
-    target-branch: "main"
+    target-branch: main
     commit-message:
-      prefix: "Updating Composer packages: "
+      prefix: "chore(deps)"
     labels:
       - "chore"
-    ignore:
-      - dependency-name: "*"
-        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      timezone: "Europe/Paris"
+    target-branch: main
+    commit-message:
+      prefix: "chore(ci)"
+    labels:
+      - "chore"
