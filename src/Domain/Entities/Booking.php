@@ -22,6 +22,8 @@ final class Booking
         private Money $total,
         private Money $balance,
         private BookingStatus $status,
+        private string $cancellationReason,
+        private Money $refundDue,
     ) {
     }
 
@@ -40,6 +42,19 @@ final class Booking
         return $this->balance;
     }
 
+    public function getCancellationReason(): string
+    {
+        return $this->cancellationReason;
+    }
+
+    /**
+     * What the host owes the participant once the booking is cancelled.
+     */
+    public function getRefundDue(): Money
+    {
+        return $this->refundDue;
+    }
+
     /**
      * The participant and the owner of the event are the two parties to a booking.
      */
@@ -48,13 +63,15 @@ final class Booking
         return $actor->isUser($this->userId) || $event->isOwnedBy($actor);
     }
 
-    public function cancel(Actor $by, Event $event): void
+    public function cancel(Actor $by, Event $event, DateTimeImmutable $now, string $reason): void
     {
         if (! $this->involves($by, $event)) {
             throw NotBookingParty::forBooking($this->id);
         }
 
         $this->transitionTo(BookingStatus::Cancelled);
+        $this->cancellationReason = $reason;
+        $this->refundDue = $this->isLateCancellationBy($by, $event, $now) ? Money::zero() : $this->total;
     }
 
     public function finish(Actor $by, Event $event, DateTimeImmutable $now): void
@@ -79,6 +96,14 @@ final class Booking
         $this->transitionTo(BookingStatus::Active);
         $this->total = $paid;
         $this->balance = $event->computeBalanceAfter($paid);
+    }
+
+    /**
+     * A participant cancelling inside the window keeps no refund; an owner always refunds.
+     */
+    private function isLateCancellationBy(Actor $by, Event $event, DateTimeImmutable $now): bool
+    {
+        return $by->isUser($this->userId) && $event->isWithinCancellationWindow($now);
     }
 
     private function transitionTo(BookingStatus $target): void

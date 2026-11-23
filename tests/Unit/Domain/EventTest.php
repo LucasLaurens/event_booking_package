@@ -8,7 +8,7 @@ use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, Money};
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Domain\Exceptions\{EventAlreadyPassed, EventFullyBooked, EventNotBookable, InvalidTransition, NotEventOwner, OwnerCannotBook};
 
-function buildEvent(EventStatus $status = EventStatus::Published, int $remaining = 10, string $scheduledAt = '+1 month', int $ownerId = 1): Event
+function buildEvent(EventStatus $status = EventStatus::Published, int $remaining = 10, string $scheduledAt = '+1 month', int $ownerId = 1, int $cancellationWindowHours = 48): Event
 {
     return new Event(
         id: fake()->numberBetween(1, 1_000),
@@ -22,6 +22,8 @@ function buildEvent(EventStatus $status = EventStatus::Published, int $remaining
         capacity: Capacity::ofSpots(10),
         remainingSpots: $remaining,
         status: $status,
+        cancellationWindowHours: $cancellationWindowHours,
+        closingReason: '',
     );
 }
 
@@ -47,7 +49,7 @@ describe('Event', function (): void {
         $event = buildEvent($operation === 'publish' ? EventStatus::Draft : EventStatus::Published, ownerId: 1);
 
         // Act & Assert
-        expect(fn () => $event->{$operation}(buildStranger()))->toThrow(NotEventOwner::class);
+        expect(fn () => 'close' === $operation ? $event->close(buildStranger(), '') : $event->publish(buildStranger()))->toThrow(NotEventOwner::class);
     })->with(['publish', 'close']);
 
     it('refuses to close a draft', function (): void {
@@ -55,7 +57,7 @@ describe('Event', function (): void {
         $event = buildEvent(EventStatus::Draft, ownerId: 1);
 
         // Act & Assert
-        expect(fn () => $event->close(UserActor::ofUser(1)))->toThrow(InvalidTransition::class);
+        expect(fn () => $event->close(UserActor::ofUser(1), ''))->toThrow(InvalidTransition::class);
     });
 
     it('knows its owner', function (): void {
@@ -93,4 +95,39 @@ describe('Event', function (): void {
         'fully booked' => fn () => [buildEvent(remaining: 0), buildStranger(), EventFullyBooked::class],
         'its own owner' => fn () => [buildEvent(ownerId: 1), UserActor::ofUser(1), OwnerCannotBook::class],
     ]);
+
+    it('records why its owner closed it', function (): void {
+        // Arrange
+        $event = buildEvent(EventStatus::Published, ownerId: 1);
+        $reason = fake()->sentence();
+
+        // Act
+        $event->close(UserActor::ofUser(1), $reason);
+
+        // Assert
+        expect($event->getStatus())->toBe(EventStatus::Closed)
+            ->and($event->getClosingReason())->toBe($reason);
+    });
+
+    it('gives a spot back, never beyond its capacity', function (): void {
+        // Arrange
+        $event = buildEvent(remaining: 9);
+
+        // Act
+        $event->releaseSpot();
+        $event->releaseSpot();
+
+        // Assert
+        expect($event->getRemainingSpots())->toBe(10);
+    });
+
+    it('knows when its cancellation window has opened', function (): void {
+        // Arrange
+        $event = buildEvent(scheduledAt: '+30 hours', cancellationWindowHours: 48);
+
+        // Act & Assert
+        expect($event->isWithinCancellationWindow(new DateTimeImmutable()))->toBeTrue()
+            ->and(buildEvent(scheduledAt: '+3 days', cancellationWindowHours: 48)->isWithinCancellationWindow(new DateTimeImmutable()))->toBeFalse();
+    });
 });
+

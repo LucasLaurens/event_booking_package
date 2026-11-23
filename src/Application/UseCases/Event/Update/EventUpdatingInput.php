@@ -16,6 +16,7 @@ final readonly class EventUpdatingInput
         public int $deposit,
         public int $threshold,
         public int $remaining,
+        public int $cancellationWindowHours,
         public string $description = '',
         public string $location = '',
     ) {

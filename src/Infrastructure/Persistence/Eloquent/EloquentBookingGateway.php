@@ -8,6 +8,7 @@ use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
 use LucasLaurens\EventBooking\Domain\States\BookingStatus;
 use LucasLaurens\EventBooking\Application\Gateways\BookingGateway;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Booking as BookingModel;
 
 final readonly class EloquentBookingGateway implements BookingGateway
 {
@@ -34,6 +35,17 @@ final readonly class EloquentBookingGateway implements BookingGateway
     public function findForUpdate(int $bookingId): Booking
     {
         return $this->mapper->toEntity($this->models->queryBookings()->lockForUpdate()->findOrFail($bookingId));
+    }
+
+    public function findOpenForEvent(int $eventId): array
+    {
+        return array_values($this->models->queryBookings()
+            ->where('event_id', $eventId)
+            ->whereIn('state', [BookingStatus::Pending->value, BookingStatus::Active->value])
+            ->lockForUpdate()
+            ->get()
+            ->map(fn (BookingModel $model): Booking => $this->mapper->toEntity($model))
+            ->all());
     }
 
     public function save(Booking $booking): void

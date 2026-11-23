@@ -28,7 +28,11 @@ final readonly class EloquentEventGateway implements EventGateway
             'deposit' => $input->deposit,
             'threshold' => $input->threshold,
         ]);
-        $model->forceFill(['remaining' => $input->remaining, 'owner_id' => $ownerId])->save();
+        $model->forceFill([
+            'remaining' => $input->remaining,
+            'owner_id' => $ownerId,
+            'cancellation_window_hours' => $input->cancellationWindowHours ?? $this->resolveDefaultCancellationWindowHours(),
+        ])->save();
 
         return $this->mapper->toEntity($model->refresh());
     }
@@ -44,6 +48,7 @@ final readonly class EloquentEventGateway implements EventGateway
             'price' => $input->price,
             'deposit' => $input->deposit,
             'threshold' => $input->threshold,
+            'cancellation_window_hours' => $input->cancellationWindowHours,
         ]);
         $model->forceFill(['remaining' => $input->remaining])->save();
 
@@ -63,5 +68,13 @@ final readonly class EloquentEventGateway implements EventGateway
     public function save(Event $event): void
     {
         $this->models->queryEvents()->whereKey($event->id)->update($this->mapper->toChangedAttributes($event));
+    }
+
+    private function resolveDefaultCancellationWindowHours(): int
+    {
+        /** @var int $hours */
+        $hours = config('event-booking.cancellation_window_hours');
+
+        return $hours;
     }
 }
