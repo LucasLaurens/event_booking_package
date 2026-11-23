@@ -9,7 +9,7 @@ use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use LucasLaurens\EventBooking\Domain\Entities\{Booking};
 
-class TargetedBooking
+final class TargetedBooking
 {
     use Dispatchable;
     use InteractsWithSockets;

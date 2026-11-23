@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 
-class EventResource extends JsonResource
+final class EventResource extends JsonResource
 {
     /**
      * @return array<string, mixed>

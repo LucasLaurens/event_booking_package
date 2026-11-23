@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use LucasLaurens\EventBooking\Domain\Entities\{Booking, Event};
 use LucasLaurens\EventBooking\Domain\States\Booking\BookingPendingState;
 
-class BookingFactory extends Factory
+final class BookingFactory extends Factory
 {
     /** @var class-string<Booking> */
     protected $model = Booking::class;
