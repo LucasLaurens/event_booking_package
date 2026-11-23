@@ -9,7 +9,10 @@ namespace LucasLaurens\EventBooking\Domain\Actors;
  */
 interface Actor
 {
-    public function isUser(int $userId): bool;
+    /**
+     * A forgotten user (null) is nobody.
+     */
+    public function isUser(?int $userId): bool;
 
     public function isSystem(): bool;
 }

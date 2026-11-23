@@ -37,5 +37,20 @@ interface BookingGateway
      */
     public function findPendingBookingIds(): array;
 
+    /**
+     * @return list<int>
+     */
+    public function findOpenBookingIdsOfUser(int $userId): array;
+
+    /**
+     * @return list<Booking>
+     */
+    public function findBookingsOfUser(int $userId): array;
+
+    /**
+     * Unlinks the user from every booking they made and empties the reasons they wrote (ADR 0003).
+     */
+    public function anonymiseBookingsOf(int $userId): void;
+
     public function save(Booking $booking): void;
 }

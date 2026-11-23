@@ -21,7 +21,8 @@ final class Booking
     public function __construct(
         public readonly int $id,
         public readonly int $eventId,
-        public readonly int $userId,
+        /** Null once the participant was forgotten (ADR 0003). */
+        public readonly ?int $userId,
         private Money $total,
         private Money $balance,
         private BookingStatus $status,

@@ -29,5 +29,17 @@ interface EventGateway
      */
     public function findPublishedEventIdsScheduledBefore(DateTimeImmutable $moment): array;
 
+    /**
+     * @return list<Event>
+     */
+    public function findEventsOwnedBy(int $ownerId): array;
+
+    public function delete(int $eventId): void;
+
+    /**
+     * Unlinks the owner from every event they created and empties the reasons they wrote (ADR 0003).
+     */
+    public function anonymiseEventsOwnedBy(int $ownerId): void;
+
     public function save(Event $event): void;
 }

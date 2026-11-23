@@ -18,7 +18,8 @@ final class Event
 {
     public function __construct(
         public readonly int $id,
-        public readonly int $ownerId,
+        /** Null once the owner was forgotten (ADR 0003). */
+        public readonly ?int $ownerId,
         public readonly string $name,
         public readonly string $description,
         public readonly string $location,

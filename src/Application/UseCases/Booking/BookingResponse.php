@@ -12,7 +12,7 @@ final readonly class BookingResponse
     public function __construct(
         public int $id,
         public int $eventId,
-        public int $userId,
+        public ?int $userId,
         public int $total,
         public int $remaining,
         public BookingStatus $state,

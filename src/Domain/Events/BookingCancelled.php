@@ -12,7 +12,8 @@ final readonly class BookingCancelled implements DomainEvent
     public function __construct(
         public int $bookingId,
         public int $eventId,
-        public int $userId,
+        /** Null only if the participant was already forgotten (ADR 0003). */
+        public ?int $userId,
         public int $refundDueCents,
         public string $reason,
     ) {
