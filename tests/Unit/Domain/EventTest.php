@@ -202,3 +202,14 @@ function buildEventArguments(): array
         'pendingExpiryHours' => 24,
     ];
 }
+
+describe('Forgotten owner', function (): void {
+    it('belongs to nobody once its owner was forgotten', function (): void {
+        // Arrange
+        $event = new Event(...[...buildEventArguments(), 'ownerId' => null]);
+
+        // Act & Assert
+        expect($event->isOwnedBy(buildStranger()))->toBeFalse()
+            ->and($event->isOwnedBy(new SystemActor()))->toBeFalse();
+    });
+});

@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace LucasLaurens\EventBooking\Application\UseCases\Gdpr;
+
+use Throwable;
+use Carbon\CarbonImmutable;
+use LucasLaurens\EventBooking\Domain\Entities\Event;
+use LucasLaurens\EventBooking\Domain\States\EventStatus;
+use LucasLaurens\EventBooking\Application\TransactionRunner;
+use LucasLaurens\EventBooking\Domain\Actors\{SystemActor, UserActor};
+use LucasLaurens\EventBooking\Application\UseCases\Event\EventMustBeClosable;
+use LucasLaurens\EventBooking\Application\Gateways\{BookingGateway, EventGateway};
+use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingStateMustBeMutable;
+
+/**
+ * GDPR erasure. Call it before deleting the user in the host: their open bookings are cancelled as if they
+ * cancelled them, their upcoming events closed, their drafts deleted, and every remaining record is
+ * unlinked from them (ADR 0003). Each step is atomic and skips what is already done, so a failed run can
+ * simply be run again.
+ */
+final readonly class ForgetUserAction implements UserMustBeForgotten
+{
+    public function __construct(
+        private BookingGateway $bookingGateway,
+        private EventGateway $eventGateway,
+        private BookingStateMustBeMutable $cancelBooking,
+        private EventMustBeClosable $closeEvent,
+        private TransactionRunner $transactionRunner,
+    ) {
+    }
+
+    /** @throws Throwable */
+    public function handle(SystemActor $host, int $userId): void
+    {
+        $leavingUser = UserActor::ofUser($userId);
+
+        foreach ($this->bookingGateway->findOpenBookingIdsOfUser($userId) as $bookingId) {
+            $this->cancelBooking->handle($leavingUser, $bookingId);
+        }
+
+        foreach ($this->eventGateway->findEventsOwnedBy($userId) as $event) {
+            $this->retireOwnedEvent($leavingUser, $event);
+        }
+
+        $this->transactionRunner->run(function () use ($userId): void {
+            $this->bookingGateway->anonymiseBookingsOf($userId);
+            $this->eventGateway->anonymiseEventsOwnedBy($userId);
+        });
+    }
+
+    /**
+     * A draft never reached anyone, so it goes; an upcoming event is closed so its participants are refunded.
+     */
+    private function retireOwnedEvent(UserActor $leavingUser, Event $event): void
+    {
+        if (EventStatus::Draft === $event->getStatus()) {
+            $this->eventGateway->delete($event->id);
+
+            return;
+        }
+
+        if (EventStatus::Published === $event->getStatus() && ! $event->isDayOver(CarbonImmutable::now())) {
+            $this->closeEvent->handle($leavingUser, $event->id);
+        }
+    }
+}

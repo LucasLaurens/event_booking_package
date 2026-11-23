@@ -9,7 +9,7 @@ namespace LucasLaurens\EventBooking\Domain\Actors;
  */
 final readonly class SystemActor implements Actor
 {
-    public function isUser(int $userId): bool
+    public function isUser(?int $userId): bool
     {
         return false;
     }

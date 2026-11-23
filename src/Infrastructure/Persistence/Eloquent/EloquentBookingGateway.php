@@ -65,6 +65,32 @@ final readonly class EloquentBookingGateway implements BookingGateway
         return $ids;
     }
 
+    public function findOpenBookingIdsOfUser(int $userId): array
+    {
+        /** @var list<int> $ids */
+        $ids = $this->models->queryBookings()
+            ->where('user_id', $userId)
+            ->whereIn('state', [BookingStatus::Pending->value, BookingStatus::Active->value])
+            ->pluck('id')
+            ->all();
+
+        return $ids;
+    }
+
+    public function findBookingsOfUser(int $userId): array
+    {
+        return array_values($this->models->queryBookings()
+            ->where('user_id', $userId)
+            ->get()
+            ->map(fn (BookingModel $model): Booking => $this->mapper->toEntity($model))
+            ->all());
+    }
+
+    public function anonymiseBookingsOf(int $userId): void
+    {
+        $this->models->queryBookings()->where('user_id', $userId)->update(['user_id' => null, 'cancellation_reason' => '']);
+    }
+
     public function save(Booking $booking): void
     {
         $this->models->queryBookings()->whereKey($booking->id)->update($this->mapper->toChangedAttributes($booking));

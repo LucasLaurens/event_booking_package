@@ -28,7 +28,8 @@ return new class () extends Migration {
             $table->unsignedInteger('pending_expiry_hours');
             $table->string('closing_reason')->default('');
             $table->enum('state', EventStatus::listValues())->default(EventStatus::Draft->value);
-            $table->unsignedBigInteger('owner_id');
+            // Nullable only for anonymised events (ADR 0003).
+            $table->unsignedBigInteger('owner_id')->nullable();
             $table->foreign('owner_id')
                 ->references('id')
                 ->on($this->resolveUserTable())->restrictOnDelete();

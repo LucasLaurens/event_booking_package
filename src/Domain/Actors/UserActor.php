@@ -14,7 +14,7 @@ final readonly class UserActor implements Actor
     ) {
     }
 
-    public function isUser(int $userId): bool
+    public function isUser(?int $userId): bool
     {
         return $this->userId === $userId;
     }
