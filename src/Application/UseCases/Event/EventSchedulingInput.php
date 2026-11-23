@@ -7,7 +7,7 @@ namespace LucasLaurens\EventBooking\Application\UseCases\Event;
 use Carbon\Carbon;
 use LucasLaurens\EventBooking\Domain\States\Booking\BookingState;
 
-readonly class EventSchedulingInput
+final readonly class EventSchedulingInput
 {
     public function __construct(
         public BookingState $state,
