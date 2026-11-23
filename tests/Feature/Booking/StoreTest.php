@@ -3,7 +3,8 @@
 declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Application\UseCases\Booking\{Store\EventBookingStoringInput, Store\StoreAction};
-use LucasLaurens\EventBooking\Domain\Entities\{Event, User};
+use LucasLaurens\EventBooking\Domain\Entities\Event;
+use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\States\Event\EventPublishedState;
 
 describe('Store an event booking', function (): void {
