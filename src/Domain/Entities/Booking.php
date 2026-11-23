@@ -4,68 +4,51 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Domain\Entities;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use DateTimeImmutable;
+use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
 use LucasLaurens\EventBooking\Domain\States\BookingStatus;
-use LucasLaurens\EventBooking\Database\Factories\{BookingFactory};
+use LucasLaurens\EventBooking\Domain\Exceptions\{EventNotYetPassed, InvalidTransition};
 
 /**
- * @property int $total
- * @property int $remaining
- * @property BookingStatus $state
- * @property int $event_id
- * @property int $user_id
- * @property-read Event $event
+ * One participant's reservation on one event.
  */
-class Booking extends Model
+final class Booking
 {
-    /** @use HasFactory<BookingFactory> */
-    use HasFactory;
-
-    /** @var array<string, mixed> */
-    protected $attributes = [
-        'state' => BookingStatus::Pending->value,
-    ];
-
-    /** @var list<string> */
-    protected $fillable = [
-        'total',
-        'remaining',
-        'state',
-        'event_id',
-        'user_id',
-    ];
-
-    /**
-     * @return BelongsTo<Model, $this>
-     */
-    public function user(): BelongsTo
-    {
-        /** @var class-string<Model> $userModel */
-        $userModel = config('event-booking.user_model');
-
-        return $this->belongsTo($userModel, 'user_id');
+    public function __construct(
+        public readonly int $id,
+        public readonly int $eventId,
+        public readonly int $userId,
+        public readonly Money $total,
+        public readonly Money $balance,
+        private BookingStatus $status,
+    ) {
     }
 
-    /**
-     * @return BelongsTo<Event, $this>
-     */
-    public function event(): BelongsTo
+    public function getStatus(): BookingStatus
     {
-        return $this->belongsTo(Event::class);
+        return $this->status;
     }
 
-    /** @return string[] */
-    protected function casts(): array
+    public function cancel(): void
     {
-        return [
-            'state' => BookingStatus::class,
-        ];
+        $this->transitionTo(BookingStatus::Cancelled);
     }
 
-    protected static function newFactory(): BookingFactory
+    public function finish(Event $event, DateTimeImmutable $now): void
     {
-        return new BookingFactory();
+        if (! $event->hasTakenPlace($now)) {
+            throw EventNotYetPassed::forBooking($this->id);
+        }
+
+        $this->transitionTo(BookingStatus::Done);
+    }
+
+    private function transitionTo(BookingStatus $target): void
+    {
+        if (! $this->status->canTransitionTo($target)) {
+            throw InvalidTransition::forBooking($this->id, $this->status->value, $target->value);
+        }
+
+        $this->status = $target;
     }
 }

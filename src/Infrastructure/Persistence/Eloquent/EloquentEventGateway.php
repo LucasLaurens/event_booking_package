@@ -4,71 +4,64 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent;
 
-use Throwable;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
-use LucasLaurens\EventBooking\Domain\States\EventStatus;
 use LucasLaurens\EventBooking\Application\Gateways\EventGateway;
-use LucasLaurens\EventBooking\Domain\Exceptions\InvalidTransition;
 use LucasLaurens\EventBooking\Application\UseCases\Event\Store\EventStoringInput;
 use LucasLaurens\EventBooking\Application\UseCases\Event\Update\EventUpdatingInput;
 
-final class EloquentEventGateway implements EventGateway
+final readonly class EloquentEventGateway implements EventGateway
 {
-    /** @throws Throwable */
-    public function store(EventStoringInput $input): Event
+    public function __construct(
+        private ConfiguredModels $models,
+        private EventMapper $mapper,
+    ) {
+    }
+
+    public function create(EventStoringInput $input): Event
     {
-        return Event::query()->create([
+        $model = $this->models->queryEvents()->make([
             'name' => $input->name,
             'description' => $input->description,
+            'location' => $input->location,
             'scheduled_at' => $input->scheduledAt,
             'price' => $input->price,
             'deposit' => $input->deposit,
             'threshold' => $input->threshold,
-            'remaining' => $input->remaining,
-            'owner_id' => $input->ownerId,
         ]);
+        $model->forceFill(['remaining' => $input->remaining, 'owner_id' => $input->ownerId])->save();
+
+        return $this->mapper->toEntity($model->refresh());
     }
 
-    /** @throws Throwable */
     public function update(EventUpdatingInput $input): Event
     {
-        /** @var Event $event */
-        $event = Event::query()->lockForUpdate()->findOrFail($input->id);
-        $event->update([
+        $model = $this->models->queryEvents()->lockForUpdate()->findOrFail($input->id);
+        $model->fill([
             'name' => $input->name,
             'description' => $input->description,
+            'location' => $input->location,
             'scheduled_at' => $input->scheduledAt,
             'price' => $input->price,
             'deposit' => $input->deposit,
             'threshold' => $input->threshold,
-            'remaining' => $input->remaining,
         ]);
+        $model->forceFill(['remaining' => $input->remaining])->save();
 
-        return $event;
+        return $this->mapper->toEntity($model);
     }
 
-    /** @throws Throwable */
-    public function close(int $eventId): void
+    public function find(int $eventId): Event
     {
-        $this->transitionTo($eventId, EventStatus::Closed);
+        return $this->mapper->toEntity($this->models->queryEvents()->findOrFail($eventId));
     }
 
-    /** @throws Throwable */
-    public function publish(int $eventId): void
+    public function findForUpdate(int $eventId): Event
     {
-        $this->transitionTo($eventId, EventStatus::Published);
+        return $this->mapper->toEntity($this->models->queryEvents()->lockForUpdate()->findOrFail($eventId));
     }
 
-    private function transitionTo(int $eventId, EventStatus $target): void
+    public function save(Event $event): void
     {
-        /** @var Event $event */
-        $event = Event::query()->lockForUpdate()->findOrFail($eventId);
-
-        if (! $event->state->canTransitionTo($target)) {
-            throw InvalidTransition::forEvent($eventId, $event->state->value, $target->value);
-        }
-
-        $event->state = $target;
-        $event->save();
+        $this->models->queryEvents()->whereKey($event->id)->update($this->mapper->toChangedAttributes($event));
     }
 }

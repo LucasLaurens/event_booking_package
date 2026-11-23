@@ -5,16 +5,19 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\UseCases\Booking\Store;
 
 use Throwable;
+use Carbon\CarbonImmutable;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
+use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
 use LucasLaurens\EventBooking\Domain\States\BookingStatus;
-use LucasLaurens\EventBooking\Application\Gateways\BookingGateway;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingResponse;
 use LucasLaurens\EventBooking\Domain\Events\{BookingActivated, BookingCreated};
+use LucasLaurens\EventBooking\Application\Gateways\{BookingGateway, EventGateway};
 use LucasLaurens\EventBooking\Application\{DomainEventDispatcher, TransactionRunner};
 
 final readonly class StoreAction implements EventBookingMustBeStorable
 {
     public function __construct(
+        private EventGateway $eventGateway,
         private BookingGateway $bookingGateway,
         private TransactionRunner $transactionRunner,
         private DomainEventDispatcher $domainEventDispatcher,
@@ -24,9 +27,15 @@ final readonly class StoreAction implements EventBookingMustBeStorable
     /** @throws Throwable */
     public function handle(EventBookingStoringInput $input): BookingResponse
     {
-        $booking = BookingResponse::fromModel(
-            $this->transactionRunner->run(fn (): Booking => $this->bookingGateway->store($input)),
-        );
+        $booking = BookingResponse::fromEntity($this->transactionRunner->run(function () use ($input): Booking {
+            $event = $this->eventGateway->findForUpdate($input->eventId);
+            $paid = Money::ofCents($input->total);
+            $status = $event->reserveSpotFor($paid, CarbonImmutable::now());
+            $booking = $this->bookingGateway->create($event->id, $input->userId, $paid, $event->computeBalanceAfter($paid), $status);
+            $this->eventGateway->save($event);
+
+            return $booking;
+        }));
 
         $this->domainEventDispatcher->dispatch(new BookingCreated($booking->id, $booking->eventId, $booking->userId));
 

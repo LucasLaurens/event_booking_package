@@ -6,7 +6,7 @@ namespace LucasLaurens\EventBooking\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use LucasLaurens\EventBooking\Domain\Entities\Event;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
 
 final class EventResource extends JsonResource
 {

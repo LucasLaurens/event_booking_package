@@ -14,14 +14,14 @@ final readonly class UpdateAction implements EventMustBeUpdatable
 {
     public function __construct(
         private EventGateway $eventGateway,
-        private TransactionRunner $transactionRunner
+        private TransactionRunner $transactionRunner,
     ) {
     }
 
     /** @throws Throwable */
     public function handle(EventUpdatingInput $input): EventResponse
     {
-        return EventResponse::fromModel(
+        return EventResponse::fromEntity(
             $this->transactionRunner->run(fn (): Event => $this->eventGateway->update($input)),
         );
     }

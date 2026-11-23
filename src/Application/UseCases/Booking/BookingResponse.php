@@ -19,15 +19,15 @@ final readonly class BookingResponse
     ) {
     }
 
-    public static function fromModel(Booking $booking): self
+    public static function fromEntity(Booking $booking): self
     {
         return new self(
             id: $booking->id,
-            eventId: $booking->event_id,
-            userId: $booking->user_id,
-            total: $booking->total,
-            remaining: $booking->remaining,
-            state: $booking->state,
+            eventId: $booking->eventId,
+            userId: $booking->userId,
+            total: $booking->total->cents,
+            remaining: $booking->balance->cents,
+            state: $booking->getStatus(),
         );
     }
 }

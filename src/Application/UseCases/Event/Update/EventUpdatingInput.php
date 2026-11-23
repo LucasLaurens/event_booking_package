@@ -17,6 +17,7 @@ final readonly class EventUpdatingInput
         public int $threshold,
         public int $remaining,
         public string $description = '',
+        public string $location = '',
     ) {
     }
 }
