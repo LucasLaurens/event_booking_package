@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace LucasLaurens\EventBooking\Application\UseCases\Event;
+
+use Carbon\CarbonImmutable;
+use LucasLaurens\EventBooking\Domain\Entities\Event;
+
+final readonly class EventResponse
+{
+    public function __construct(
+        public int $id,
+        public string $name,
+        public string $description,
+        public CarbonImmutable $scheduledAt,
+        public int $price,
+        public int $deposit,
+        public int $threshold,
+        public int $remaining,
+        public string $state,
+        public int $ownerId,
+    ) {
+    }
+
+    public static function fromModel(Event $event): self
+    {
+        return new self(
+            id: $event->id,
+            name: $event->name,
+            description: $event->description,
+            scheduledAt: $event->scheduled_at->toImmutable(),
+            price: $event->price,
+            deposit: $event->deposit,
+            threshold: $event->threshold,
+            remaining: $event->remaining,
+            state: $event->state->getValue(),
+            ownerId: $event->owner_id,
+        );
+    }
+}

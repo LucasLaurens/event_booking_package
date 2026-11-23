@@ -12,12 +12,14 @@ arch('package code avoids insecure PHP functions')
 // - Domain\Entities: Eloquent models need protected methods and stay extendable by hosts (config
 //   `event-booking.models`); they move to Infrastructure in #38.
 // - Domain\States: abstract bases required by spatie/laravel-model-states, replaced by enums in #37.
+// - Domain\Exceptions\EventBookingException: abstract on purpose, hosts catch it to handle every package rule.
 // - Tests: the base test case is abstract by nature.
 arch('package classes are final, strictly typed and strictly compared')
     ->preset()->strict()
     ->ignoring([
         'LucasLaurens\EventBooking\Domain\Entities',
         'LucasLaurens\EventBooking\Domain\States',
+        'LucasLaurens\EventBooking\Domain\Exceptions\EventBookingException',
         'LucasLaurens\EventBooking\Tests',
     ]);
 
@@ -36,3 +38,62 @@ arch('the Application layer depends on no Infrastructure nor database facade')
         'LucasLaurens\EventBooking\Infrastructure',
         'Illuminate\Support\Facades\DB',
     ]);
+
+arch('the package does not depend on spatie/laravel-data')
+    ->expect('LucasLaurens\EventBooking')
+    ->not->toUse('Spatie\LaravelData');
+
+arch('every package exception extends the package base exception')
+    ->expect('LucasLaurens\EventBooking\Domain\Exceptions')
+    ->classes()
+    ->toExtend('LucasLaurens\EventBooking\Domain\Exceptions\EventBookingException')
+    ->ignoring('LucasLaurens\EventBooking\Domain\Exceptions\EventBookingException');
+
+/**
+ * @return list<ReflectionClass<object>>
+ */
+function findUseCaseClasses(): array
+{
+    $sourceRoot = (string) realpath(__DIR__ . '/../../src');
+    $files = glob($sourceRoot . '/Application/UseCases/{*,*/*}/*.php', GLOB_BRACE) ?: [];
+
+    return array_values(array_map(
+        fn (string $file): ReflectionClass => new ReflectionClass(
+            'LucasLaurens\\EventBooking\\' . str_replace(['/', '.php'], ['\\', ''], substr($file, strlen($sourceRoot) + 1)),
+        ),
+        $files,
+    ));
+}
+
+test('use case classes are immutable: actions, request and response models', function (): void {
+    // Arrange
+    $classes = array_filter(findUseCaseClasses(), fn (ReflectionClass $class): bool => ! $class->isInterface());
+
+    // Act
+    $mutableClasses = array_filter(
+        $classes,
+        fn (ReflectionClass $class): bool => ! ($class->isFinal() && $class->isReadOnly()),
+    );
+
+    // Assert
+    expect($classes)->not->toBeEmpty()
+        ->and(array_map(fn (ReflectionClass $class): string => $class->getName(), $mutableClasses))->toBeEmpty();
+});
+
+test('every action is reachable through an interface', function (): void {
+    // Arrange
+    $actions = array_filter(
+        findUseCaseClasses(),
+        fn (ReflectionClass $class): bool => str_ends_with($class->getShortName(), 'Action'),
+    );
+
+    // Act
+    $actionsWithoutInterface = array_filter(
+        $actions,
+        fn (ReflectionClass $class): bool => [] === $class->getInterfaceNames(),
+    );
+
+    // Assert
+    expect($actions)->not->toBeEmpty()
+        ->and(array_map(fn (ReflectionClass $class): string => $class->getName(), $actionsWithoutInterface))->toBeEmpty();
+});

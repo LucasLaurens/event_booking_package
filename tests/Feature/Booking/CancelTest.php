@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingStateInput;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\CancelAction;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
@@ -27,11 +26,7 @@ describe('Cancel an event booking', function (): void {
             ->create($bookingOverrides);
 
         // Act
-        app(CancelAction::class)->handle(
-            new BookingStateInput(
-                $booking->state,
-            )
-        );
+        app(CancelAction::class)->handle($booking->id);
 
         // Assert
         $this->assertDatabaseCount('bookings', 1);
@@ -44,7 +39,7 @@ describe('Cancel an event booking', function (): void {
         ]);
     })->with('cancel_booking_success');
 
-    it('fails to cancel an event booking', function (array $eventOverrides, array $bookingOverrides, string $expectedMessage): void {
+    it('fails to cancel an event booking', function (array $eventOverrides, array $bookingOverrides, string $expectedException): void {
         // Arrange
         /** @var User $owner */
         $owner = User::factory()->create();
@@ -60,13 +55,7 @@ describe('Cancel an event booking', function (): void {
             ->for($user, 'user')
             ->create($bookingOverrides);
 
-        // Act + Assert
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage($expectedMessage);
-        app(CancelAction::class)->handle(
-            new BookingStateInput(
-                $booking->state,
-            )
-        );
+        // Act & Assert
+        expect(fn () => app(CancelAction::class)->handle($booking->id))->toThrow($expectedException);
     })->with('cancel_booking_failures');
 });

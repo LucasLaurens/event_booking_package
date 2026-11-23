@@ -17,8 +17,8 @@ final readonly class CloseAction implements EventStateMustBeMutable
     }
 
     /** @throws Throwable */
-    public function handle(EventStateInput $input): void
+    public function handle(int $eventId): void
     {
-        $this->transactionRunner->run(fn () => $this->eventGateway->close($input));
+        $this->transactionRunner->run(fn () => $this->eventGateway->close($eventId));
     }
 }

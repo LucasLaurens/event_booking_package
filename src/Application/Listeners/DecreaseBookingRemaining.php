@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Application\Listeners;
 
-use Exception;
 use LucasLaurens\EventBooking\Domain\Events\TargetedBooking;
+use LucasLaurens\EventBooking\Domain\Exceptions\DepositMismatch;
 
 final readonly class DecreaseBookingRemaining
 {
@@ -13,13 +13,12 @@ final readonly class DecreaseBookingRemaining
     {
         $booking->target->loadMissing('event');
 
-        // todo: create an application exception
-        throw_if(
-            $booking->target->total > 0
-            && $booking->target->total !== $booking->target->event->deposit,
-            new Exception('Event scheduling is passed')
-        );
+        $event = $booking->target->event;
 
-        $booking->target->remaining = $booking->target->event->price - $booking->target->total;
+        if ($booking->target->total > 0 && $booking->target->total !== $event->deposit) {
+            throw DepositMismatch::forEvent($event->id, $event->deposit, $booking->target->total);
+        }
+
+        $booking->target->remaining = $event->price - $booking->target->total;
     }
 }
