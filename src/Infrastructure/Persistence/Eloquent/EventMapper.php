@@ -28,19 +28,22 @@ final readonly class EventMapper
             capacity: Capacity::ofSpots($model->threshold),
             remainingSpots: $model->remaining,
             status: $model->state,
+            cancellationWindowHours: $model->cancellation_window_hours,
+            closingReason: $model->closing_reason,
         );
     }
 
     /**
      * The columns a domain operation may change on an existing event.
      *
-     * @return array{state: string, remaining: int}
+     * @return array{state: string, remaining: int, closing_reason: string}
      */
     public function toChangedAttributes(EventEntity $event): array
     {
         return [
             'state' => $event->getStatus()->value,
             'remaining' => $event->getRemainingSpots(),
+            'closing_reason' => $event->getClosingReason(),
         ];
     }
 

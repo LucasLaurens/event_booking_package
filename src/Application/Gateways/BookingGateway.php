@@ -20,5 +20,12 @@ interface BookingGateway
      */
     public function findForUpdate(int $bookingId): Booking;
 
+    /**
+     * The pending and active bookings of an event, locked until the surrounding transaction ends.
+     *
+     * @return list<Booking>
+     */
+    public function findOpenForEvent(int $eventId): array;
+
     public function save(Booking $booking): void;
 }

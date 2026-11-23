@@ -36,6 +36,10 @@ _Avoid_: Down payment, advance
 The period before an event's date during which a participant who cancels is no longer refunded the deposit.
 _Avoid_: Cut-off, deadline
 
+**Refund due**:
+What the host owes a participant once their booking is cancelled: everything paid, except when the participant cancels inside the cancellation window.
+_Avoid_: Refund amount, credit
+
 **Pending expiry**:
 The delay after which a booking whose deposit is still unpaid is cancelled to free its spot.
 _Avoid_: Timeout, hold

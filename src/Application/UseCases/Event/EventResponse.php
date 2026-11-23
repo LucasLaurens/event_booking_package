@@ -22,6 +22,8 @@ final readonly class EventResponse
         public int $remaining,
         public EventStatus $state,
         public int $ownerId,
+        public int $cancellationWindowHours,
+        public string $closingReason,
     ) {
     }
 
@@ -39,6 +41,8 @@ final readonly class EventResponse
             remaining: $event->getRemainingSpots(),
             state: $event->getStatus(),
             ownerId: $event->ownerId,
+            cancellationWindowHours: $event->cancellationWindowHours,
+            closingReason: $event->getClosingReason(),
         );
     }
 }

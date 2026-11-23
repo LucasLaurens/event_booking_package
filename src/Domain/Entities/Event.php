@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Domain\Entities;
 
+use DateInterval;
 use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Actors\Actor;
 use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, Money};
@@ -27,6 +28,8 @@ final class Event
         public readonly Capacity $capacity,
         private int $remainingSpots,
         private EventStatus $status,
+        public readonly int $cancellationWindowHours,
+        private string $closingReason,
     ) {
     }
 
@@ -58,10 +61,29 @@ final class Event
         $this->transitionTo(EventStatus::Published);
     }
 
-    public function close(Actor $by): void
+    public function getClosingReason(): string
+    {
+        return $this->closingReason;
+    }
+
+    public function close(Actor $by, string $reason): void
     {
         $this->ensureManagedBy($by);
         $this->transitionTo(EventStatus::Closed);
+        $this->closingReason = $reason;
+    }
+
+    public function releaseSpot(): void
+    {
+        $this->remainingSpots = min($this->remainingSpots + 1, $this->capacity->spots);
+    }
+
+    /**
+     * Inside the window, a participant who cancels keeps no refund of what they paid.
+     */
+    public function isWithinCancellationWindow(DateTimeImmutable $now): bool
+    {
+        return $now >= $this->scheduledAt->sub(new DateInterval(sprintf('PT%dH', $this->cancellationWindowHours)));
     }
 
     /**

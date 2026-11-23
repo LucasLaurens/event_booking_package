@@ -2,72 +2,111 @@
 
 declare(strict_types=1);
 
-use LucasLaurens\EventBooking\Domain\Actors\UserActor;
-use LucasLaurens\EventBooking\Domain\Exceptions\NotBookingParty;
-use LucasLaurens\EventBooking\Domain\States\BookingStatus;
-use LucasLaurens\EventBooking\Application\UseCases\Booking\CancelAction;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Booking;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
+use Illuminate\Support\Facades\Event as EventBus;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
+use LucasLaurens\EventBooking\Domain\Actors\UserActor;
+use LucasLaurens\EventBooking\Domain\Events\BookingCancelled;
+use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
+use LucasLaurens\EventBooking\Domain\Exceptions\{InvalidTransition, NotBookingParty};
+use LucasLaurens\EventBooking\Application\UseCases\Booking\CancelAction;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\{Booking, Event};
+
+function createBookedEvent(string $startsIn, BookingStatus $state = BookingStatus::Active): Booking
+{
+    $event = Event::factory()->create([
+        'state' => EventStatus::Published,
+        'scheduled_at' => now()->modify($startsIn),
+        'cancellation_window_hours' => 48,
+        'price' => 25_000,
+        'deposit' => 5_000,
+        'threshold' => 10,
+        'remaining' => 9,
+    ]);
+
+    return Booking::factory()->for($event, 'event')->create([
+        'state' => $state,
+        'total' => BookingStatus::Active === $state ? 5_000 : 0,
+        'remaining' => BookingStatus::Active === $state ? 20_000 : 25_000,
+    ]);
+}
 
 describe('Cancel an event booking', function (): void {
-    it('successfully cancels an event booking', function (array $eventOverrides, array $bookingOverrides): void {
+    it('refunds a participant who cancels before the window and gives the spot back', function (): void {
         // Arrange
-        /** @var User $owner */
-        $owner = User::factory()->create();
-        /** @var User $user */
-        $user = User::factory()->create();
-        /** @var Event $event */
-        $event = Event::factory()
-            ->for($owner, 'owner')
-            ->create($eventOverrides);
-        /** @var Booking $booking */
-        $booking = Booking::factory()
-            ->for($event, 'event')
-            ->for($user, 'user')
-            ->create($bookingOverrides);
+        $booking = createBookedEvent('+5 days');
+        $reason = fake()->sentence();
 
         // Act
-        app(CancelAction::class)->handle(UserActor::ofUser($user->id), $booking->id);
+        app(CancelAction::class)->handle(UserActor::ofUser($booking->user_id), $booking->id, $reason);
 
         // Assert
-        $this->assertDatabaseCount('bookings', 1);
         $this->assertDatabaseHas('bookings', [
-            'total' => $bookingOverrides['total'],
-            'remaining' => $bookingOverrides['remaining'],
+            'id' => $booking->id,
             'state' => BookingStatus::Cancelled->value,
-            'event_id' => $event->id,
-            'user_id' => $user->id,
+            'refund_due' => 5_000,
+            'cancellation_reason' => $reason,
         ]);
-    })->with('cancel_booking_success');
-
-    it('fails to cancel an event booking', function (array $eventOverrides, array $bookingOverrides, string $expectedException): void {
-        // Arrange
-        /** @var User $owner */
-        $owner = User::factory()->create();
-        /** @var User $user */
-        $user = User::factory()->create();
-        /** @var Event $event */
-        $event = Event::factory()
-            ->for($owner, 'owner')
-            ->create($eventOverrides);
-        /** @var Booking $booking */
-        $booking = Booking::factory()
-            ->for($event, 'event')
-            ->for($user, 'user')
-            ->create($bookingOverrides);
-
-        // Act & Assert
-        expect(fn () => app(CancelAction::class)->handle(UserActor::ofUser($user->id), $booking->id))->toThrow($expectedException);
-    })->with('cancel_booking_failures');
-
-    it('refuses a cancellation from someone unrelated to the booking', function (): void {
-        // Arrange
-        $booking = Booking::factory()->create(['state' => BookingStatus::Active]);
-        $stranger = User::factory()->create();
-
-        // Act & Assert
-        expect(fn () => app(CancelAction::class)->handle(UserActor::ofUser($stranger->id), $booking->id))
-            ->toThrow(NotBookingParty::class);
+        $this->assertDatabaseHas('events', ['id' => $booking->event_id, 'remaining' => 10]);
     });
+
+    it('keeps the deposit of a participant who cancels inside the window, and still gives the spot back', function (): void {
+        // Arrange
+        $booking = createBookedEvent('+1 day');
+
+        // Act
+        app(CancelAction::class)->handle(UserActor::ofUser($booking->user_id), $booking->id);
+
+        // Assert
+        $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'state' => BookingStatus::Cancelled->value, 'refund_due' => 0]);
+        $this->assertDatabaseHas('events', ['id' => $booking->event_id, 'remaining' => 10]);
+    });
+
+    it('refunds the whole payment when the owner cancels inside the window', function (): void {
+        // Arrange
+        $booking = createBookedEvent('+1 day');
+
+        // Act
+        app(CancelAction::class)->handle(UserActor::ofUser($booking->event->owner_id), $booking->id);
+
+        // Assert
+        $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'state' => BookingStatus::Cancelled->value, 'refund_due' => 5_000]);
+    });
+
+    it('cancels a pending booking', function (): void {
+        // Arrange
+        $booking = createBookedEvent('+5 days', BookingStatus::Pending);
+
+        // Act
+        app(CancelAction::class)->handle(UserActor::ofUser($booking->user_id), $booking->id);
+
+        // Assert
+        $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'state' => BookingStatus::Cancelled->value, 'refund_due' => 0]);
+    });
+
+    it('tells the host what to refund and to whom', function (): void {
+        // Arrange
+        EventBus::fake([BookingCancelled::class]);
+        $booking = createBookedEvent('+5 days');
+        $reason = fake()->sentence();
+
+        // Act
+        app(CancelAction::class)->handle(UserActor::ofUser($booking->user_id), $booking->id, $reason);
+
+        // Assert
+        EventBus::assertDispatched(BookingCancelled::class, fn (BookingCancelled $cancelled): bool => $cancelled->bookingId === $booking->id
+            && $cancelled->userId === $booking->user_id
+            && 5_000 === $cancelled->refundDueCents
+            && $cancelled->reason === $reason);
+    });
+
+    it('refuses a cancellation', function (Closure $buildBooking, Closure $resolveActor, string $expectedException): void {
+        // Arrange
+        $booking = $buildBooking();
+
+        // Act & Assert
+        expect(fn () => app(CancelAction::class)->handle($resolveActor($booking), $booking->id))->toThrow($expectedException);
+    })->with([
+        'from someone unrelated' => [fn () => createBookedEvent('+5 days'), fn () => UserActor::ofUser(User::factory()->create()->id), NotBookingParty::class],
+        'of a finished booking' => [fn () => createBookedEvent('+5 days', BookingStatus::Done), fn (Booking $booking) => UserActor::ofUser($booking->user_id), InvalidTransition::class],
+    ]);
 });

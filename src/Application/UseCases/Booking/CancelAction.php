@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\UseCases\Booking;
 
 use Throwable;
+use Carbon\CarbonImmutable;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
-use LucasLaurens\EventBooking\Domain\Events\BookingCancelled;
 use LucasLaurens\EventBooking\Application\Gateways\{BookingGateway, EventGateway};
 use LucasLaurens\EventBooking\Application\{DomainEventDispatcher, TransactionRunner};
 
@@ -22,17 +22,21 @@ final readonly class CancelAction implements BookingStateMustBeMutable
     }
 
     /** @throws Throwable */
-    public function handle(UserActor $actor, int $bookingId): void
+    public function handle(UserActor $actor, int $bookingId, string $reason = ''): void
     {
-        $booking = $this->transactionRunner->run(function () use ($actor, $bookingId): Booking {
+        $booking = $this->transactionRunner->run(function () use ($actor, $bookingId, $reason): Booking {
             $booking = $this->bookingGateway->findForUpdate($bookingId);
-            $booking->cancel($actor, $this->eventGateway->find($booking->eventId));
+            $event = $this->eventGateway->findForUpdate($booking->eventId);
+
+            $booking->cancel($actor, $event, CarbonImmutable::now(), $reason);
+            $event->releaseSpot();
 
             $this->bookingGateway->save($booking);
+            $this->eventGateway->save($event);
 
             return $booking;
         });
 
-        $this->domainEventDispatcher->dispatch(new BookingCancelled($booking->id, $booking->eventId));
+        $this->domainEventDispatcher->dispatch(BookingCancelledFactory::createFrom($booking));
     }
 }
