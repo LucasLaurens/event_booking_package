@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use LucasLaurens\EventBooking\Domain\Exceptions\InvalidAmount;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use LucasLaurens\EventBooking\Domain\States\EventStatus;
 use Carbon\Carbon;
@@ -18,7 +19,6 @@ describe('Store an event', function (): void {
         int $price,
         int $deposit,
         int $threshold,
-        int $remaining,
         string $description,
     ): void {
         // Arrange
@@ -28,7 +28,6 @@ describe('Store an event', function (): void {
             price: $price,
             deposit: $deposit,
             threshold: $threshold,
-            remaining: $remaining,
             description: $description,
             location: $location = fake()->address(),
         );
@@ -42,6 +41,7 @@ describe('Store an event', function (): void {
             ->and($response->deposit)->toBe($deposit)
             ->and($response->state)->toBe(EventStatus::Draft)
             ->and($response->ownerId)->toBe($owner->id)
+            ->and($response->remaining)->toBe($threshold)
             ->and($response->location)->toBe($location);
         $this->assertDatabaseCount('events', 1);
         $this->assertDatabaseHas('events', [
@@ -53,4 +53,14 @@ describe('Store an event', function (): void {
             'state' => EventStatus::Draft->value,
         ]);
     })->with('store_event_success');
+
+    it('refuses an event whose deposit exceeds its price', function (): void {
+        // Arrange
+        $owner = User::factory()->create();
+        $input = new EventStoringInput(name: fake()->words(3, true), scheduledAt: now()->addMonth(), price: 5_000, deposit: 5_001, threshold: 10);
+
+        // Act & Assert
+        expect(fn () => app(StoreAction::class)->handle(UserActor::ofUser($owner->id), $input))->toThrow(InvalidAmount::class);
+    });
 });
+

@@ -32,7 +32,7 @@ describe('Event', function (): void {
         $event = buildEvent(EventStatus::Draft, ownerId: 1);
 
         // Act
-        $event->publish(UserActor::ofUser(1));
+        $event->publish(UserActor::ofUser(1), new DateTimeImmutable());
 
         // Assert
         expect($event->getStatus())->toBe(EventStatus::Published);
@@ -43,7 +43,7 @@ describe('Event', function (): void {
         $event = buildEvent($operation === 'publish' ? EventStatus::Draft : EventStatus::Published, ownerId: 1);
 
         // Act & Assert
-        expect(fn () => 'close' === $operation ? $event->close(buildStranger(), '') : $event->publish(buildStranger()))->toThrow(NotEventOwner::class);
+        expect(fn () => 'close' === $operation ? $event->close(buildStranger(), '') : $event->publish(buildStranger(), new DateTimeImmutable()))->toThrow(NotEventOwner::class);
     })->with(['publish', 'close']);
 
     it('refuses to close a draft', function (): void {

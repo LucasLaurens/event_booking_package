@@ -14,7 +14,6 @@ function buildStoringInput(?int $cancellationWindowHours): EventStoringInput
         price: 25_000,
         deposit: 5_000,
         threshold: 10,
-        remaining: 10,
         cancellationWindowHours: $cancellationWindowHours,
     );
 }

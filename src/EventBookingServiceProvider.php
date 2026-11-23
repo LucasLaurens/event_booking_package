@@ -6,10 +6,11 @@ namespace LucasLaurens\EventBooking;
 
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use LucasLaurens\EventBooking\Infrastructure\Config\ConfigHostSettings;
 use LucasLaurens\EventBooking\Infrastructure\Events\LaravelDomainEventDispatcher;
 use LucasLaurens\EventBooking\Application\Gateways\{BookingGateway, EventGateway};
-use LucasLaurens\EventBooking\Application\{DomainEventDispatcher, TransactionRunner};
 use LucasLaurens\EventBooking\Infrastructure\Authorization\{BookingPolicy, EventPolicy};
+use LucasLaurens\EventBooking\Application\{DomainEventDispatcher, HostSettings, TransactionRunner};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\{DatabaseTransactionRunner, EloquentBookingGateway, EloquentEventGateway};
 
 final class EventBookingServiceProvider extends ServiceProvider
@@ -35,6 +36,7 @@ final class EventBookingServiceProvider extends ServiceProvider
         $this->app->bind(BookingGateway::class, EloquentBookingGateway::class);
         $this->app->bind(TransactionRunner::class, DatabaseTransactionRunner::class);
         $this->app->bind(DomainEventDispatcher::class, LaravelDomainEventDispatcher::class);
+        $this->app->bind(HostSettings::class, ConfigHostSettings::class);
     }
 
     private function configurePolicies(): void

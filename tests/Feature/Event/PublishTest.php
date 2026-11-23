@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use LucasLaurens\EventBooking\Domain\Exceptions\PastEventNotPublishable;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\Exceptions\NotEventOwner;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
@@ -40,4 +41,14 @@ describe('Publish an event', function (): void {
         expect(fn () => app(PublishAction::class)->handle(UserActor::ofUser($stranger->id), $event->id))
             ->toThrow(NotEventOwner::class);
     });
+
+    it('refuses to publish a draft whose date has passed, saying why', function (): void {
+        // Arrange
+        $event = Event::factory()->create(['state' => EventStatus::Draft, 'scheduled_at' => now()->subDay()]);
+
+        // Act & Assert
+        expect(fn () => app(PublishAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id))
+            ->toThrow(PastEventNotPublishable::class, 'date has already passed');
+    });
 });
+

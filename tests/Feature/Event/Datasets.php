@@ -17,7 +17,6 @@ dataset('store_event_success', [
             fake()->numberBetween(2_500, 5_000),
             fake()->numberBetween(1_000, 1_500),
             10,
-            10,
             fake()->sentence(),
         ];
     },
@@ -50,7 +49,6 @@ dataset('update_event_success', [
                 'price' => fake()->numberBetween(2_500, 5_000),
                 'deposit' => fake()->numberBetween(500, 2_000),
                 'threshold' => 15,
-                'remaining' => 15,
             ],
         ];
     },

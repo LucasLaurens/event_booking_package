@@ -5,17 +5,14 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\Gateways;
 
 use LucasLaurens\EventBooking\Domain\Entities\Event;
-use LucasLaurens\EventBooking\Application\UseCases\Event\Store\EventStoringInput;
-use LucasLaurens\EventBooking\Application\UseCases\Event\Update\EventUpdatingInput;
+use LucasLaurens\EventBooking\Domain\ValueObjects\EventRevision;
 
 /**
  * @internal
  */
 interface EventGateway
 {
-    public function create(EventStoringInput $input, int $ownerId): Event;
-
-    public function update(EventUpdatingInput $input): Event;
+    public function create(EventRevision $revision, int $ownerId): Event;
 
     public function find(int $eventId): Event;
 

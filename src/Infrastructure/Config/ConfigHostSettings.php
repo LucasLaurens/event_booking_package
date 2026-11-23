@@ -1,0 +1,24 @@
+<?php
+
+declare(strict_types=1);
+
+namespace LucasLaurens\EventBooking\Infrastructure\Config;
+
+use Illuminate\Contracts\Config\Repository;
+use LucasLaurens\EventBooking\Application\HostSettings;
+
+final readonly class ConfigHostSettings implements HostSettings
+{
+    public function __construct(
+        private Repository $config,
+    ) {
+    }
+
+    public function resolveDefaultCancellationWindowHours(): int
+    {
+        /** @var int $hours */
+        $hours = $this->config->get('event-booking.cancellation_window_hours');
+
+        return $hours;
+    }
+}
