@@ -66,6 +66,10 @@ jobs:
 
     name: PHP ${{ matrix.php }} - Laravel ${{ matrix.laravel }} - ${{ matrix.stability }}
 
+    # PHP 8.6 shipped on 2026-11-19 and the Laravel 13 test tooling (paratest, through Pest) does not
+    # accept it yet. Reported but not blocking until upstream support lands.
+    continue-on-error: ${{ matrix.php == '8.6' && matrix.laravel == '13' }}
+
     steps:
       - uses: actions/checkout@v4
 
