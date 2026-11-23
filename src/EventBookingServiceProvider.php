@@ -12,9 +12,9 @@ use LucasLaurens\EventBooking\Infrastructure\Events\LaravelDomainEventDispatcher
 use LucasLaurens\EventBooking\Application\Gateways\{BookingGateway, EventGateway};
 use LucasLaurens\EventBooking\Infrastructure\Authorization\{BookingPolicy, EventPolicy};
 use LucasLaurens\EventBooking\Application\{DomainEventDispatcher, HostSettings, TransactionRunner};
-use LucasLaurens\EventBooking\Application\UseCases\Event\{EventMustBeFinishable, FinishEventAction};
-use LucasLaurens\EventBooking\Application\UseCases\Booking\{ExpirePendingBookingsAction, PendingBookingsMustExpire};
+use LucasLaurens\EventBooking\Application\UseCases\Event\{CloseAction, EventMustBeClosable, EventMustBeFinishable, FinishEventAction};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\{DatabaseTransactionRunner, EloquentBookingGateway, EloquentEventGateway};
+use LucasLaurens\EventBooking\Application\UseCases\Booking\{BookingStateMustBeMutable, CancelAction, ExpirePendingBookingsAction, PendingBookingsMustExpire};
 
 final class EventBookingServiceProvider extends ServiceProvider
 {
@@ -43,6 +43,8 @@ final class EventBookingServiceProvider extends ServiceProvider
         $this->app->bind(HostSettings::class, ConfigHostSettings::class);
         $this->app->bind(EventMustBeFinishable::class, FinishEventAction::class);
         $this->app->bind(PendingBookingsMustExpire::class, ExpirePendingBookingsAction::class);
+        $this->app->bind(BookingStateMustBeMutable::class, CancelAction::class);
+        $this->app->bind(EventMustBeClosable::class, CloseAction::class);
     }
 
     private function configurePolicies(): void

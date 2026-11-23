@@ -25,7 +25,8 @@ return new class () extends Migration {
             $table->foreign('event_id')
                 ->references('id')
                 ->on(config('event-booking.table_names.events'));
-            $table->unsignedBigInteger('user_id');
+            // Nullable only for anonymised bookings (ADR 0003).
+            $table->unsignedBigInteger('user_id')->nullable();
             $table->foreign('user_id')
                 ->references('id')
                 ->on($this->resolveUserTable())->restrictOnDelete();
