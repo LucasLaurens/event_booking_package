@@ -8,5 +8,5 @@ use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 
 interface BookingStateMustBeMutable
 {
-    public function handle(UserActor $actor, int $bookingId): void;
+    public function handle(UserActor $actor, int $bookingId, string $reason = ''): void;
 }

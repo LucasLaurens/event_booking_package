@@ -23,6 +23,8 @@ use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
  * @property int $threshold
  * @property int $remaining
  * @property int $owner_id
+ * @property int $cancellation_window_hours
+ * @property string $closing_reason
  *
  * @method static EventQueryBuilder query()
  */
@@ -36,6 +38,7 @@ class Event extends Model
     protected $attributes = [
         'state' => EventStatus::Draft->value,
         'location' => '',
+        'closing_reason' => '',
     ];
 
     /** @var list<string> */
@@ -47,6 +50,7 @@ class Event extends Model
         'price',
         'deposit',
         'threshold',
+        'cancellation_window_hours',
     ];
 
     /**

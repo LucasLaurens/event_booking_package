@@ -11,39 +11,79 @@ use LucasLaurens\EventBooking\Domain\Exceptions\{DepositMismatch, EventNotYetPas
 const PARTICIPANT_ID = 7;
 const OWNER_ID = 1;
 
-function buildBooking(BookingStatus $status): Booking
+function buildBooking(BookingStatus $status, int $paid = 5_000): Booking
 {
     return new Booking(
         id: fake()->numberBetween(1, 1_000),
         eventId: fake()->numberBetween(1, 1_000),
         userId: PARTICIPANT_ID,
-        total: Money::zero(),
-        balance: Money::ofCents(25_000),
+        total: Money::ofCents($paid),
+        balance: Money::ofCents(25_000 - $paid),
         status: $status,
+        cancellationReason: '',
+        refundDue: Money::zero(),
     );
 }
 
 describe('Booking', function (): void {
-    it('lets its participant or the event owner cancel it', function (int $actorId): void {
+    it('refunds a participant who cancels before the cancellation window', function (): void {
         // Arrange
-        $booking = buildBooking(BookingStatus::Active);
+        $booking = buildBooking(BookingStatus::Active, paid: 5_000);
+        $reason = fake()->sentence();
 
         // Act
-        $booking->cancel(UserActor::ofUser($actorId), buildEvent(ownerId: OWNER_ID));
+        $booking->cancel(UserActor::ofUser(PARTICIPANT_ID), buildEvent(scheduledAt: '+5 days', ownerId: OWNER_ID), new DateTimeImmutable(), $reason);
 
         // Assert
-        expect($booking->getStatus())->toBe(BookingStatus::Cancelled);
-    })->with(['participant' => PARTICIPANT_ID, 'owner' => OWNER_ID]);
+        expect($booking->getStatus())->toBe(BookingStatus::Cancelled)
+            ->and($booking->getRefundDue()->cents)->toBe(5_000)
+            ->and($booking->getCancellationReason())->toBe($reason);
+    });
+
+    it('keeps the deposit of a participant who cancels inside the cancellation window', function (): void {
+        // Arrange
+        $booking = buildBooking(BookingStatus::Active, paid: 5_000);
+
+        // Act
+        $booking->cancel(UserActor::ofUser(PARTICIPANT_ID), buildEvent(scheduledAt: '+1 day', ownerId: OWNER_ID), new DateTimeImmutable(), '');
+
+        // Assert
+        expect($booking->getStatus())->toBe(BookingStatus::Cancelled)
+            ->and($booking->getRefundDue()->isZero())->toBeTrue();
+    });
+
+    it('refunds the whole payment when the owner cancels, even inside the window', function (): void {
+        // Arrange
+        $booking = buildBooking(BookingStatus::Active, paid: 5_000);
+
+        // Act
+        $booking->cancel(UserActor::ofUser(OWNER_ID), buildEvent(scheduledAt: '+1 day', ownerId: OWNER_ID), new DateTimeImmutable(), '');
+
+        // Assert
+        expect($booking->getRefundDue()->cents)->toBe(5_000);
+    });
+
+    it('cancels a pending booking, nothing paid nothing refunded', function (): void {
+        // Arrange
+        $booking = buildBooking(BookingStatus::Pending, paid: 0);
+
+        // Act
+        $booking->cancel(UserActor::ofUser(PARTICIPANT_ID), buildEvent(ownerId: OWNER_ID), new DateTimeImmutable(), '');
+
+        // Assert
+        expect($booking->getStatus())->toBe(BookingStatus::Cancelled)
+            ->and($booking->getRefundDue()->isZero())->toBeTrue();
+    });
 
     it('refuses a cancellation from someone unrelated', function (): void {
         // Act & Assert
-        expect(fn () => buildBooking(BookingStatus::Active)->cancel(UserActor::ofUser(999), buildEvent(ownerId: OWNER_ID)))
+        expect(fn () => buildBooking(BookingStatus::Active)->cancel(UserActor::ofUser(999), buildEvent(ownerId: OWNER_ID), new DateTimeImmutable(), ''))
             ->toThrow(NotBookingParty::class);
     });
 
-    it('refuses to cancel a booking that is not active', function (): void {
+    it('refuses to cancel a booking that is already done', function (): void {
         // Act & Assert
-        expect(fn () => buildBooking(BookingStatus::Pending)->cancel(UserActor::ofUser(PARTICIPANT_ID), buildEvent(ownerId: OWNER_ID)))
+        expect(fn () => buildBooking(BookingStatus::Done)->cancel(UserActor::ofUser(PARTICIPANT_ID), buildEvent(ownerId: OWNER_ID), new DateTimeImmutable(), ''))
             ->toThrow(InvalidTransition::class);
     });
 
@@ -73,7 +113,7 @@ describe('Booking', function (): void {
 
     it('becomes active once its exact deposit is recorded', function (): void {
         // Arrange
-        $booking = buildBooking(BookingStatus::Pending);
+        $booking = buildBooking(BookingStatus::Pending, paid: 0);
 
         // Act
         $booking->recordDepositPayment(Money::ofCents(5_000), buildEvent(EventStatus::Published));
@@ -86,7 +126,7 @@ describe('Booking', function (): void {
 
     it('refuses a payment that is not the deposit', function (): void {
         // Act & Assert
-        expect(fn () => buildBooking(BookingStatus::Pending)->recordDepositPayment(Money::ofCents(5_001), buildEvent()))
+        expect(fn () => buildBooking(BookingStatus::Pending, paid: 0)->recordDepositPayment(Money::ofCents(5_001), buildEvent()))
             ->toThrow(DepositMismatch::class);
     });
 

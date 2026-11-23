@@ -16,6 +16,8 @@ use LucasLaurens\EventBooking\Database\Factories\{BookingFactory};
  * @property BookingStatus $state
  * @property int $event_id
  * @property int $user_id
+ * @property string $cancellation_reason
+ * @property int $refund_due
  * @property-read Event $event
  */
 class Booking extends Model
@@ -26,6 +28,8 @@ class Booking extends Model
     /** @var array<string, mixed> */
     protected $attributes = [
         'state' => BookingStatus::Pending->value,
+        'cancellation_reason' => '',
+        'refund_due' => 0,
     ];
 
     /** @var list<string> */
