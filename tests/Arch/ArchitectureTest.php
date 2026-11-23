@@ -20,3 +20,19 @@ arch('package classes are final, strictly typed and strictly compared')
         'LucasLaurens\EventBooking\Domain\States',
         'LucasLaurens\EventBooking\Tests',
     ]);
+
+arch('storage contracts are Gateway interfaces owned by the Application layer')
+    ->expect('LucasLaurens\EventBooking\Application\Gateways')
+    ->toBeInterfaces()
+    ->toHaveSuffix('Gateway');
+
+arch('the Infrastructure layer only implements contracts, it declares none')
+    ->expect('LucasLaurens\EventBooking\Infrastructure')
+    ->not->toBeInterfaces();
+
+arch('the Application layer depends on no Infrastructure nor database facade')
+    ->expect('LucasLaurens\EventBooking\Application')
+    ->not->toUse([
+        'LucasLaurens\EventBooking\Infrastructure',
+        'Illuminate\Support\Facades\DB',
+    ]);

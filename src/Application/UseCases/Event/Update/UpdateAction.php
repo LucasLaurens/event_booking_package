@@ -5,18 +5,20 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\UseCases\Event\Update;
 
 use Throwable;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Event\EventRepositoryInterface;
+use LucasLaurens\EventBooking\Application\TransactionRunner;
+use LucasLaurens\EventBooking\Application\Gateways\EventGateway;
 
-readonly class UpdateAction implements EventMustBeUpdatable
+final readonly class UpdateAction implements EventMustBeUpdatable
 {
     public function __construct(
-        private EventRepositoryInterface $eventRepository
+        private EventGateway $eventGateway,
+        private TransactionRunner $transactionRunner
     ) {
     }
 
     /** @throws Throwable */
     public function handle(EventUpdatingInput $input): void
     {
-        $this->eventRepository->update($input);
+        $this->transactionRunner->run(fn () => $this->eventGateway->update($input));
     }
 }

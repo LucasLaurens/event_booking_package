@@ -1,31 +1,37 @@
 parameters:
 	ignoreErrors:
 		-
+			message: '#^Access to an undefined property LucasLaurens\\EventBooking\\Application\\UseCases\\Event\\Update\\EventUpdatingInput\:\:\$deposit\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Infrastructure/Persistence/Eloquent/EloquentEventGateway.php
+
+		-
 			message: '#^Property LucasLaurens\\EventBooking\\Application\\UseCases\\Event\\Update\\EventUpdatingInput\:\:\$name \(string\) on left side of \?\? is not nullable\.$#'
 			identifier: nullCoalesce.property
 			count: 1
-			path: src/Infrastructure/Persistence/Eloquent/Event/EventRepository.php
+			path: src/Infrastructure/Persistence/Eloquent/EloquentEventGateway.php
 
 		-
 			message: '#^Property LucasLaurens\\EventBooking\\Application\\UseCases\\Event\\Update\\EventUpdatingInput\:\:\$price \(int\) on left side of \?\? is not nullable\.$#'
 			identifier: nullCoalesce.property
 			count: 1
-			path: src/Infrastructure/Persistence/Eloquent/Event/EventRepository.php
+			path: src/Infrastructure/Persistence/Eloquent/EloquentEventGateway.php
 
 		-
 			message: '#^Property LucasLaurens\\EventBooking\\Application\\UseCases\\Event\\Update\\EventUpdatingInput\:\:\$remaining \(int\) on left side of \?\? is not nullable\.$#'
 			identifier: nullCoalesce.property
 			count: 1
-			path: src/Infrastructure/Persistence/Eloquent/Event/EventRepository.php
+			path: src/Infrastructure/Persistence/Eloquent/EloquentEventGateway.php
 
 		-
 			message: '#^Property LucasLaurens\\EventBooking\\Application\\UseCases\\Event\\Update\\EventUpdatingInput\:\:\$scheduled_at \(Carbon\\Carbon\) on left side of \?\? is not nullable\.$#'
 			identifier: nullCoalesce.property
 			count: 1
-			path: src/Infrastructure/Persistence/Eloquent/Event/EventRepository.php
+			path: src/Infrastructure/Persistence/Eloquent/EloquentEventGateway.php
 
 		-
 			message: '#^Property LucasLaurens\\EventBooking\\Application\\UseCases\\Event\\Update\\EventUpdatingInput\:\:\$threshold \(int\) on left side of \?\? is not nullable\.$#'
 			identifier: nullCoalesce.property
 			count: 1
-			path: src/Infrastructure/Persistence/Eloquent/Event/EventRepository.php
+			path: src/Infrastructure/Persistence/Eloquent/EloquentEventGateway.php

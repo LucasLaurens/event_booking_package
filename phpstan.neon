@@ -1,7 +1,7 @@
 includes:
     - vendor/larastan/larastan/extension.neon
     - vendor/nesbot/carbon/extension.neon
-    # Temporary: the 5 pre-existing errors of the event update path, removed by #36 and #38.
+    # Temporary: the 6 pre-existing errors of the event update path (including the missing deposit input), removed by #36 and #38.
     - phpstan-baseline.neon
 
 parameters:
