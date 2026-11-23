@@ -18,7 +18,7 @@ use Spatie\LaravelData\Attributes\Validation\{Date,
     Sometimes,
     StringType};
 
-class EventStoringInput extends Data
+final class EventStoringInput extends Data
 {
     public function __construct(
         #[

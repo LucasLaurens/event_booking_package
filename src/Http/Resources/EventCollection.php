@@ -7,7 +7,7 @@ namespace LucasLaurens\EventBooking\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
-class EventCollection extends ResourceCollection
+final class EventCollection extends ResourceCollection
 {
     /**
      * @return array{data: array<int, array<string, mixed>>}
