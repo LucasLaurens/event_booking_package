@@ -21,7 +21,7 @@ final readonly class EventResponse
         public int $threshold,
         public int $remaining,
         public EventStatus $state,
-        public int $ownerId,
+        public ?int $ownerId,
         public int $cancellationWindowHours,
         public string $closingReason,
         public int $pendingExpiryHours,

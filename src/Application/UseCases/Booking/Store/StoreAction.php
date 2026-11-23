@@ -44,7 +44,7 @@ final readonly class StoreAction implements EventBookingMustBeStorable
             return $booking;
         }));
 
-        $this->domainEventDispatcher->dispatch(new BookingCreated($booking->id, $booking->eventId, $booking->userId));
+        $this->domainEventDispatcher->dispatch(new BookingCreated($booking->id, $booking->eventId, $participant->userId));
 
         if (BookingStatus::Active === $booking->state) {
             $this->domainEventDispatcher->dispatch(new BookingActivated($booking->id, $booking->eventId));

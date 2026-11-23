@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
  * @property EventStatus $state
  * @property int $threshold
  * @property int $remaining
- * @property int $owner_id
+ * @property int|null $owner_id
  * @property int $cancellation_window_hours
  * @property int $pending_expiry_hours
  * @property string $closing_reason

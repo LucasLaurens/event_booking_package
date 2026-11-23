@@ -16,7 +16,7 @@ use LucasLaurens\EventBooking\Database\Factories\{BookingFactory};
  * @property int $remaining
  * @property BookingStatus $state
  * @property int $event_id
- * @property int $user_id
+ * @property int|null $user_id
  * @property string $cancellation_reason
  * @property int $refund_due
  * @property Carbon $created_at
