@@ -1,0 +1,36 @@
+# Authorization
+
+## Actors
+
+Every action receives who performs it, explicitly: never read from the session, so actions behave the same in a controller, a queued job or a command.
+
+- `UserActor::ofUser($id)`: one of your users. Owner and participant ids always come from it, never from an input.
+- `new SystemActor()`: your application itself, for scheduled work and confirmed payments.
+
+The type of the first parameter already encodes part of the rights: only a `SystemActor` can record a deposit payment, so an end user cannot declare money was received.
+
+## Rights
+
+| Action | Allowed |
+|---|---|
+| create an event | any user, who becomes its owner; restricting who may create is up to your application |
+| update, publish, close an event | its owner |
+| book | anyone but the owner |
+| cancel a booking | its participant (subject to the cancellation window) or the event owner |
+| record a deposit payment | your application (`SystemActor`), after your payment gateway confirmed it |
+| finish an event | the system or the owner |
+| see a draft | its owner |
+
+A refusal raises `NotEventOwner`, `OwnerCannotBook` or `NotBookingParty`.
+
+## Policies
+
+The package registers `LucasLaurens\EventBooking\Infrastructure\Authorization\EventPolicy` (`view`, `update`, `publish`, `close`, `book`) and `LucasLaurens\EventBooking\Infrastructure\Authorization\BookingPolicy` (`cancel`) for the configured models. They apply **the very rules the actions enforce**, so your interface can ask before acting:
+
+```blade
+@can('book', $event)
+    <button>Book</button>
+@endcan
+```
+
+`book` only answers who may book; whether the event still has spots or has started is reported by the action itself.

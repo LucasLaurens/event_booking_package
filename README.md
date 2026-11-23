@@ -1,9 +1,35 @@
-# Event Booking Package 
+# Event Booking
 
-## Documentation 
-- [Introduction](./docs/introduction.md)
-- [Installation](./docs/installation.md)
-- [Get Started](./docs/get_started.md)
+Event publishing and booking for Laravel applications: owners publish events, participants book a spot, pay a deposit, cancel within clear rules, and every refund the host owes is recorded for it.
+
+The package holds the rules; your application keeps its users, routes, controllers and payments.
+
+```bash
+composer require lucaslaurens/event_booking_package
+php artisan vendor:publish --tag=event-booking-config --tag=event-booking-migrations
+php artisan migrate
+```
+
+Then schedule `event-booking:sweep` hourly (see [Installation](docs/installation.md)).
+
+## Documentation
+
+- [Introduction](docs/introduction.md): the domain in a few lines
+- [Installation](docs/installation.md): requirements, publishing, scheduling
+- [Configuration](docs/configuration.md): every setting
+- [Get started](docs/get_started.md): create, publish, book, pay, cancel
+- [Transitions](docs/transitions.md): the event and booking state machines
+- [Actions](docs/actions.md): every action, who may call it, what it returns, what it refuses
+- [Events](docs/events.md): the domain events to listen to
+- [Authorization](docs/authorization.md): actors and policies
+- [Querying](docs/querying.md): reading events, responses and resources
+
+Vocabulary: [GLOSSARY.md](GLOSSARY.md). Architecture decisions: [docs/adr](docs/adr).
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
 ## License
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+MIT, see [LICENSE](LICENSE).
