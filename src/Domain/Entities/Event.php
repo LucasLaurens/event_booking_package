@@ -7,9 +7,9 @@ namespace LucasLaurens\EventBooking\Domain\Entities;
 use DateInterval;
 use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Actors\Actor;
-use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, Money};
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
-use LucasLaurens\EventBooking\Domain\Exceptions\{EventAlreadyPassed, EventFullyBooked, EventNotBookable, InvalidTransition, NotEventOwner, OwnerCannotBook};
+use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, EventRevision, Money};
+use LucasLaurens\EventBooking\Domain\Exceptions\{EventAlreadyPassed, EventFrozen, EventFullyBooked, EventNotBookable, InvalidCapacity, InvalidTransition, NotEventOwner, OwnerCannotBook, PastEventNotPublishable, PriceFrozen, ScheduleInPast};
 
 /**
  * Something scheduled at a date that people can book a place on.
@@ -55,10 +55,66 @@ final class Event
         }
     }
 
-    public function publish(Actor $by): void
+    public function publish(Actor $by, DateTimeImmutable $now): void
     {
         $this->ensureManagedBy($by);
+
+        if ($this->scheduledAt <= $now) {
+            throw PastEventNotPublishable::forEvent($this->id);
+        }
+
         $this->transitionTo(EventStatus::Published);
+    }
+
+    /**
+     * The event as the owner revised it. Closed and done events are frozen; once someone booked, the price is too.
+     */
+    public function revise(Actor $by, EventRevision $revision, DateTimeImmutable $now): self
+    {
+        $this->ensureManagedBy($by);
+
+        if (EventStatus::Closed === $this->status || EventStatus::Done === $this->status) {
+            throw EventFrozen::forEvent($this->id, $this->status->value);
+        }
+
+        if ($revision->scheduledAt <= $now) {
+            throw ScheduleInPast::forEvent($this->id);
+        }
+
+        $takenSpots = $this->capacity->spots - $this->remainingSpots;
+
+        if ($takenSpots > 0 && (! $revision->price->equals($this->price) || ! $revision->deposit->equals($this->deposit))) {
+            throw PriceFrozen::forEvent($this->id);
+        }
+
+        if ($revision->capacity->spots < $takenSpots) {
+            throw InvalidCapacity::becauseBelowBookings($revision->capacity->spots, $takenSpots);
+        }
+
+        return new self(
+            id: $this->id,
+            ownerId: $this->ownerId,
+            name: $revision->name,
+            description: $revision->description,
+            location: $revision->location,
+            scheduledAt: $revision->scheduledAt,
+            price: $revision->price,
+            deposit: $revision->deposit,
+            capacity: $revision->capacity,
+            remainingSpots: $revision->capacity->spots - $takenSpots,
+            status: $this->status,
+            cancellationWindowHours: $revision->cancellationWindowHours,
+            closingReason: $this->closingReason,
+        );
+    }
+
+    /**
+     * Participants of a published event must hear about a new date; a draft has none yet.
+     */
+    public function hasBeenRescheduledFrom(self $previous): bool
+    {
+        return EventStatus::Published === $this->status
+            && $this->scheduledAt->getTimestamp() !== $previous->scheduledAt->getTimestamp();
     }
 
     public function getClosingReason(): string

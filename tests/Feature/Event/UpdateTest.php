@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Event as EventBus;
+use LucasLaurens\EventBooking\Domain\Events\EventRescheduled;
+use LucasLaurens\EventBooking\Domain\Exceptions\{EventFrozen, InvalidCapacity, PriceFrozen, ScheduleInPast};
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use LucasLaurens\EventBooking\Domain\Exceptions\NotEventOwner;
 use LucasLaurens\EventBooking\Domain\States\EventStatus;
@@ -21,7 +24,6 @@ describe('Update an event', function (): void {
             price: $updatingData['price'],
             deposit: $updatingData['deposit'],
             threshold: $updatingData['threshold'],
-            remaining: $updatingData['remaining'],
             cancellationWindowHours: $cancellationWindowHours = fake()->numberBetween(1, 120),
             location: $location = fake()->address(),
         );
@@ -47,7 +49,7 @@ describe('Update an event', function (): void {
             'deposit' => $updatingData['deposit'],
             'state' => EventStatus::Draft->value,
             'threshold' => $updatingData['threshold'],
-            'remaining' => $updatingData['remaining'],
+            'remaining' => $updatingData['threshold'],
             'cancellation_window_hours' => $cancellationWindowHours,
             'owner_id' => $owner->id,
         ]);
@@ -64,7 +66,6 @@ describe('Update an event', function (): void {
             price: $event->price,
             deposit: $event->deposit,
             threshold: $event->threshold,
-            remaining: $event->remaining,
             cancellationWindowHours: $event->cancellation_window_hours,
         );
 
@@ -72,4 +73,51 @@ describe('Update an event', function (): void {
         expect(fn () => app(UpdateAction::class)->handle(UserActor::ofUser($stranger->id), $updatingInput))
             ->toThrow(NotEventOwner::class);
     });
+
+    it('announces a new date to the participants of a published event and keeps the taken spots', function (): void {
+        // Arrange
+        EventBus::fake([EventRescheduled::class]);
+        $event = Event::factory()->create(['state' => EventStatus::Published, 'threshold' => 10, 'remaining' => 7, 'scheduled_at' => now()->addMonth()]);
+
+        // Act
+        $response = app(UpdateAction::class)->handle(UserActor::ofUser($event->owner_id), buildUpdatingInput($event, ['scheduledAt' => now()->addMonths(2), 'threshold' => 12]));
+
+        // Assert
+        expect($response->remaining)->toBe(9);
+        EventBus::assertDispatched(EventRescheduled::class, fn (EventRescheduled $rescheduled): bool => $rescheduled->eventId === $event->id);
+    });
+
+    it('refuses an update', function (EventStatus $state, int $remaining, array $changes, string $expectedException): void {
+        // Arrange
+        $event = Event::factory()->create(['state' => $state, 'threshold' => 10, 'remaining' => $remaining, 'scheduled_at' => now()->addMonth()]);
+
+        // Act & Assert
+        expect(fn () => app(UpdateAction::class)->handle(UserActor::ofUser($event->owner_id), buildUpdatingInput($event, $changes)))
+            ->toThrow($expectedException);
+    })->with([
+        'closed event' => [EventStatus::Closed, 10, [], EventFrozen::class],
+        'done event' => [EventStatus::Done, 10, [], EventFrozen::class],
+        'price of a booked event' => [EventStatus::Published, 9, ['price' => 99_999], PriceFrozen::class],
+        'capacity below the bookings' => [EventStatus::Published, 4, ['threshold' => 5], InvalidCapacity::class],
+        'date in the past' => [EventStatus::Draft, 10, ['scheduledAt' => now()->subDay()], ScheduleInPast::class],
+    ]);
 });
+
+/**
+ * @param array<string, mixed> $changes
+ */
+function buildUpdatingInput(Event $event, array $changes = []): EventUpdatingInput
+{
+    return new EventUpdatingInput(...[
+        'id' => $event->id,
+        'name' => $event->name,
+        'scheduledAt' => $event->scheduled_at,
+        'price' => $event->price,
+        'deposit' => $event->deposit,
+        'threshold' => $event->threshold,
+        'cancellationWindowHours' => $event->cancellation_window_hours,
+        'description' => $event->description,
+        ...$changes,
+    ]);
+}
+
