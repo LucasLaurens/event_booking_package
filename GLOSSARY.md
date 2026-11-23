@@ -33,7 +33,7 @@ The part of an event's price a participant pays to confirm a booking, set by the
 _Avoid_: Down payment, advance
 
 **Cancellation window**:
-The period before an event's date during which participants can no longer cancel their booking.
+The period before an event's date during which a participant who cancels is no longer refunded the deposit.
 _Avoid_: Cut-off, deadline
 
 **Pending expiry**:
