@@ -6,8 +6,11 @@ namespace LucasLaurens\EventBooking\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
+use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
 
+/**
+ * Presents an EventResponse; turn a queried model into one with EventMapper::toResponse().
+ */
 final class EventResource extends JsonResource
 {
     /**
@@ -15,16 +18,22 @@ final class EventResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        /** @var Event $event */
+        /** @var EventResponse $event */
         $event = $this->resource;
 
         return [
+            'id' => $event->id,
             'name' => $event->name,
             'description' => $event->description,
-            'scheduled_at' => $event->scheduled_at,
+            'location' => $event->location,
+            'scheduled_at' => $event->scheduledAt->toIso8601String(),
             'price' => $event->price,
             'deposit' => $event->deposit,
-            'state' => $event->state,
+            'capacity' => $event->threshold,
+            'remaining_spots' => $event->remaining,
+            'state' => $event->state->value,
+            'cancellation_window_hours' => $event->cancellationWindowHours,
+            'pending_expiry_hours' => $event->pendingExpiryHours,
         ];
     }
 }

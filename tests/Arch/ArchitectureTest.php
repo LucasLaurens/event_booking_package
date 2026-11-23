@@ -76,22 +76,6 @@ arch('every package exception extends the package base exception')
     ->toExtend('LucasLaurens\EventBooking\Domain\Exceptions\EventBookingException')
     ->ignoring('LucasLaurens\EventBooking\Domain\Exceptions\EventBookingException');
 
-/**
- * @return list<ReflectionClass<object>>
- */
-function findUseCaseClasses(): array
-{
-    $sourceRoot = (string) realpath(__DIR__ . '/../../src');
-    $files = glob($sourceRoot . '/Application/UseCases/{*,*/*}/*.php', GLOB_BRACE) ?: [];
-
-    return array_values(array_map(
-        fn (string $file): ReflectionClass => new ReflectionClass(
-            'LucasLaurens\\EventBooking\\' . str_replace(['/', '.php'], ['\\', ''], substr($file, strlen($sourceRoot) + 1)),
-        ),
-        $files,
-    ));
-}
-
 test('use case classes are immutable: actions, request and response models', function (): void {
     // Arrange
     $classes = array_filter(findUseCaseClasses(), fn (ReflectionClass $class): bool => ! $class->isInterface());

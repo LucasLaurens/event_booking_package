@@ -1,0 +1,27 @@
+# Events
+
+The actions announce what happened **after their transaction committed**, as plain objects implementing `LucasLaurens\EventBooking\Domain\Events\DomainEvent`. Listen to them with Laravel's dispatcher:
+
+```php
+use Illuminate\Support\Facades\Event;
+use LucasLaurens\EventBooking\Domain\Events\BookingCancelled;
+
+Event::listen(function (BookingCancelled $cancelled): void {
+    if ($cancelled->refundDueCents > 0) {
+        // refund $cancelled->refundDueCents to user $cancelled->userId
+    }
+});
+```
+
+| Event | Carries | When |
+|---|---|---|
+| `EventPublished` | `eventId` | an event became visible and bookable |
+| `EventRescheduled` | `eventId` | a published event moved to a new date: tell its participants |
+| `EventClosed` | `eventId` | the owner closed an event; one `BookingCancelled` follows per cancelled booking |
+| `EventDone` | `eventId` | an event's day is over |
+| `BookingCreated` | `bookingId`, `eventId`, `userId` | someone booked a spot |
+| `BookingActivated` | `bookingId`, `eventId` | the deposit was recorded, or the event asks none |
+| `BookingCancelled` | `bookingId`, `eventId`, `userId`, `refundDueCents`, `reason` | a booking will not be honoured: refund what it says |
+| `BookingDone` | `bookingId`, `eventId` | the booking's event took place |
+
+`BookingCancelled::userId` is null only when the participant was already forgotten.
