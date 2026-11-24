@@ -13,6 +13,11 @@ use LucasLaurens\EventBooking\Database\Factories\EventFactory;
 use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
 
 /**
+ * Storage row, internal to the package: read events through EventQueries and present them from
+ * the responses. A host may still extend it through `event-booking.models` to add behaviour.
+ *
+ * @internal
+ *
  * @property string $name
  * @property string $description
  * @property string $location

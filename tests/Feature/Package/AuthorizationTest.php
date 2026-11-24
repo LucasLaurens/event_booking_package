@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use LucasLaurens\EventBooking\Application\Queries\EventQueries;
 use Illuminate\Support\Facades\Gate;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
@@ -55,4 +56,18 @@ describe('Policies', function (): void {
             ->and(Gate::forUser($owner)->allows('cancel', $booking))->toBeTrue()
             ->and(Gate::forUser($stranger)->allows('cancel', $booking))->toBeFalse();
     });
+
+    it('answers the same questions about the responses the actions and queries return', function (): void {
+        // Arrange
+        $record = EventRecord::factory()->create(['state' => EventStatus::Draft]);
+        $event = app(EventQueries::class)->listOwnedBy($record->owner_id)[0];
+        $owner = User::query()->findOrFail($record->owner_id);
+        $stranger = User::factory()->create();
+
+        // Act & Assert
+        expect(Gate::forUser($owner)->allows('publish', $event))->toBeTrue()
+            ->and(Gate::forUser($stranger)->allows('publish', $event))->toBeFalse()
+            ->and(Gate::forUser($stranger)->allows('view', $event))->toBeFalse();
+    });
 });
+

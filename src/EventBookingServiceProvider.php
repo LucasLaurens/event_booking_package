@@ -7,10 +7,14 @@ namespace LucasLaurens\EventBooking;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use LucasLaurens\EventBooking\Console\SweepCommand;
+use LucasLaurens\EventBooking\Application\Queries\EventQueries;
 use LucasLaurens\EventBooking\Infrastructure\Clock\CarbonClock;
+use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
 use LucasLaurens\EventBooking\Infrastructure\Config\ConfigHostSettings;
+use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingResponse;
 use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway};
 use LucasLaurens\EventBooking\Infrastructure\Events\LaravelDomainEventDispatcher;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\EloquentEventQueries;
 use LucasLaurens\EventBooking\Infrastructure\Authorization\{BookingPolicy, EventPolicy};
 use LucasLaurens\EventBooking\Application\UseCases\Event\Update\{EventMustBeUpdatable, UpdateAction};
 use LucasLaurens\EventBooking\Application\Ports\{Clock, DomainEventDispatcher, HostSettings, TransactionRunner};
@@ -47,6 +51,7 @@ final class EventBookingServiceProvider extends ServiceProvider
         $this->app->bind(DomainEventDispatcher::class, LaravelDomainEventDispatcher::class);
         $this->app->bind(HostSettings::class, ConfigHostSettings::class);
         $this->app->bind(Clock::class, CarbonClock::class);
+        $this->app->bind(EventQueries::class, EloquentEventQueries::class);
         $this->configureActions();
     }
 
@@ -78,6 +83,8 @@ final class EventBookingServiceProvider extends ServiceProvider
 
         Gate::policy($eventModel, EventPolicy::class);
         Gate::policy($bookingModel, BookingPolicy::class);
+        Gate::policy(EventResponse::class, EventPolicy::class);
+        Gate::policy(BookingResponse::class, BookingPolicy::class);
     }
 
     private function configureCommands(): void

@@ -9,7 +9,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
 
 /**
- * Presents an EventResponse; turn a queried model into one with EventMapper::toResponse().
+ * Presents an EventResponse, as returned by the actions and by EventQueries.
  */
 final class EventResource extends JsonResource
 {
