@@ -15,7 +15,7 @@ describe('Querying events', function (): void {
         EventRecord::factory()->create(['state' => EventStatus::Closed]);
 
         // Act
-        $foundIds = EventRecord::query()->published()->pluck('id')->all();
+        $foundIds = EventRecord::query()->wherePublished()->pluck('id')->all();
 
         // Assert
         expect($foundIds)->toEqualCanonicalizing($published->pluck('id')->all());
@@ -28,7 +28,7 @@ describe('Querying events', function (): void {
         EventRecord::factory()->create();
 
         // Act
-        $foundIds = EventRecord::query()->ownedBy($owner->id)->pluck('id')->all();
+        $foundIds = EventRecord::query()->whereOwnedBy($owner->id)->pluck('id')->all();
 
         // Assert
         expect($foundIds)->toEqualCanonicalizing($owned->pluck('id')->all());

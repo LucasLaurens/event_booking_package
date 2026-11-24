@@ -32,6 +32,11 @@ final readonly class EloquentBookingGateway implements BookingGateway
         return $this->mapper->toEntity($model);
     }
 
+    public function find(int $bookingId): Booking
+    {
+        return $this->mapper->toEntity($this->models->queryBookings()->findOrFail($bookingId));
+    }
+
     public function findForUpdate(int $bookingId): Booking
     {
         return $this->mapper->toEntity($this->models->queryBookings()->lockForUpdate()->findOrFail($bookingId));

@@ -15,6 +15,8 @@ interface BookingGateway
 {
     public function create(int $eventId, int $userId, Money $total, Money $balance, BookingStatus $status): Booking;
 
+    public function find(int $bookingId): Booking;
+
     /**
      * Loads the booking and keeps it locked until the surrounding transaction ends.
      */

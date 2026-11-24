@@ -12,12 +12,12 @@ use LucasLaurens\EventBooking\Domain\States\EventStatus;
  */
 final class EventQueryBuilder extends Builder
 {
-    public function published(): self
+    public function wherePublished(): self
     {
         return $this->where('state', EventStatus::Published->value);
     }
 
-    public function ownedBy(int $ownerId): self
+    public function whereOwnedBy(int $ownerId): self
     {
         return $this->where('owner_id', $ownerId);
     }

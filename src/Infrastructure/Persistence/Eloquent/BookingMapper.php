@@ -6,7 +6,6 @@ namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent;
 
 use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
 use LucasLaurens\EventBooking\Domain\Entities\Booking as BookingEntity;
-use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingResponse;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\BookingRecord;
 
 /**
@@ -43,13 +42,5 @@ final readonly class BookingMapper
             'cancellation_reason' => $booking->getCancellationReason(),
             'refund_due' => $booking->getRefundDue()->cents,
         ];
-    }
-
-    /**
-     * Public so a host can present a booking it queried itself.
-     */
-    public function toResponse(BookingRecord $model): BookingResponse
-    {
-        return BookingResponse::fromEntity($this->toEntity($model));
     }
 }

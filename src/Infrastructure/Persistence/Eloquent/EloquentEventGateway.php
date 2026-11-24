@@ -43,7 +43,7 @@ final readonly class EloquentEventGateway implements EventGateway
     public function findPublishedEventIdsScheduledBefore(DateTimeImmutable $moment): array
     {
         /** @var list<int> $ids */
-        $ids = $this->models->queryEvents()->published()->where('scheduled_at', '<', $moment)->orderBy('scheduled_at')->pluck('id')->all();
+        $ids = $this->models->queryEvents()->wherePublished()->where('scheduled_at', '<', $moment)->orderBy('scheduled_at')->pluck('id')->all();
 
         return $ids;
     }
@@ -51,7 +51,7 @@ final readonly class EloquentEventGateway implements EventGateway
     public function findEventsOwnedBy(int $ownerId): array
     {
         return array_values($this->models->queryEvents()
-            ->ownedBy($ownerId)
+            ->whereOwnedBy($ownerId)
             ->get()
             ->map(fn (EventRecord $model): Event => $this->mapper->toEntity($model))
             ->all());
@@ -64,7 +64,7 @@ final readonly class EloquentEventGateway implements EventGateway
 
     public function anonymiseEventsOwnedBy(int $ownerId): void
     {
-        $this->models->queryEvents()->ownedBy($ownerId)->update(['owner_id' => null, 'closing_reason' => '']);
+        $this->models->queryEvents()->whereOwnedBy($ownerId)->update(['owner_id' => null, 'closing_reason' => '']);
     }
 
     public function save(Event $event): void

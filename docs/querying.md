@@ -1,30 +1,27 @@
 # Querying
 
-Actions write; to read, query the Eloquent models directly.
+Actions write; to read, use `LucasLaurens\EventBooking\Application\Queries\EventQueries`. It returns the same `EventResponse` the actions return, so a host never handles the storage records.
 
 ```php
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\EventRecord;
+use LucasLaurens\EventBooking\Application\Queries\EventQueries;
 
-$upcoming = Event::query()->published()->orderBy('scheduled_at')->paginate();
-$mine = Event::query()->ownedBy($request->user()->id)->get();
+$page = app(EventQueries::class)->paginatePublished(page: 1, perPage: 20);
+// $page->events (list of EventResponse, soonest first), $page->total, $page->page, $page->perPage
+
+$mine = app(EventQueries::class)->listOwnedBy($request->user()->id);
 ```
 
-`LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\EventQueryBuilder` provides `published()` and `ownedBy(int $ownerId)`. Use the configured class if you replaced the model.
+`LucasLaurens\EventBooking\Application\Queries\EventPage` carries one page.
 
-## Responses and resources
-
-Turn a model into the same response the actions return, then present it:
+## Presenting
 
 ```php
 use LucasLaurens\EventBooking\Http\Resources\EventResource;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\EventMapper;
-
-$response = app(EventMapper::class)->toResponse($event);
 
 return new EventResource($response);
 ```
 
-`LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\BookingMapper` does the same for bookings. `EventResource` exposes no user id.
+`LucasLaurens\EventBooking\Http\Resources\EventResource` exposes no user id.
 
 ## Validation in your forms
 

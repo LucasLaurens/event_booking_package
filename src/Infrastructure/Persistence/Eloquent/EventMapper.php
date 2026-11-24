@@ -72,9 +72,6 @@ final readonly class EventMapper
         ];
     }
 
-    /**
-     * Public so a host can present an event it queried itself.
-     */
     public function toResponse(EventRecord $model): EventResponse
     {
         return EventResponse::fromEntity($this->toEntity($model));
