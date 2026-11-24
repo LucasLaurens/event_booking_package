@@ -14,10 +14,10 @@ use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\EventR
  * Answers the host's `@can` / Gate questions with the very rules the actions enforce, about an event
  * response (what actions and queries return) or a record.
  */
-final readonly class EventPolicy
+class EventPolicy
 {
     public function __construct(
-        private EventGateway $eventGateway,
+        private readonly EventGateway $eventGateway,
     ) {
     }
 

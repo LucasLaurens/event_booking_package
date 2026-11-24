@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Application\Queries\EventQueries;
 use Illuminate\Support\Facades\Gate;
-use LucasLaurens\EventBooking\Tests\Fixtures\User;
+use LucasLaurens\EventBooking\Tests\Fixtures\{HostEventPolicy, User};
 use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
 
@@ -19,6 +19,21 @@ describe('Policies', function (): void {
         expect(Gate::forUser($owner)->allows($ability, $event))->toBeTrue()
             ->and(Gate::forUser($stranger)->allows($ability, $event))->toBeFalse();
     })->with(['update', 'publish', 'close']);
+
+    it('lets a host extend a policy with its own rule', function (): void {
+        // Arrange
+        Gate::policy(EventRecord::class, HostEventPolicy::class);
+        $located = EventRecord::factory()->create(['state' => EventStatus::Draft, 'location' => fake()->city()]);
+        $unlocated = EventRecord::factory()->for(User::query()->findOrFail($located->owner_id), 'owner')
+            ->create(['state' => EventStatus::Draft, 'location' => '']);
+        $owner = User::query()->findOrFail($located->owner_id);
+        $stranger = User::factory()->create();
+
+        // Act & Assert
+        expect(Gate::forUser($owner)->allows('publish', $located))->toBeTrue()
+            ->and(Gate::forUser($owner)->allows('publish', $unlocated))->toBeFalse()
+            ->and(Gate::forUser($stranger)->allows('publish', $located))->toBeFalse();
+    });
 
     it('shows a draft to its owner only, and a published event to everyone', function (): void {
         // Arrange
