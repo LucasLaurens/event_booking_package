@@ -6,12 +6,12 @@ namespace LucasLaurens\EventBooking\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use LucasLaurens\EventBooking\Domain\States\EventStatus;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\EventRecord;
 
 final class EventFactory extends Factory
 {
-    /** @var class-string<Event> */
-    protected $model = Event::class;
+    /** @var class-string<EventRecord> */
+    protected $model = EventRecord::class;
 
 
     /** @return array<string, mixed> */

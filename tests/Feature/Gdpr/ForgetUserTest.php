@@ -6,15 +6,15 @@ use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
 use LucasLaurens\EventBooking\Application\UseCases\Gdpr\ForgetUserAction;
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\{Booking, Event};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
 
 /**
  * @param array<string, mixed> $eventAttributes
  * @param array<string, mixed> $bookingAttributes
  */
-function createBookingOf(User $participant, array $eventAttributes, array $bookingAttributes): Booking
+function createBookingOf(User $participant, array $eventAttributes, array $bookingAttributes): BookingRecord
 {
-    $event = Event::factory()->create([
+    $event = EventRecord::factory()->create([
         'state' => EventStatus::Published,
         'cancellation_window_hours' => 48,
         'price' => 25_000,
@@ -24,7 +24,7 @@ function createBookingOf(User $participant, array $eventAttributes, array $booki
         ...$eventAttributes,
     ]);
 
-    return Booking::factory()->for($event, 'event')->for($participant, 'user')->create($bookingAttributes);
+    return BookingRecord::factory()->for($event, 'event')->for($participant, 'user')->create($bookingAttributes);
 }
 
 describe('Forget a participant', function (): void {
@@ -62,10 +62,10 @@ describe('Forget an owner', function (): void {
     it('deletes their drafts, closes their upcoming events and anonymises the finished ones', function (): void {
         // Arrange
         $owner = User::factory()->create();
-        $draft = Event::factory()->for($owner, 'owner')->create(['state' => EventStatus::Draft]);
-        $upcoming = Event::factory()->for($owner, 'owner')->create(['state' => EventStatus::Published, 'scheduled_at' => now()->addWeek()]);
-        $booked = Booking::factory()->for($upcoming, 'event')->create(['state' => BookingStatus::Active, 'total' => 5_000]);
-        $finished = Event::factory()->for($owner, 'owner')->create(['state' => EventStatus::Done, 'scheduled_at' => now()->subMonth(), 'closing_reason' => fake()->sentence()]);
+        $draft = EventRecord::factory()->for($owner, 'owner')->create(['state' => EventStatus::Draft]);
+        $upcoming = EventRecord::factory()->for($owner, 'owner')->create(['state' => EventStatus::Published, 'scheduled_at' => now()->addWeek()]);
+        $booked = BookingRecord::factory()->for($upcoming, 'event')->create(['state' => BookingStatus::Active, 'total' => 5_000]);
+        $finished = EventRecord::factory()->for($owner, 'owner')->create(['state' => EventStatus::Done, 'scheduled_at' => now()->subMonth(), 'closing_reason' => fake()->sentence()]);
 
         // Act
         app(ForgetUserAction::class)->handle(new SystemActor(), $owner->id);
@@ -82,7 +82,7 @@ describe('Deleting a forgotten user', function (): void {
     it('lets the host delete a user once the package forgot them', function (): void {
         // Arrange
         $user = User::factory()->create();
-        Event::factory()->for($user, 'owner')->create(['state' => EventStatus::Done, 'scheduled_at' => now()->subMonth()]);
+        EventRecord::factory()->for($user, 'owner')->create(['state' => EventStatus::Done, 'scheduled_at' => now()->subMonth()]);
         createBookingOf($user, ['state' => EventStatus::Done, 'scheduled_at' => now()->subMonth()], ['state' => BookingStatus::Done]);
         app(ForgetUserAction::class)->handle(new SystemActor(), $user->id);
 

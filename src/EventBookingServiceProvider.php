@@ -6,19 +6,24 @@ namespace LucasLaurens\EventBooking;
 
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
-use LucasLaurens\EventBooking\Infrastructure\Console\SweepCommand;
+use LucasLaurens\EventBooking\Console\SweepCommand;
+use LucasLaurens\EventBooking\Application\Queries\EventQueries;
+use LucasLaurens\EventBooking\Infrastructure\Clock\CarbonClock;
+use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
 use LucasLaurens\EventBooking\Infrastructure\Config\ConfigHostSettings;
+use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingResponse;
+use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway};
 use LucasLaurens\EventBooking\Infrastructure\Events\LaravelDomainEventDispatcher;
-use LucasLaurens\EventBooking\Application\Gateways\{BookingGateway, EventGateway};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\EloquentEventQueries;
 use LucasLaurens\EventBooking\Infrastructure\Authorization\{BookingPolicy, EventPolicy};
-use LucasLaurens\EventBooking\Application\{DomainEventDispatcher, HostSettings, TransactionRunner};
 use LucasLaurens\EventBooking\Application\UseCases\Event\Update\{EventMustBeUpdatable, UpdateAction};
+use LucasLaurens\EventBooking\Application\Ports\{Clock, DomainEventDispatcher, HostSettings, TransactionRunner};
 use LucasLaurens\EventBooking\Application\UseCases\Event\Store\{EventMustBeStorable, StoreAction as StoreEventAction};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\{EventBookingMustBeStorable, StoreAction as BookEventAction};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\{DatabaseTransactionRunner, EloquentBookingGateway, EloquentEventGateway};
 use LucasLaurens\EventBooking\Application\UseCases\Gdpr\{ExportUserDataAction, ForgetUserAction, UserDataMustBeExported, UserMustBeForgotten};
-use LucasLaurens\EventBooking\Application\UseCases\Event\{CloseAction, EventMustBeClosable, EventMustBeFinishable, EventStateMustBeMutable, FinishEventAction, PublishAction};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\{BookingStateMustBeMutable, CancelAction, DepositPaymentMustBeRecordable, ExpirePendingBookingsAction, PendingBookingsMustExpire, RecordDepositPaymentAction};
+use LucasLaurens\EventBooking\Application\UseCases\Event\{CloseAction, DueEventsMustFinish, EventMustBeClosable, EventMustBeFinishable, EventStateMustBeMutable, FinishDueEventsAction, FinishEventAction, PublishAction};
 
 final class EventBookingServiceProvider extends ServiceProvider
 {
@@ -45,6 +50,8 @@ final class EventBookingServiceProvider extends ServiceProvider
         $this->app->bind(TransactionRunner::class, DatabaseTransactionRunner::class);
         $this->app->bind(DomainEventDispatcher::class, LaravelDomainEventDispatcher::class);
         $this->app->bind(HostSettings::class, ConfigHostSettings::class);
+        $this->app->bind(Clock::class, CarbonClock::class);
+        $this->app->bind(EventQueries::class, EloquentEventQueries::class);
         $this->configureActions();
     }
 
@@ -58,6 +65,7 @@ final class EventBookingServiceProvider extends ServiceProvider
         $this->app->bind(EventStateMustBeMutable::class, PublishAction::class);
         $this->app->bind(EventMustBeClosable::class, CloseAction::class);
         $this->app->bind(EventMustBeFinishable::class, FinishEventAction::class);
+        $this->app->bind(DueEventsMustFinish::class, FinishDueEventsAction::class);
         $this->app->bind(EventBookingMustBeStorable::class, BookEventAction::class);
         $this->app->bind(BookingStateMustBeMutable::class, CancelAction::class);
         $this->app->bind(DepositPaymentMustBeRecordable::class, RecordDepositPaymentAction::class);
@@ -75,6 +83,8 @@ final class EventBookingServiceProvider extends ServiceProvider
 
         Gate::policy($eventModel, EventPolicy::class);
         Gate::policy($bookingModel, BookingPolicy::class);
+        Gate::policy(EventResponse::class, EventPolicy::class);
+        Gate::policy(BookingResponse::class, BookingPolicy::class);
     }
 
     private function configureCommands(): void

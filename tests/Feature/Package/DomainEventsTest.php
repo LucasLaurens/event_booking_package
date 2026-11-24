@@ -8,7 +8,7 @@ use LucasLaurens\EventBooking\Domain\Actors\{SystemActor, UserActor};
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\StoreAction;
 use LucasLaurens\EventBooking\Application\UseCases\Event\{CloseAction, PublishAction};
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\{Booking, Event};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\{CancelAction, RecordDepositPaymentAction};
 use LucasLaurens\EventBooking\Domain\Events\{BookingActivated, BookingCancelled, BookingCreated, EventClosed, EventPublished};
 
@@ -16,7 +16,7 @@ describe('Public domain events', function (): void {
     it('announces a published event', function (): void {
         // Arrange
         EventBus::fake([EventPublished::class]);
-        $event = Event::factory()->create(['state' => EventStatus::Draft]);
+        $event = EventRecord::factory()->create(['state' => EventStatus::Draft]);
 
         // Act
         app(PublishAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id);
@@ -28,7 +28,7 @@ describe('Public domain events', function (): void {
     it('announces nothing when a transition is refused', function (): void {
         // Arrange
         EventBus::fake([EventPublished::class]);
-        $event = Event::factory()->create(['state' => EventStatus::Published]);
+        $event = EventRecord::factory()->create(['state' => EventStatus::Published]);
 
         // Act
         rescue(fn () => app(PublishAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id), report: false);
@@ -40,7 +40,7 @@ describe('Public domain events', function (): void {
     it('announces a closed event', function (): void {
         // Arrange
         EventBus::fake([EventClosed::class]);
-        $event = Event::factory()->create(['state' => EventStatus::Published]);
+        $event = EventRecord::factory()->create(['state' => EventStatus::Published]);
 
         // Act
         app(CloseAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id);
@@ -52,7 +52,7 @@ describe('Public domain events', function (): void {
     it('announces a created booking, without activating it', function (): void {
         // Arrange
         EventBus::fake([BookingCreated::class, BookingActivated::class]);
-        $event = Event::factory()->create(['state' => EventStatus::Published, 'scheduled_at' => now()->addMonth()]);
+        $event = EventRecord::factory()->create(['state' => EventStatus::Published, 'scheduled_at' => now()->addMonth()]);
         $participant = User::factory()->create();
 
         // Act
@@ -66,8 +66,8 @@ describe('Public domain events', function (): void {
     it('announces an activation once the host records the deposit', function (): void {
         // Arrange
         EventBus::fake([BookingActivated::class]);
-        $event = Event::factory()->create(['state' => EventStatus::Published]);
-        $booking = Booking::factory()->for($event, 'event')->create(['state' => BookingStatus::Pending]);
+        $event = EventRecord::factory()->create(['state' => EventStatus::Published]);
+        $booking = BookingRecord::factory()->for($event, 'event')->create(['state' => BookingStatus::Pending]);
 
         // Act
         app(RecordDepositPaymentAction::class)->handle(new SystemActor(), $booking->id, $event->deposit);
@@ -79,7 +79,7 @@ describe('Public domain events', function (): void {
     it('announces a cancelled booking', function (): void {
         // Arrange
         EventBus::fake([BookingCancelled::class]);
-        $booking = Booking::factory()->create(['state' => BookingStatus::Active]);
+        $booking = BookingRecord::factory()->create(['state' => BookingStatus::Active]);
 
         // Act
         app(CancelAction::class)->handle(UserActor::ofUser($booking->user_id), $booking->id);

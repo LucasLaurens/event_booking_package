@@ -6,13 +6,13 @@ use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Domain\Exceptions\{DepositMismatch, InvalidTransition};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\RecordDepositPaymentAction;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\{Booking, Event};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
 
 describe('Record a deposit payment', function (): void {
     it('activates a pending booking once the host records its exact deposit', function (): void {
         // Arrange
-        $event = Event::factory()->create(['state' => EventStatus::Published, 'price' => 25_000, 'deposit' => 5_000]);
-        $booking = Booking::factory()->for($event, 'event')->create(['state' => BookingStatus::Pending, 'total' => 0, 'remaining' => 25_000]);
+        $event = EventRecord::factory()->create(['state' => EventStatus::Published, 'price' => 25_000, 'deposit' => 5_000]);
+        $booking = BookingRecord::factory()->for($event, 'event')->create(['state' => BookingStatus::Pending, 'total' => 0, 'remaining' => 25_000]);
 
         // Act
         $response = app(RecordDepositPaymentAction::class)->handle(new SystemActor(), $booking->id, 5_000);
@@ -31,8 +31,8 @@ describe('Record a deposit payment', function (): void {
 
     it('refuses a payment', function (BookingStatus $state, int $amount, string $expectedException): void {
         // Arrange
-        $event = Event::factory()->create(['state' => EventStatus::Published, 'price' => 25_000, 'deposit' => 5_000]);
-        $booking = Booking::factory()->for($event, 'event')->create(['state' => $state]);
+        $event = EventRecord::factory()->create(['state' => EventStatus::Published, 'price' => 25_000, 'deposit' => 5_000]);
+        $booking = BookingRecord::factory()->for($event, 'event')->create(['state' => $state]);
 
         // Act & Assert
         expect(fn () => app(RecordDepositPaymentAction::class)->handle(new SystemActor(), $booking->id, $amount))

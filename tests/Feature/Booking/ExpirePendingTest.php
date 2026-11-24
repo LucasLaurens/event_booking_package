@@ -8,15 +8,15 @@ use LucasLaurens\EventBooking\Domain\Events\BookingCancelled;
 use LucasLaurens\EventBooking\Domain\Entities\Booking as BookingEntity;
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\ExpirePendingBookingsAction;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\{Booking, Event};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
 
 describe('Expire pending bookings', function (): void {
     it('cancels the unpaid bookings whose pending expiry ran out, and gives their spot back', function (): void {
         // Arrange
         EventBus::fake([BookingCancelled::class]);
-        $event = Event::factory()->create(['state' => EventStatus::Published, 'scheduled_at' => now()->addMonth(), 'pending_expiry_hours' => 24, 'threshold' => 10, 'remaining' => 8]);
-        $overdue = Booking::factory()->for($event, 'event')->create(['state' => BookingStatus::Pending, 'created_at' => now()->subHours(25)]);
-        $fresh = Booking::factory()->for($event, 'event')->create(['state' => BookingStatus::Pending, 'created_at' => now()->subHour()]);
+        $event = EventRecord::factory()->create(['state' => EventStatus::Published, 'scheduled_at' => now()->addMonth(), 'pending_expiry_hours' => 24, 'threshold' => 10, 'remaining' => 8]);
+        $overdue = BookingRecord::factory()->for($event, 'event')->create(['state' => BookingStatus::Pending, 'created_at' => now()->subHours(25)]);
+        $fresh = BookingRecord::factory()->for($event, 'event')->create(['state' => BookingStatus::Pending, 'created_at' => now()->subHour()]);
 
         // Act
         $expiredCount = app(ExpirePendingBookingsAction::class)->handle(new SystemActor());
@@ -31,8 +31,8 @@ describe('Expire pending bookings', function (): void {
 
     it('cancels an unpaid booking once its event has started, even if booked minutes ago', function (): void {
         // Arrange
-        $event = Event::factory()->create(['state' => EventStatus::Published, 'scheduled_at' => now()->subMinutes(5), 'pending_expiry_hours' => 24]);
-        $booking = Booking::factory()->for($event, 'event')->create(['state' => BookingStatus::Pending, 'created_at' => now()->subMinutes(30)]);
+        $event = EventRecord::factory()->create(['state' => EventStatus::Published, 'scheduled_at' => now()->subMinutes(5), 'pending_expiry_hours' => 24]);
+        $booking = BookingRecord::factory()->for($event, 'event')->create(['state' => BookingStatus::Pending, 'created_at' => now()->subMinutes(30)]);
 
         // Act
         app(ExpirePendingBookingsAction::class)->handle(new SystemActor());

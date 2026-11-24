@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\UseCases\Gdpr;
 
 use Throwable;
-use Carbon\CarbonImmutable;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Domain\States\EventStatus;
-use LucasLaurens\EventBooking\Application\TransactionRunner;
 use LucasLaurens\EventBooking\Domain\Actors\{SystemActor, UserActor};
+use LucasLaurens\EventBooking\Application\Ports\{Clock, TransactionRunner};
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventMustBeClosable;
-use LucasLaurens\EventBooking\Application\Gateways\{BookingGateway, EventGateway};
+use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingStateMustBeMutable;
 
 /**
@@ -28,6 +27,7 @@ final readonly class ForgetUserAction implements UserMustBeForgotten
         private BookingStateMustBeMutable $cancelBooking,
         private EventMustBeClosable $closeEvent,
         private TransactionRunner $transactionRunner,
+        private Clock $clock,
     ) {
     }
 
@@ -61,7 +61,7 @@ final readonly class ForgetUserAction implements UserMustBeForgotten
             return;
         }
 
-        if (EventStatus::Published === $event->getStatus() && ! $event->isDayOver(CarbonImmutable::now())) {
+        if (EventStatus::Published === $event->getStatus() && ! $event->isDayOver($this->clock->now())) {
             $this->closeEvent->handle($leavingUser, $event->id);
         }
     }

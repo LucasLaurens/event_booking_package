@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Actors\Actor;
 use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
 use LucasLaurens\EventBooking\Domain\States\BookingStatus;
+use LucasLaurens\EventBooking\Domain\Events\{BookingActivated, BookingCancelled, BookingDone};
 use LucasLaurens\EventBooking\Domain\Exceptions\{EventNotYetPassed, InvalidTransition, NotBookingParty};
 
 /**
@@ -15,6 +16,8 @@ use LucasLaurens\EventBooking\Domain\Exceptions\{EventNotYetPassed, InvalidTrans
  */
 final class Booking
 {
+    use RecordsDomainEvents;
+
     public const EXPIRY_REASON = 'The deposit was not paid in time.';
 
     public function __construct(
@@ -76,6 +79,7 @@ final class Booking
         $this->transitionTo(BookingStatus::Cancelled);
         $this->cancellationReason = $reason;
         $this->refundDue = $this->isLateCancellationBy($by, $event, $now) ? Money::zero() : $this->total;
+        $this->recordCancellation();
     }
 
     public function finish(Actor $by, Event $event, DateTimeImmutable $now): void
@@ -87,6 +91,7 @@ final class Booking
         }
 
         $this->transitionTo(BookingStatus::Done);
+        $this->recordEvent(new BookingDone($this->id, $this->eventId));
     }
 
     public function recordDepositPayment(Money $paid, Event $event): void
@@ -95,6 +100,7 @@ final class Booking
         $this->transitionTo(BookingStatus::Active);
         $this->total = $paid;
         $this->balance = $event->computeBalanceAfter($paid);
+        $this->recordEvent(new BookingActivated($this->id, $this->eventId));
     }
 
     /**
@@ -118,6 +124,7 @@ final class Booking
         $this->transitionTo(BookingStatus::Cancelled);
         $this->cancellationReason = $reason;
         $this->refundDue = Money::zero();
+        $this->recordCancellation();
     }
 
     /**
@@ -126,6 +133,17 @@ final class Booking
     private function isLateCancellationBy(Actor $by, Event $event, DateTimeImmutable $now): bool
     {
         return $by->isUser($this->userId) && $event->isWithinCancellationWindow($now);
+    }
+
+    private function recordCancellation(): void
+    {
+        $this->recordEvent(new BookingCancelled(
+            bookingId: $this->id,
+            eventId: $this->eventId,
+            userId: $this->userId,
+            refundDueCents: $this->refundDue->cents,
+            reason: $this->cancellationReason,
+        ));
     }
 
     private function transitionTo(BookingStatus $target): void
