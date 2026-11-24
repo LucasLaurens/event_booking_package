@@ -12,9 +12,9 @@ use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
 use LucasLaurens\EventBooking\Domain\States\BookingStatus;
 use LucasLaurens\EventBooking\Domain\Exceptions\AlreadyBooked;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingResponse;
+use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway};
 use LucasLaurens\EventBooking\Domain\Events\{BookingActivated, BookingCreated};
-use LucasLaurens\EventBooking\Application\Gateways\{BookingGateway, EventGateway};
-use LucasLaurens\EventBooking\Application\{DomainEventDispatcher, TransactionRunner};
+use LucasLaurens\EventBooking\Application\Ports\{DomainEventDispatcher, TransactionRunner};
 
 final readonly class StoreAction implements EventBookingMustBeStorable
 {

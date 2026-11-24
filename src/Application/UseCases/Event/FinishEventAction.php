@@ -10,9 +10,9 @@ use LucasLaurens\EventBooking\Domain\Actors\Actor;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\States\BookingStatus;
 use LucasLaurens\EventBooking\Domain\Events\{BookingDone, EventDone};
-use LucasLaurens\EventBooking\Application\Gateways\{BookingGateway, EventGateway};
+use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingCancelledFactory;
-use LucasLaurens\EventBooking\Application\{DomainEventDispatcher, TransactionRunner};
+use LucasLaurens\EventBooking\Application\Ports\{DomainEventDispatcher, TransactionRunner};
 
 /**
  * Finishes one event from its own date: active bookings are done, bookings never paid are cancelled.

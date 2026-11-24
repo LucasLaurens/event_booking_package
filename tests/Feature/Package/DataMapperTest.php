@@ -5,13 +5,13 @@ declare(strict_types=1);
 use LucasLaurens\EventBooking\Domain\States\EventStatus;
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\EventMapper;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\EventRecord;
 
 describe('Data mapper', function (): void {
     it('turns an event the host queried into a response', function (): void {
         // Arrange
-        $event = Event::factory()->create(['state' => EventStatus::Published, 'location' => fake()->address()]);
-        $queried = Event::query()->published()->firstOrFail();
+        $event = EventRecord::factory()->create(['state' => EventStatus::Published, 'location' => fake()->address()]);
+        $queried = EventRecord::query()->published()->firstOrFail();
 
         // Act
         $response = app(EventMapper::class)->toResponse($queried);

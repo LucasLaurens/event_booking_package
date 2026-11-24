@@ -9,11 +9,11 @@ use LucasLaurens\EventBooking\Domain\Events\BookingCancelled;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\CancelAction;
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Domain\Exceptions\{InvalidTransition, NotBookingParty};
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\{Booking, Event};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
 
-function createBookedEvent(string $startsIn, BookingStatus $state = BookingStatus::Active): Booking
+function createBookedEvent(string $startsIn, BookingStatus $state = BookingStatus::Active): BookingRecord
 {
-    $event = Event::factory()->create([
+    $event = EventRecord::factory()->create([
         'state' => EventStatus::Published,
         'scheduled_at' => now()->modify($startsIn),
         'cancellation_window_hours' => 48,
@@ -23,7 +23,7 @@ function createBookedEvent(string $startsIn, BookingStatus $state = BookingStatu
         'remaining' => 9,
     ]);
 
-    return Booking::factory()->for($event, 'event')->create([
+    return BookingRecord::factory()->for($event, 'event')->create([
         'state' => $state,
         'total' => BookingStatus::Active === $state ? 5_000 : 0,
         'remaining' => BookingStatus::Active === $state ? 20_000 : 25_000,
@@ -107,6 +107,6 @@ describe('Cancel an event booking', function (): void {
         expect(fn () => app(CancelAction::class)->handle($resolveActor($booking), $booking->id))->toThrow($expectedException);
     })->with([
         'from someone unrelated' => [fn () => createBookedEvent('+5 days'), fn () => UserActor::ofUser(User::factory()->create()->id), NotBookingParty::class],
-        'of a finished booking' => [fn () => createBookedEvent('+5 days', BookingStatus::Done), fn (Booking $booking) => UserActor::ofUser($booking->user_id), InvalidTransition::class],
+        'of a finished booking' => [fn () => createBookedEvent('+5 days', BookingStatus::Done), fn (BookingRecord $booking) => UserActor::ofUser($booking->user_id), InvalidTransition::class],
     ]);
 });

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Infrastructure\Config;
 
 use Illuminate\Contracts\Config\Repository;
-use LucasLaurens\EventBooking\Application\HostSettings;
+use LucasLaurens\EventBooking\Application\Ports\HostSettings;
 
 final readonly class ConfigHostSettings implements HostSettings
 {

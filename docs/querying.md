@@ -3,13 +3,13 @@
 Actions write; to read, query the Eloquent models directly.
 
 ```php
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\EventRecord;
 
 $upcoming = Event::query()->published()->orderBy('scheduled_at')->paginate();
 $mine = Event::query()->ownedBy($request->user()->id)->get();
 ```
 
-`LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\EventQueryBuilder` provides `published()` and `ownedBy(int $ownerId)`. Use the configured class if you replaced the model.
+`LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\EventQueryBuilder` provides `published()` and `ownedBy(int $ownerId)`. Use the configured class if you replaced the model.
 
 ## Responses and resources
 
@@ -31,7 +31,7 @@ return new EventResource($response);
 Actions refuse invalid data one rule at a time. For forms that report every error at once, use the public rule sets, built from the same constants as the domain:
 
 ```php
-use LucasLaurens\EventBooking\Infrastructure\Validation\EventValidationRules;
+use LucasLaurens\EventBooking\Http\Validation\EventValidationRules;
 
 public function rules(): array
 {

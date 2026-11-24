@@ -6,9 +6,9 @@ namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent;
 
 use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
+use LucasLaurens\EventBooking\Application\Ports\EventGateway;
 use LucasLaurens\EventBooking\Domain\ValueObjects\EventDetails;
-use LucasLaurens\EventBooking\Application\Gateways\EventGateway;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event as EventModel;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\EventRecord;
 
 final readonly class EloquentEventGateway implements EventGateway
 {
@@ -53,7 +53,7 @@ final readonly class EloquentEventGateway implements EventGateway
         return array_values($this->models->queryEvents()
             ->ownedBy($ownerId)
             ->get()
-            ->map(fn (EventModel $model): Event => $this->mapper->toEntity($model))
+            ->map(fn (EventRecord $model): Event => $this->mapper->toEntity($model))
             ->all());
     }
 

@@ -13,4 +13,4 @@ Published to `config/event-booking.php`.
 | `cancellation_window_hours` | `48` | Default window before an event during which a participant who cancels is not refunded. Each event may set its own. |
 | `pending_expiry_hours` | `24` | Default delay after which an unpaid booking is cancelled. Each event may set its own; it never runs beyond the event start. |
 
-The default event and booking models are `LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event` and `LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Booking`.
+The default event and booking models are `LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\EventRecord` and `LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\BookingRecord`.

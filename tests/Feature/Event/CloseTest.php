@@ -9,16 +9,16 @@ use LucasLaurens\EventBooking\Domain\Events\BookingCancelled;
 use LucasLaurens\EventBooking\Application\UseCases\Event\CloseAction;
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Domain\Exceptions\{InvalidTransition, NotEventOwner};
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\{Booking, Event};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
 
 describe('Close an event', function (): void {
     it('closes the event with its reason and cancels its open bookings, refunded in full', function (): void {
         // Arrange
         EventBus::fake([BookingCancelled::class]);
-        $event = Event::factory()->create(['state' => EventStatus::Published, 'scheduled_at' => now()->addDay()]);
-        $active = Booking::factory()->for($event, 'event')->create(['state' => BookingStatus::Active, 'total' => 5_000]);
-        $pending = Booking::factory()->for($event, 'event')->create(['state' => BookingStatus::Pending, 'total' => 0]);
-        $alreadyCancelled = Booking::factory()->for($event, 'event')->create(['state' => BookingStatus::Cancelled, 'total' => 5_000, 'refund_due' => 0]);
+        $event = EventRecord::factory()->create(['state' => EventStatus::Published, 'scheduled_at' => now()->addDay()]);
+        $active = BookingRecord::factory()->for($event, 'event')->create(['state' => BookingStatus::Active, 'total' => 5_000]);
+        $pending = BookingRecord::factory()->for($event, 'event')->create(['state' => BookingStatus::Pending, 'total' => 0]);
+        $alreadyCancelled = BookingRecord::factory()->for($event, 'event')->create(['state' => BookingStatus::Cancelled, 'total' => 5_000, 'refund_due' => 0]);
         $reason = fake()->sentence();
 
         // Act
@@ -34,7 +34,7 @@ describe('Close an event', function (): void {
 
     it('refuses to close a draft event', function (): void {
         // Arrange
-        $event = Event::factory()->create(['state' => EventStatus::Draft]);
+        $event = EventRecord::factory()->create(['state' => EventStatus::Draft]);
 
         // Act & Assert
         expect(fn () => app(CloseAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id))
@@ -43,7 +43,7 @@ describe('Close an event', function (): void {
 
     it('refuses it from someone else than the owner', function (): void {
         // Arrange
-        $event = Event::factory()->create(['state' => EventStatus::Published]);
+        $event = EventRecord::factory()->create(['state' => EventStatus::Published]);
         $stranger = User::factory()->create();
 
         // Act & Assert

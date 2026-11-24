@@ -9,8 +9,8 @@ use Carbon\CarbonImmutable;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
 use LucasLaurens\EventBooking\Domain\States\BookingStatus;
-use LucasLaurens\EventBooking\Application\Gateways\{BookingGateway, EventGateway};
-use LucasLaurens\EventBooking\Application\{DomainEventDispatcher, TransactionRunner};
+use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway};
+use LucasLaurens\EventBooking\Application\Ports\{DomainEventDispatcher, TransactionRunner};
 
 /**
  * Cancels the bookings whose deposit was not paid in time, each in its own transaction, and gives their spot back.

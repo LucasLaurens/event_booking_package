@@ -5,12 +5,12 @@ declare(strict_types=1);
 use Illuminate\Http\Request;
 use LucasLaurens\EventBooking\Http\Resources\EventResource;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\EventMapper;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\EventRecord;
 
 describe('Event resource', function (): void {
     it('presents an event response', function (): void {
         // Arrange
-        $event = Event::factory()->create(['location' => fake()->city()]);
+        $event = EventRecord::factory()->create(['location' => fake()->city()]);
         $response = app(EventMapper::class)->toResponse($event);
 
         // Act

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models;
+namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records;
 
 use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -20,9 +20,9 @@ use LucasLaurens\EventBooking\Database\Factories\{BookingFactory};
  * @property string $cancellation_reason
  * @property int $refund_due
  * @property Carbon $created_at
- * @property-read Event $event
+ * @property-read EventRecord $event
  */
-class Booking extends Model
+class BookingRecord extends Model
 {
     /** @use HasFactory<BookingFactory> */
     use HasFactory;
@@ -49,11 +49,11 @@ class Booking extends Model
     }
 
     /**
-     * @return BelongsTo<Event, $this>
+     * @return BelongsTo<EventRecord, $this>
      */
     public function event(): BelongsTo
     {
-        return $this->belongsTo(Event::class);
+        return $this->belongsTo(EventRecord::class);
     }
 
     public function getTable(): string

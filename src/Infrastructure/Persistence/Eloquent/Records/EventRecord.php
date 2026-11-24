@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models;
+namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -30,7 +30,7 @@ use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
  * @method static EventQueryBuilder query()
  */
 #[UseEloquentBuilder(EventQueryBuilder::class)]
-class Event extends Model
+class EventRecord extends Model
 {
     /** @use HasFactory<EventFactory> */
     use HasFactory;

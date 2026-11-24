@@ -7,7 +7,7 @@ namespace LucasLaurens\EventBooking\Application\UseCases\Gdpr;
 use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingResponse;
-use LucasLaurens\EventBooking\Application\Gateways\{BookingGateway, EventGateway};
+use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway};
 
 final readonly class ExportUserDataAction implements UserDataMustBeExported
 {
