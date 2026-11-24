@@ -11,7 +11,7 @@ use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
 /**
  * Presents an EventResponse, as returned by the actions and by EventQueries.
  */
-final class EventResource extends JsonResource
+class EventResource extends JsonResource
 {
     /**
      * @return array<string, mixed>

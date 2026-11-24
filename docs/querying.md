@@ -23,6 +23,8 @@ return new EventResource($response);
 
 `LucasLaurens\EventBooking\Http\Resources\EventResource` exposes no user id.
 
+`EventResource` and `LucasLaurens\EventBooking\Http\Resources\EventCollection` are open to extension: extend `EventResource` to add or drop fields, calling `parent::toArray($request)` to keep the package ones.
+
 ## Validation in your forms
 
 Actions refuse invalid data one rule at a time. For forms that report every error at once, use the public rule sets, built from the same constants as the domain:

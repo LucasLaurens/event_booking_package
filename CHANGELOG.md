@@ -13,3 +13,4 @@ All notable changes to this package are documented here. The format follows [Kee
 - `event-booking:sweep` command finishing events and expiring unpaid bookings.
 - GDPR: forget a user (cancel, close, delete drafts, anonymise) and export their data.
 - Publishable configuration and migrations, replaceable models and table names, public validation rules.
+- Policies and the event resources are open to extension, so a host adds its own rules and fields.
