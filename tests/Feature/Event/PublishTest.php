@@ -2,14 +2,12 @@
 
 declare(strict_types=1);
 
-use LucasLaurens\EventBooking\Domain\Exceptions\PastEventNotPublishable;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
-use LucasLaurens\EventBooking\Domain\Exceptions\NotEventOwner;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use LucasLaurens\EventBooking\Domain\States\EventStatus;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
-use LucasLaurens\EventBooking\Domain\Exceptions\InvalidTransition;
 use LucasLaurens\EventBooking\Application\UseCases\Event\PublishAction;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
+use LucasLaurens\EventBooking\Domain\Exceptions\{InvalidTransition, NotEventOwner, PastEventNotPublishable};
 
 describe('Publish an event', function (): void {
     it('successfully publish an event', function (Event $event): void {
@@ -51,4 +49,3 @@ describe('Publish an event', function (): void {
             ->toThrow(PastEventNotPublishable::class, 'date has already passed');
     });
 });
-

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Domain\States\EventStatus;
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\EventMapper;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
 
 describe('Data mapper', function (): void {
     it('turns an event the host queried into a response', function (): void {

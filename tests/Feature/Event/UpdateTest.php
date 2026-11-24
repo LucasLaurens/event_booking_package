@@ -3,15 +3,15 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Event as EventBus;
-use LucasLaurens\EventBooking\Domain\Events\EventRescheduled;
-use LucasLaurens\EventBooking\Domain\Exceptions\{EventFrozen, InvalidCapacity, PriceFrozen, ScheduleInPast};
-use LucasLaurens\EventBooking\Domain\Actors\UserActor;
-use LucasLaurens\EventBooking\Domain\Exceptions\NotEventOwner;
-use LucasLaurens\EventBooking\Domain\States\EventStatus;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
+use LucasLaurens\EventBooking\Domain\Actors\UserActor;
+use LucasLaurens\EventBooking\Domain\States\EventStatus;
+use LucasLaurens\EventBooking\Domain\Events\EventRescheduled;
+use LucasLaurens\EventBooking\Domain\Exceptions\NotEventOwner;
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
 use LucasLaurens\EventBooking\Application\UseCases\Event\Update\{EventUpdatingInput, UpdateAction};
+use LucasLaurens\EventBooking\Domain\Exceptions\{EventFrozen, InvalidCapacity, PriceFrozen, ScheduleInPast};
 
 describe('Update an event', function (): void {
     it('successfully update an existing event', function (Event $event, User $owner, array $updatingData): void {
@@ -123,4 +123,3 @@ function buildUpdatingInput(Event $event, array $changes = []): EventUpdatingInp
         ...$changes,
     ]);
 }
-

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Illuminate\Support\Facades\{File, Schema};
 use Illuminate\Database\QueryException;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
+use Illuminate\Support\Facades\{File, Schema};
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
 
 describe('Migrations', function (): void {
     it('creates the tables under the names configured by the host', function (): void {
