@@ -2,29 +2,10 @@
 
 declare(strict_types=1);
 
-use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
 use LucasLaurens\EventBooking\Domain\Actors\{SystemActor, UserActor};
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Domain\Exceptions\{DepositMismatch, EventNotYetPassed, InvalidTransition, NotBookingParty, NotEventOwner};
-
-const PARTICIPANT_ID = 7;
-const OWNER_ID = 1;
-
-function buildBooking(BookingStatus $status, int $paid = 5_000, string $createdAt = 'now'): Booking
-{
-    return new Booking(
-        id: fake()->numberBetween(1, 1_000),
-        eventId: fake()->numberBetween(1, 1_000),
-        userId: PARTICIPANT_ID,
-        total: Money::ofCents($paid),
-        balance: Money::ofCents(25_000 - $paid),
-        status: $status,
-        cancellationReason: '',
-        refundDue: Money::zero(),
-        createdAt: new DateTimeImmutable($createdAt),
-    );
-}
 
 describe('Booking', function (): void {
     it('refunds a participant who cancels before the cancellation window', function (): void {
@@ -161,16 +142,16 @@ describe('Booking', function (): void {
         $booking = buildBooking(BookingStatus::Pending, paid: 0);
 
         // Act
-        $booking->cancelUnpaid(Booking::EXPIRY_REASON);
+        $booking->cancelUnpaid(\LucasLaurens\EventBooking\Domain\Entities\Booking::EXPIRY_REASON);
 
         // Assert
         expect($booking->getStatus())->toBe(BookingStatus::Cancelled)
             ->and($booking->getRefundDue()->isZero())->toBeTrue()
-            ->and($booking->getCancellationReason())->toBe(Booking::EXPIRY_REASON);
+            ->and($booking->getCancellationReason())->toBe(\LucasLaurens\EventBooking\Domain\Entities\Booking::EXPIRY_REASON);
     });
 
     it('refuses to cancel a paid booking as unpaid', function (): void {
         // Act & Assert
-        expect(fn () => buildBooking(BookingStatus::Active)->cancelUnpaid(Booking::EXPIRY_REASON))->toThrow(InvalidTransition::class);
+        expect(fn () => buildBooking(BookingStatus::Active)->cancelUnpaid(\LucasLaurens\EventBooking\Domain\Entities\Booking::EXPIRY_REASON))->toThrow(InvalidTransition::class);
     });
 });

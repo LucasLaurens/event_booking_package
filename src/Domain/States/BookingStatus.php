@@ -6,15 +6,12 @@ namespace LucasLaurens\EventBooking\Domain\States;
 
 enum BookingStatus: string
 {
+    use HasTransitionTable;
+
     case Pending = 'pending';
     case Active = 'active';
     case Done = 'done';
     case Cancelled = 'cancelled';
-
-    public function canTransitionTo(self $target): bool
-    {
-        return in_array($target, $this->listAllowedTargets(), true);
-    }
 
     /**
      * @return list<self>
@@ -29,10 +26,12 @@ enum BookingStatus: string
     }
 
     /**
-     * @return list<string>
+     * Pending and active bookings still hold a spot.
+     *
+     * @return list<self>
      */
-    public static function listValues(): array
+    public static function listOpen(): array
     {
-        return array_column(self::cases(), 'value');
+        return [self::Pending, self::Active];
     }
 }

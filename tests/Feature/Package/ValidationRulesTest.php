@@ -6,7 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Validator;
 use LucasLaurens\EventBooking\Domain\Exceptions\EventBookingException;
 use LucasLaurens\EventBooking\Infrastructure\Validation\EventValidationRules;
-use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, EventRevision, Money};
+use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, EventDetails, Money};
 
 /**
  * @param array<string, mixed> $data
@@ -14,7 +14,7 @@ use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, EventRevision, Mone
 function isAcceptedByTheDomain(array $data): bool
 {
     try {
-        $revision = new EventRevision(
+        $revision = new EventDetails(
             name: $data['name'],
             description: $data['description'],
             location: $data['location'],

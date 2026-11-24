@@ -6,14 +6,14 @@ namespace LucasLaurens\EventBooking\Application\Gateways;
 
 use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
-use LucasLaurens\EventBooking\Domain\ValueObjects\EventRevision;
+use LucasLaurens\EventBooking\Domain\ValueObjects\EventDetails;
 
 /**
  * @internal
  */
 interface EventGateway
 {
-    public function create(EventRevision $revision, int $ownerId): Event;
+    public function create(EventDetails $details, int $ownerId): Event;
 
     public function find(int $eventId): Event;
 

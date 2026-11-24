@@ -39,8 +39,7 @@ final readonly class CloseAction implements EventMustBeClosable
             $bookings = $this->bookingGateway->findOpenForEvent($eventId);
 
             foreach ($bookings as $booking) {
-                $booking->cancel($owner, $event, $now, $reason);
-                $event->releaseSpot();
+                $event->cancelBooking($booking, $owner, $now, $reason);
                 $this->bookingGateway->save($booking);
             }
 

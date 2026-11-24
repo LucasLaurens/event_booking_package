@@ -28,8 +28,7 @@ final readonly class CancelAction implements BookingStateMustBeMutable
             $booking = $this->bookingGateway->findForUpdate($bookingId);
             $event = $this->eventGateway->findForUpdate($booking->eventId);
 
-            $booking->cancel($actor, $event, CarbonImmutable::now(), $reason);
-            $event->releaseSpot();
+            $event->cancelBooking($booking, $actor, CarbonImmutable::now(), $reason);
 
             $this->bookingGateway->save($booking);
             $this->eventGateway->save($event);

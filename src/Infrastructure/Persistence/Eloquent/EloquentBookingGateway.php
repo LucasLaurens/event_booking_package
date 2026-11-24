@@ -42,7 +42,7 @@ final readonly class EloquentBookingGateway implements BookingGateway
         return $this->models->queryBookings()
             ->where('event_id', $eventId)
             ->where('user_id', $userId)
-            ->whereIn('state', [BookingStatus::Pending->value, BookingStatus::Active->value])
+            ->whereIn('state', $this->listOpenStateValues())
             ->exists();
     }
 
@@ -50,7 +50,7 @@ final readonly class EloquentBookingGateway implements BookingGateway
     {
         return array_values($this->models->queryBookings()
             ->where('event_id', $eventId)
-            ->whereIn('state', [BookingStatus::Pending->value, BookingStatus::Active->value])
+            ->whereIn('state', $this->listOpenStateValues())
             ->lockForUpdate()
             ->get()
             ->map(fn (BookingModel $model): Booking => $this->mapper->toEntity($model))
@@ -70,7 +70,7 @@ final readonly class EloquentBookingGateway implements BookingGateway
         /** @var list<int> $ids */
         $ids = $this->models->queryBookings()
             ->where('user_id', $userId)
-            ->whereIn('state', [BookingStatus::Pending->value, BookingStatus::Active->value])
+            ->whereIn('state', $this->listOpenStateValues())
             ->pluck('id')
             ->all();
 
@@ -94,5 +94,13 @@ final readonly class EloquentBookingGateway implements BookingGateway
     public function save(Booking $booking): void
     {
         $this->models->queryBookings()->whereKey($booking->id)->update($this->mapper->toChangedAttributes($booking));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function listOpenStateValues(): array
+    {
+        return array_map(fn (BookingStatus $status): string => $status->value, BookingStatus::listOpen());
     }
 }
