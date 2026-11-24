@@ -6,9 +6,9 @@ use Illuminate\Support\Facades\Event as EventBus;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use LucasLaurens\EventBooking\Domain\Events\BookingCancelled;
+use LucasLaurens\EventBooking\Application\UseCases\Booking\CancelAction;
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Domain\Exceptions\{InvalidTransition, NotBookingParty};
-use LucasLaurens\EventBooking\Application\UseCases\Booking\CancelAction;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\{Booking, Event};
 
 function createBookedEvent(string $startsIn, BookingStatus $state = BookingStatus::Active): Booking

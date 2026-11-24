@@ -3,14 +3,13 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Event as EventBus;
-use LucasLaurens\EventBooking\Domain\Events\BookingActivated;
-use LucasLaurens\EventBooking\Application\UseCases\Booking\CancelAction;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
+use LucasLaurens\EventBooking\Domain\Events\BookingActivated;
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
-use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingResponse;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\StoreAction;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
+use LucasLaurens\EventBooking\Application\UseCases\Booking\{BookingResponse, CancelAction};
 use LucasLaurens\EventBooking\Domain\Exceptions\{AlreadyBooked, EventAlreadyPassed, EventFullyBooked, EventNotBookable, OwnerCannotBook};
 
 describe('Store an event booking', function (): void {
@@ -111,4 +110,3 @@ describe('Store an event booking', function (): void {
             ->and(fn () => app(StoreAction::class)->handle($participant, $startedAnHourAgo->id))->toThrow(EventAlreadyPassed::class);
     });
 });
-

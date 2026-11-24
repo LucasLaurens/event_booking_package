@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
+use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use LucasLaurens\EventBooking\Tests\Integration\RenamedTablesTestCase;
 use LucasLaurens\EventBooking\Application\UseCases\Event\Store\{EventStoringInput, StoreAction};
 

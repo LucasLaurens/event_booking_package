@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Tests;
 
 use Illuminate\Foundation\Application;
+use Orchestra\Testbench\TestCase as BaseTestCase;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\EventBookingServiceProvider;
-use Orchestra\Testbench\TestCase as BaseTestCase;
 
 use function Orchestra\Testbench\default_migration_path;
 
