@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\UseCases\Booking;
 
 use Throwable;
-use Carbon\CarbonImmutable;
+use LucasLaurens\EventBooking\Application\Ports\Clock;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway};
@@ -18,6 +18,7 @@ final readonly class CancelAction implements BookingStateMustBeMutable
         private EventGateway $eventGateway,
         private TransactionRunner $transactionRunner,
         private DomainEventDispatcher $domainEventDispatcher,
+        private Clock $clock,
     ) {
     }
 
@@ -28,7 +29,7 @@ final readonly class CancelAction implements BookingStateMustBeMutable
             $booking = $this->bookingGateway->findForUpdate($bookingId);
             $event = $this->eventGateway->findForUpdate($booking->eventId);
 
-            $event->cancelBooking($booking, $actor, CarbonImmutable::now(), $reason);
+            $event->cancelBooking($booking, $actor, $this->clock->now(), $reason);
 
             $this->bookingGateway->save($booking);
             $this->eventGateway->save($event);

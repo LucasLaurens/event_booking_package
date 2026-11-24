@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\UseCases\Booking;
 
 use Throwable;
-use Carbon\CarbonImmutable;
+use LucasLaurens\EventBooking\Application\Ports\Clock;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
 use LucasLaurens\EventBooking\Domain\States\BookingStatus;
@@ -22,6 +22,7 @@ final readonly class ExpirePendingBookingsAction implements PendingBookingsMustE
         private EventGateway $eventGateway,
         private TransactionRunner $transactionRunner,
         private DomainEventDispatcher $domainEventDispatcher,
+        private Clock $clock,
     ) {
     }
 
@@ -56,7 +57,7 @@ final readonly class ExpirePendingBookingsAction implements PendingBookingsMustE
 
         $event = $this->eventGateway->findForUpdate($booking->eventId);
 
-        if (! $booking->isOverdue($event, CarbonImmutable::now())) {
+        if (! $booking->isOverdue($event, $this->clock->now())) {
             return null;
         }
 

@@ -7,12 +7,13 @@ namespace LucasLaurens\EventBooking;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use LucasLaurens\EventBooking\Console\SweepCommand;
+use LucasLaurens\EventBooking\Infrastructure\Clock\CarbonClock;
 use LucasLaurens\EventBooking\Infrastructure\Config\ConfigHostSettings;
 use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway};
 use LucasLaurens\EventBooking\Infrastructure\Events\LaravelDomainEventDispatcher;
 use LucasLaurens\EventBooking\Infrastructure\Authorization\{BookingPolicy, EventPolicy};
 use LucasLaurens\EventBooking\Application\UseCases\Event\Update\{EventMustBeUpdatable, UpdateAction};
-use LucasLaurens\EventBooking\Application\Ports\{DomainEventDispatcher, HostSettings, TransactionRunner};
+use LucasLaurens\EventBooking\Application\Ports\{Clock, DomainEventDispatcher, HostSettings, TransactionRunner};
 use LucasLaurens\EventBooking\Application\UseCases\Event\Store\{EventMustBeStorable, StoreAction as StoreEventAction};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\{EventBookingMustBeStorable, StoreAction as BookEventAction};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\{DatabaseTransactionRunner, EloquentBookingGateway, EloquentEventGateway};
@@ -45,6 +46,7 @@ final class EventBookingServiceProvider extends ServiceProvider
         $this->app->bind(TransactionRunner::class, DatabaseTransactionRunner::class);
         $this->app->bind(DomainEventDispatcher::class, LaravelDomainEventDispatcher::class);
         $this->app->bind(HostSettings::class, ConfigHostSettings::class);
+        $this->app->bind(Clock::class, CarbonClock::class);
         $this->configureActions();
     }
 

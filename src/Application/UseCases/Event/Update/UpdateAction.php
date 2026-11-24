@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\UseCases\Event\Update;
 
 use Throwable;
-use Carbon\CarbonImmutable;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
-use LucasLaurens\EventBooking\Application\Ports\EventGateway;
 use LucasLaurens\EventBooking\Domain\Events\EventRescheduled;
+use LucasLaurens\EventBooking\Application\Ports\{Clock, EventGateway};
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
 use LucasLaurens\EventBooking\Application\Ports\{DomainEventDispatcher, TransactionRunner};
 
@@ -19,6 +18,7 @@ final readonly class UpdateAction implements EventMustBeUpdatable
         private EventGateway $eventGateway,
         private TransactionRunner $transactionRunner,
         private DomainEventDispatcher $domainEventDispatcher,
+        private Clock $clock,
     ) {
     }
 
@@ -28,7 +28,7 @@ final readonly class UpdateAction implements EventMustBeUpdatable
         /** @var array{Event, Event} $versions */
         $versions = $this->transactionRunner->run(function () use ($owner, $input): array {
             $event = $this->eventGateway->findForUpdate($input->id);
-            $revised = $event->revise($owner, $input->toDetails(), CarbonImmutable::now());
+            $revised = $event->revise($owner, $input->toDetails(), $this->clock->now());
             $this->eventGateway->save($revised);
 
             return [$event, $revised];
