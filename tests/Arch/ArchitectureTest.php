@@ -8,9 +8,19 @@ arch('package code is free of debugging and deprecated PHP functions')
 arch('package code avoids insecure PHP functions')
     ->preset()->security();
 
+// Classes a host may extend. Neither final nor readonly: a readonly parent would force every
+// host subclass to be readonly too. Opening another class later is not a breaking change.
+const EXTENSION_POINTS = [
+    'LucasLaurens\EventBooking\Infrastructure\Authorization\EventPolicy',
+    'LucasLaurens\EventBooking\Infrastructure\Authorization\BookingPolicy',
+    'LucasLaurens\EventBooking\Http\Resources\EventResource',
+    'LucasLaurens\EventBooking\Http\Resources\EventCollection',
+];
+
 // Allow-list, each entry with its reason:
 // - Infrastructure Eloquent models: they need protected methods and stay extendable by hosts
 //   (config `event-booking.models`).
+// - EXTENSION_POINTS: open to host subclasses.
 // - Domain\Exceptions\EventBookingException: abstract on purpose, hosts catch it to handle every package rule.
 // - Tests: the base test case is abstract by nature.
 arch('package classes are final, strictly typed and strictly compared')
@@ -20,7 +30,13 @@ arch('package classes are final, strictly typed and strictly compared')
         'LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\BookingRecord',
         'LucasLaurens\EventBooking\Domain\Exceptions\EventBookingException',
         'LucasLaurens\EventBooking\Tests',
+        ...EXTENSION_POINTS,
     ]);
+
+arch('extension points stay open to host subclasses')
+    ->expect(EXTENSION_POINTS)
+    ->not->toBeFinal()
+    ->not->toBeReadonly();
 
 arch('ports are interfaces owned by the Application layer')
     ->expect('LucasLaurens\EventBooking\Application\Ports')
@@ -53,7 +69,8 @@ arch('domain events share one contract')
     ->classes()
     ->toImplement('LucasLaurens\EventBooking\Domain\DomainEvents\DomainEvent');
 
-// Entities change state over their life and Eloquent records are framework models, so neither is listed.
+// Entities change state over their life, Eloquent records are framework models and extension points
+// stay open, so none of them is listed.
 arch('value objects, actors, domain events, use cases and adapters are immutable')
     ->expect([
         'LucasLaurens\EventBooking\Domain\DomainEvents',
@@ -64,7 +81,10 @@ arch('value objects, actors, domain events, use cases and adapters are immutable
     ])
     ->classes()
     ->toBeReadonly()
-    ->ignoring('LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records');
+    ->ignoring([
+        'LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records',
+        ...EXTENSION_POINTS,
+    ]);
 
 arch('domain events are free of Laravel')
     ->expect('LucasLaurens\EventBooking\Domain\DomainEvents')
