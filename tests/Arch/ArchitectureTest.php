@@ -48,11 +48,23 @@ arch('the package does not depend on spatie/laravel-model-states')
     ->expect('LucasLaurens\EventBooking')
     ->not->toUse('Spatie\ModelStates');
 
-arch('domain events are immutable')
+arch('domain events share one contract')
     ->expect('LucasLaurens\EventBooking\Domain\DomainEvents')
     ->classes()
-    ->toBeReadonly()
     ->toImplement('LucasLaurens\EventBooking\Domain\DomainEvents\DomainEvent');
+
+// Entities change state over their life and Eloquent records are framework models, so neither is listed.
+arch('value objects, actors, domain events, use cases and adapters are immutable')
+    ->expect([
+        'LucasLaurens\EventBooking\Domain\DomainEvents',
+        'LucasLaurens\EventBooking\Domain\ValueObjects',
+        'LucasLaurens\EventBooking\Domain\Actors',
+        'LucasLaurens\EventBooking\Application',
+        'LucasLaurens\EventBooking\Infrastructure',
+    ])
+    ->classes()
+    ->toBeReadonly()
+    ->ignoring('LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records');
 
 arch('domain events are free of Laravel')
     ->expect('LucasLaurens\EventBooking\Domain\DomainEvents')
@@ -77,21 +89,6 @@ arch('every package exception extends the package base exception')
     ->classes()
     ->toExtend('LucasLaurens\EventBooking\Domain\Exceptions\EventBookingException')
     ->ignoring('LucasLaurens\EventBooking\Domain\Exceptions\EventBookingException');
-
-test('use case classes are immutable: actions, request and response models', function (): void {
-    // Arrange
-    $classes = array_filter(findUseCaseClasses(), fn (ReflectionClass $class): bool => ! $class->isInterface());
-
-    // Act
-    $mutableClasses = array_filter(
-        $classes,
-        fn (ReflectionClass $class): bool => ! ($class->isFinal() && $class->isReadOnly()),
-    );
-
-    // Assert
-    expect($classes)->not->toBeEmpty()
-        ->and(array_map(fn (ReflectionClass $class): string => $class->getName(), $mutableClasses))->toBeEmpty();
-});
 
 test('every action is reachable through an interface', function (): void {
     // Arrange
