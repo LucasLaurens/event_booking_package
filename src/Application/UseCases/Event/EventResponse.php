@@ -6,7 +6,7 @@ namespace LucasLaurens\EventBooking\Application\UseCases\Event;
 
 use Carbon\CarbonImmutable;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
-use LucasLaurens\EventBooking\Domain\States\EventStatus;
+use LucasLaurens\EventBooking\Domain\Statuses\EventStatus;
 
 final readonly class EventResponse
 {
@@ -18,9 +18,9 @@ final readonly class EventResponse
         public CarbonImmutable $scheduledAt,
         public int $price,
         public int $deposit,
-        public int $threshold,
-        public int $remaining,
-        public EventStatus $state,
+        public int $capacity,
+        public int $remainingSpots,
+        public EventStatus $status,
         public ?int $ownerId,
         public int $cancellationWindowHours,
         public string $closingReason,
@@ -38,9 +38,9 @@ final readonly class EventResponse
             scheduledAt: CarbonImmutable::instance($event->details->scheduledAt),
             price: $event->details->price->cents,
             deposit: $event->details->deposit->cents,
-            threshold: $event->details->capacity->spots,
-            remaining: $event->getRemainingSpots(),
-            state: $event->getStatus(),
+            capacity: $event->details->capacity->spots,
+            remainingSpots: $event->getRemainingSpots(),
+            status: $event->getStatus(),
             ownerId: $event->ownerId,
             cancellationWindowHours: $event->details->cancellationWindowHours,
             closingReason: $event->getClosingReason(),

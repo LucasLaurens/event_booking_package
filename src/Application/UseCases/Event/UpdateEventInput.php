@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Application\UseCases\Event\Update;
+namespace LucasLaurens\EventBooking\Application\UseCases\Event;
 
 use Carbon\CarbonInterface;
 use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, EventDetails, Money};
 
-final readonly class EventUpdatingInput
+final readonly class UpdateEventInput
 {
     public function __construct(
         public int $id,
@@ -15,7 +15,7 @@ final readonly class EventUpdatingInput
         public CarbonInterface $scheduledAt,
         public int $price,
         public int $deposit,
-        public int $threshold,
+        public int $capacity,
         public int $cancellationWindowHours,
         public int $pendingExpiryHours,
         public string $description = '',
@@ -32,7 +32,7 @@ final readonly class EventUpdatingInput
             scheduledAt: $this->scheduledAt->toDateTimeImmutable(),
             price: Money::ofCents($this->price),
             deposit: Money::ofCents($this->deposit),
-            capacity: Capacity::ofSpots($this->threshold),
+            capacity: Capacity::ofSpots($this->capacity),
             cancellationWindowHours: $this->cancellationWindowHours,
             pendingExpiryHours: $this->pendingExpiryHours,
         );

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
-use LucasLaurens\EventBooking\Domain\States\EventStatus;
+use LucasLaurens\EventBooking\Domain\Statuses\EventStatus;
 use LucasLaurens\EventBooking\Domain\ValueObjects\EventDetails;
 use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, Money};
 use LucasLaurens\EventBooking\Domain\Exceptions\{EventFrozen, InvalidAmount, InvalidCapacity, InvalidEventDetails, NotEventOwner, PastEventNotPublishable, PriceFrozen, ScheduleInPast};

@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
-use LucasLaurens\EventBooking\Application\UseCases\Event\Store\{EventStoringInput, StoreAction};
+use LucasLaurens\EventBooking\Application\UseCases\Event\CreateEventInput;
+use LucasLaurens\EventBooking\Application\UseCases\Event\CreateEventAction;
 
-function buildStoringInput(?int $cancellationWindowHours): EventStoringInput
+function buildStoringInput(?int $cancellationWindowHours): CreateEventInput
 {
-    return new EventStoringInput(
+    return new CreateEventInput(
         name: fake()->words(3, true),
         scheduledAt: now()->addMonth(),
         price: 25_000,
         deposit: 5_000,
-        threshold: 10,
+        capacity: 10,
         cancellationWindowHours: $cancellationWindowHours,
     );
 }
@@ -25,7 +26,7 @@ describe('Cancellation window', function (): void {
         $hours = fake()->numberBetween(1, 120);
 
         // Act
-        $response = app(StoreAction::class)->handle(UserActor::ofUser($owner->id), buildStoringInput($hours));
+        $response = app(CreateEventAction::class)->handle(UserActor::ofUser($owner->id), buildStoringInput($hours));
 
         // Assert
         expect($response->cancellationWindowHours)->toBe($hours);
@@ -39,7 +40,7 @@ describe('Cancellation window', function (): void {
         config(['event-booking.cancellation_window_hours' => $configuredHours]);
 
         // Act
-        $response = app(StoreAction::class)->handle(UserActor::ofUser($owner->id), buildStoringInput(null));
+        $response = app(CreateEventAction::class)->handle(UserActor::ofUser($owner->id), buildStoringInput(null));
 
         // Assert
         expect($response->cancellationWindowHours)->toBe($configuredHours);

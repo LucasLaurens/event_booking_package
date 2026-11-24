@@ -7,8 +7,8 @@ namespace LucasLaurens\EventBooking\Domain\Entities;
 use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Actors\Actor;
 use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
-use LucasLaurens\EventBooking\Domain\States\BookingStatus;
-use LucasLaurens\EventBooking\Domain\Events\{BookingActivated, BookingCancelled, BookingDone};
+use LucasLaurens\EventBooking\Domain\Statuses\BookingStatus;
+use LucasLaurens\EventBooking\Domain\DomainEvents\{BookingActivated, BookingCancelled, BookingDone};
 use LucasLaurens\EventBooking\Domain\Exceptions\{EventNotYetPassed, InvalidTransition, NotBookingParty};
 
 /**
@@ -25,7 +25,7 @@ final class Booking
         public readonly int $eventId,
         /** Null once the participant was forgotten (ADR 0003). */
         public readonly ?int $userId,
-        private Money $total,
+        private Money $amountPaid,
         private Money $balance,
         private BookingStatus $status,
         private string $cancellationReason,
@@ -39,9 +39,9 @@ final class Booking
         return $this->status;
     }
 
-    public function getTotal(): Money
+    public function getAmountPaid(): Money
     {
-        return $this->total;
+        return $this->amountPaid;
     }
 
     public function getBalance(): Money
@@ -65,20 +65,20 @@ final class Booking
     /**
      * The participant and the owner of the event are the two parties to a booking.
      */
-    public function involves(Actor $actor, Event $event): bool
+    public function isPartyTo(Actor $actor, Event $event): bool
     {
         return $actor->isUser($this->userId) || $event->isOwnedBy($actor);
     }
 
     public function cancel(Actor $by, Event $event, DateTimeImmutable $now, string $reason): void
     {
-        if (! $this->involves($by, $event)) {
+        if (! $this->isPartyTo($by, $event)) {
             throw NotBookingParty::forBooking($this->id);
         }
 
         $this->transitionTo(BookingStatus::Cancelled);
         $this->cancellationReason = $reason;
-        $this->refundDue = $this->isLateCancellationBy($by, $event, $now) ? Money::zero() : $this->total;
+        $this->refundDue = $this->isLateCancellationBy($by, $event, $now) ? Money::zero() : $this->amountPaid;
         $this->recordCancellation();
     }
 
@@ -98,7 +98,7 @@ final class Booking
     {
         $event->ensureDepositIs($paid);
         $this->transitionTo(BookingStatus::Active);
-        $this->total = $paid;
+        $this->amountPaid = $paid;
         $this->balance = $event->computeBalanceAfter($paid);
         $this->recordEvent(new BookingActivated($this->id, $this->eventId));
     }

@@ -8,7 +8,7 @@ use Throwable;
 use LucasLaurens\EventBooking\Application\Ports\Clock;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
-use LucasLaurens\EventBooking\Domain\States\BookingStatus;
+use LucasLaurens\EventBooking\Domain\Statuses\BookingStatus;
 use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway};
 use LucasLaurens\EventBooking\Application\Ports\{DomainEventDispatcher, TransactionRunner};
 

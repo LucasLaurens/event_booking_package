@@ -9,21 +9,16 @@ use Illuminate\Support\ServiceProvider;
 use LucasLaurens\EventBooking\Console\SweepCommand;
 use LucasLaurens\EventBooking\Application\Queries\EventQueries;
 use LucasLaurens\EventBooking\Infrastructure\Clock\CarbonClock;
-use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
 use LucasLaurens\EventBooking\Infrastructure\Config\ConfigHostSettings;
-use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingResponse;
 use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway};
 use LucasLaurens\EventBooking\Infrastructure\Events\LaravelDomainEventDispatcher;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\EloquentEventQueries;
 use LucasLaurens\EventBooking\Infrastructure\Authorization\{BookingPolicy, EventPolicy};
-use LucasLaurens\EventBooking\Application\UseCases\Event\Update\{EventMustBeUpdatable, UpdateAction};
 use LucasLaurens\EventBooking\Application\Ports\{Clock, DomainEventDispatcher, HostSettings, TransactionRunner};
-use LucasLaurens\EventBooking\Application\UseCases\Event\Store\{EventMustBeStorable, StoreAction as StoreEventAction};
-use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\{EventBookingMustBeStorable, StoreAction as BookEventAction};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\{DatabaseTransactionRunner, EloquentBookingGateway, EloquentEventGateway};
 use LucasLaurens\EventBooking\Application\UseCases\Gdpr\{ExportUserDataAction, ForgetUserAction, UserDataMustBeExported, UserMustBeForgotten};
-use LucasLaurens\EventBooking\Application\UseCases\Booking\{BookingStateMustBeMutable, CancelAction, DepositPaymentMustBeRecordable, ExpirePendingBookingsAction, PendingBookingsMustExpire, RecordDepositPaymentAction};
-use LucasLaurens\EventBooking\Application\UseCases\Event\{CloseAction, DueEventsMustFinish, EventMustBeClosable, EventMustBeFinishable, EventStateMustBeMutable, FinishDueEventsAction, FinishEventAction, PublishAction};
+use LucasLaurens\EventBooking\Application\UseCases\Booking\{BookEventAction, BookingMustBeCancellable, BookingResponse, CancelBookingAction, DepositPaymentMustBeRecordable, EventMustBeBookable, ExpirePendingBookingsAction, PendingBookingsMustExpire, RecordDepositPaymentAction};
+use LucasLaurens\EventBooking\Application\UseCases\Event\{CloseEventAction, CreateEventAction, DueEventsMustFinish, EventMustBeClosable, EventMustBeCreatable, EventMustBeFinishable, EventMustBePublishable, EventMustBeUpdatable, EventResponse, FinishDueEventsAction, FinishEventAction, PublishEventAction, UpdateEventAction};
 
 final class EventBookingServiceProvider extends ServiceProvider
 {
@@ -60,14 +55,14 @@ final class EventBookingServiceProvider extends ServiceProvider
      */
     private function configureActions(): void
     {
-        $this->app->bind(EventMustBeStorable::class, StoreEventAction::class);
-        $this->app->bind(EventMustBeUpdatable::class, UpdateAction::class);
-        $this->app->bind(EventStateMustBeMutable::class, PublishAction::class);
-        $this->app->bind(EventMustBeClosable::class, CloseAction::class);
+        $this->app->bind(EventMustBeCreatable::class, CreateEventAction::class);
+        $this->app->bind(EventMustBeUpdatable::class, UpdateEventAction::class);
+        $this->app->bind(EventMustBePublishable::class, PublishEventAction::class);
+        $this->app->bind(EventMustBeClosable::class, CloseEventAction::class);
         $this->app->bind(EventMustBeFinishable::class, FinishEventAction::class);
         $this->app->bind(DueEventsMustFinish::class, FinishDueEventsAction::class);
-        $this->app->bind(EventBookingMustBeStorable::class, BookEventAction::class);
-        $this->app->bind(BookingStateMustBeMutable::class, CancelAction::class);
+        $this->app->bind(EventMustBeBookable::class, BookEventAction::class);
+        $this->app->bind(BookingMustBeCancellable::class, CancelBookingAction::class);
         $this->app->bind(DepositPaymentMustBeRecordable::class, RecordDepositPaymentAction::class);
         $this->app->bind(PendingBookingsMustExpire::class, ExpirePendingBookingsAction::class);
         $this->app->bind(UserMustBeForgotten::class, ForgetUserAction::class);

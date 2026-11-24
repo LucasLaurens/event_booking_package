@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
-use LucasLaurens\EventBooking\Domain\States\EventStatus;
+use LucasLaurens\EventBooking\Domain\Statuses\EventStatus;
 use LucasLaurens\EventBooking\Application\UseCases\Event\FinishDueEventsAction;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\EventRecord;
 

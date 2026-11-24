@@ -5,39 +5,40 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Event as EventBus;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
-use LucasLaurens\EventBooking\Domain\States\EventStatus;
-use LucasLaurens\EventBooking\Domain\Events\EventRescheduled;
+use LucasLaurens\EventBooking\Domain\Statuses\EventStatus;
+use LucasLaurens\EventBooking\Domain\DomainEvents\EventRescheduled;
 use LucasLaurens\EventBooking\Domain\Exceptions\NotEventOwner;
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\EventRecord;
-use LucasLaurens\EventBooking\Application\UseCases\Event\Update\{EventUpdatingInput, UpdateAction};
+use LucasLaurens\EventBooking\Application\UseCases\Event\UpdateEventInput;
+use LucasLaurens\EventBooking\Application\UseCases\Event\UpdateEventAction;
 use LucasLaurens\EventBooking\Domain\Exceptions\{EventFrozen, InvalidCapacity, PriceFrozen, ScheduleInPast};
 
 describe('Update an event', function (): void {
     it('successfully update an existing event', function (EventRecord $event, User $owner, array $updatingData): void {
         // Arrange
-        $updatingInput = new EventUpdatingInput(
+        $updatingInput = new UpdateEventInput(
             id: $event->id,
             name: $updatingData['name'],
             description: $updatingData['description'],
             scheduledAt: $updatingData['scheduled_at'],
             price: $updatingData['price'],
             deposit: $updatingData['deposit'],
-            threshold: $updatingData['threshold'],
+            capacity: $updatingData['threshold'],
             cancellationWindowHours: $cancellationWindowHours = fake()->numberBetween(1, 120),
             pendingExpiryHours: fake()->numberBetween(1, 48),
             location: $location = fake()->address(),
         );
 
         // Act
-        $response = app(UpdateAction::class)->handle(UserActor::ofUser($owner->id), $updatingInput);
+        $response = app(UpdateEventAction::class)->handle(UserActor::ofUser($owner->id), $updatingInput);
 
         // Assert
         expect($response)->toBeInstanceOf(EventResponse::class)
             ->and($response->id)->toBe($event->id)
             ->and($response->name)->toBe($updatingData['name'])
             ->and($response->deposit)->toBe($updatingData['deposit'])
-            ->and($response->state)->toBe(EventStatus::Draft)
+            ->and($response->status)->toBe(EventStatus::Draft)
             ->and($response->ownerId)->toBe($owner->id)
             ->and($response->location)->toBe($location);
         $this->assertDatabaseCount('events', 1);
@@ -60,19 +61,19 @@ describe('Update an event', function (): void {
         // Arrange
         $event = EventRecord::factory()->create();
         $stranger = User::factory()->create();
-        $updatingInput = new EventUpdatingInput(
+        $updatingInput = new UpdateEventInput(
             id: $event->id,
             name: fake()->words(3, true),
             scheduledAt: now()->addMonth(),
             price: $event->price,
             deposit: $event->deposit,
-            threshold: $event->threshold,
+            capacity: $event->threshold,
             cancellationWindowHours: $event->cancellation_window_hours,
             pendingExpiryHours: $event->pending_expiry_hours,
         );
 
         // Act & Assert
-        expect(fn () => app(UpdateAction::class)->handle(UserActor::ofUser($stranger->id), $updatingInput))
+        expect(fn () => app(UpdateEventAction::class)->handle(UserActor::ofUser($stranger->id), $updatingInput))
             ->toThrow(NotEventOwner::class);
     });
 
@@ -82,10 +83,10 @@ describe('Update an event', function (): void {
         $event = EventRecord::factory()->create(['state' => EventStatus::Published, 'threshold' => 10, 'remaining' => 7, 'scheduled_at' => now()->addMonth()]);
 
         // Act
-        $response = app(UpdateAction::class)->handle(UserActor::ofUser($event->owner_id), buildUpdatingInput($event, ['scheduledAt' => now()->addMonths(2), 'threshold' => 12]));
+        $response = app(UpdateEventAction::class)->handle(UserActor::ofUser($event->owner_id), buildUpdatingInput($event, ['scheduledAt' => now()->addMonths(2), 'capacity' => 12]));
 
         // Assert
-        expect($response->remaining)->toBe(9);
+        expect($response->remainingSpots)->toBe(9);
         EventBus::assertDispatched(EventRescheduled::class, fn (EventRescheduled $rescheduled): bool => $rescheduled->eventId === $event->id);
     });
 
@@ -94,13 +95,13 @@ describe('Update an event', function (): void {
         $event = EventRecord::factory()->create(['state' => $state, 'threshold' => 10, 'remaining' => $remaining, 'scheduled_at' => now()->addMonth()]);
 
         // Act & Assert
-        expect(fn () => app(UpdateAction::class)->handle(UserActor::ofUser($event->owner_id), buildUpdatingInput($event, $changes)))
+        expect(fn () => app(UpdateEventAction::class)->handle(UserActor::ofUser($event->owner_id), buildUpdatingInput($event, $changes)))
             ->toThrow($expectedException);
     })->with([
         'closed event' => [EventStatus::Closed, 10, [], EventFrozen::class],
         'done event' => [EventStatus::Done, 10, [], EventFrozen::class],
         'price of a booked event' => [EventStatus::Published, 9, ['price' => 99_999], PriceFrozen::class],
-        'capacity below the bookings' => [EventStatus::Published, 4, ['threshold' => 5], InvalidCapacity::class],
+        'capacity below the bookings' => [EventStatus::Published, 4, ['capacity' => 5], InvalidCapacity::class],
         'date in the past' => [EventStatus::Draft, 10, ['scheduledAt' => now()->subDay()], ScheduleInPast::class],
     ]);
 });
@@ -108,15 +109,15 @@ describe('Update an event', function (): void {
 /**
  * @param array<string, mixed> $changes
  */
-function buildUpdatingInput(EventRecord $event, array $changes = []): EventUpdatingInput
+function buildUpdatingInput(EventRecord $event, array $changes = []): UpdateEventInput
 {
-    return new EventUpdatingInput(...[
+    return new UpdateEventInput(...[
         'id' => $event->id,
         'name' => $event->name,
         'scheduledAt' => $event->scheduled_at,
         'price' => $event->price,
         'deposit' => $event->deposit,
-        'threshold' => $event->threshold,
+        'capacity' => $event->threshold,
         'cancellationWindowHours' => $event->cancellation_window_hours,
         'pendingExpiryHours' => $event->pending_expiry_hours,
         'description' => $event->description,

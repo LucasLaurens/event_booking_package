@@ -4,23 +4,23 @@ Resolve every action from the container. The first argument is always **who acts
 
 ## Events
 
-### `LucasLaurens\EventBooking\Application\UseCases\Event\Store\StoreAction`
+### `LucasLaurens\EventBooking\Application\UseCases\Event\CreateEventAction`
 
-`handle(UserActor $owner, EventStoringInput $input): EventResponse` creates a draft owned by `$owner`. Every spot starts free. Leave `cancellationWindowHours` / `pendingExpiryHours` null to use the configured defaults.
+`handle(UserActor $owner, CreateEventInput $input): EventResponse` creates a draft owned by `$owner`. Every spot starts free. Leave `cancellationWindowHours` / `pendingExpiryHours` null to use the configured defaults.
 
 Refuses: `InvalidEventDetails` (name 3 to 255 characters, description and location up to 255, cancellation window not negative, pending expiry at least 1 hour), `InvalidAmount` (negative amount, deposit above the price), `InvalidCapacity` (no spot), `ScheduleInPast`.
 
-### `LucasLaurens\EventBooking\Application\UseCases\Event\Update\UpdateAction`
+### `LucasLaurens\EventBooking\Application\UseCases\Event\UpdateEventAction`
 
-`handle(UserActor $owner, EventUpdatingInput $input): EventResponse` revises the event as a whole. Drafts are fully editable. Published events keep their price and deposit once someone booked, and their capacity never drops below the taken spots. Moving a published event announces `EventRescheduled`.
+`handle(UserActor $owner, UpdateEventInput $input): EventResponse` revises the event as a whole. Drafts are fully editable. Published events keep their price and deposit once someone booked, and their capacity never drops below the taken spots. Moving a published event announces `EventRescheduled`.
 
 Refuses: `NotEventOwner`, `EventFrozen` (closed or done), `PriceFrozen`, `InvalidCapacity`, `ScheduleInPast`, plus the store refusals.
 
-### `LucasLaurens\EventBooking\Application\UseCases\Event\PublishAction`
+### `LucasLaurens\EventBooking\Application\UseCases\Event\PublishEventAction`
 
 `handle(UserActor $owner, int $eventId): void`. Refuses: `NotEventOwner`, `PastEventNotPublishable`, `InvalidTransition`.
 
-### `LucasLaurens\EventBooking\Application\UseCases\Event\CloseAction`
+### `LucasLaurens\EventBooking\Application\UseCases\Event\CloseEventAction`
 
 `handle(UserActor $owner, int $eventId, string $reason = ''): void` closes a published event and cancels its pending and active bookings in the same transaction, refunded in full. Refuses: `NotEventOwner`, `InvalidTransition` (a draft cannot be closed, a closed event is final).
 
@@ -34,7 +34,7 @@ Refuses: `NotEventOwner`, `EventFrozen` (closed or done), `PriceFrozen`, `Invali
 
 ## Bookings
 
-### `LucasLaurens\EventBooking\Application\UseCases\Booking\Store\StoreAction`
+### `LucasLaurens\EventBooking\Application\UseCases\Booking\BookEventAction`
 
 `handle(UserActor $participant, int $eventId): BookingResponse` books one spot. The booking is pending, or active straight away when the event asks no deposit. Bookable until the event starts.
 
@@ -46,7 +46,7 @@ Refuses: `EventNotBookable` (not published), `EventAlreadyPassed` (already start
 
 Refuses: `DepositMismatch` (not the exact deposit), `InvalidTransition` (not pending).
 
-### `LucasLaurens\EventBooking\Application\UseCases\Booking\CancelAction`
+### `LucasLaurens\EventBooking\Application\UseCases\Booking\CancelBookingAction`
 
 `handle(UserActor $actor, int $bookingId, string $reason = ''): void`, by the participant or the event owner. The spot goes back to the event and the refund due is recorded (see [Transitions](transitions.md)).
 

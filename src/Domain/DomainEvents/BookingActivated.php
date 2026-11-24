@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Domain\Events;
+namespace LucasLaurens\EventBooking\Domain\DomainEvents;
 
 /**
  * A booking entitles its participant to attend, its deposit being paid.

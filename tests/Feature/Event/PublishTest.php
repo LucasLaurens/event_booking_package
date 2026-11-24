@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
-use LucasLaurens\EventBooking\Domain\States\EventStatus;
-use LucasLaurens\EventBooking\Application\UseCases\Event\PublishAction;
+use LucasLaurens\EventBooking\Domain\Statuses\EventStatus;
+use LucasLaurens\EventBooking\Application\UseCases\Event\PublishEventAction;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\EventRecord;
 use LucasLaurens\EventBooking\Domain\Exceptions\{InvalidTransition, NotEventOwner, PastEventNotPublishable};
 
 describe('Publish an event', function (): void {
     it('successfully publish an event', function (EventRecord $event): void {
         // Act
-        app(PublishAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id);
+        app(PublishEventAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id);
 
         // Assert
         $this->assertDatabaseHas('events', [
@@ -26,7 +26,7 @@ describe('Publish an event', function (): void {
         $event = EventRecord::factory()->create(['state' => EventStatus::Published->value]);
 
         // Act & Assert
-        expect(fn () => app(PublishAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id))
+        expect(fn () => app(PublishEventAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id))
             ->toThrow(InvalidTransition::class);
     });
 
@@ -36,7 +36,7 @@ describe('Publish an event', function (): void {
         $stranger = User::factory()->create();
 
         // Act & Assert
-        expect(fn () => app(PublishAction::class)->handle(UserActor::ofUser($stranger->id), $event->id))
+        expect(fn () => app(PublishEventAction::class)->handle(UserActor::ofUser($stranger->id), $event->id))
             ->toThrow(NotEventOwner::class);
     });
 
@@ -45,7 +45,7 @@ describe('Publish an event', function (): void {
         $event = EventRecord::factory()->create(['state' => EventStatus::Draft, 'scheduled_at' => now()->subDay()]);
 
         // Act & Assert
-        expect(fn () => app(PublishAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id))
+        expect(fn () => app(PublishEventAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id))
             ->toThrow(PastEventNotPublishable::class, 'date has already passed');
     });
 });

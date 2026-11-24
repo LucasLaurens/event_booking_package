@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
 use LucasLaurens\EventBooking\Domain\Actors\{SystemActor, UserActor};
-use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
+use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Domain\Exceptions\{DepositMismatch, EventNotYetPassed, InvalidTransition, NotBookingParty, NotEventOwner};
 
 describe('Booking', function (): void {
@@ -102,7 +102,7 @@ describe('Booking', function (): void {
 
         // Assert
         expect($booking->getStatus())->toBe(BookingStatus::Active)
-            ->and($booking->getTotal()->cents)->toBe(5_000)
+            ->and($booking->getAmountPaid()->cents)->toBe(5_000)
             ->and($booking->getBalance()->cents)->toBe(20_000);
     });
 

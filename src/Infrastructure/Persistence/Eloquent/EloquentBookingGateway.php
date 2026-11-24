@@ -6,7 +6,7 @@ namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent;
 
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
-use LucasLaurens\EventBooking\Domain\States\BookingStatus;
+use LucasLaurens\EventBooking\Domain\Statuses\BookingStatus;
 use LucasLaurens\EventBooking\Application\Ports\BookingGateway;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\BookingRecord;
 
@@ -18,13 +18,13 @@ final readonly class EloquentBookingGateway implements BookingGateway
     ) {
     }
 
-    public function create(int $eventId, int $userId, Money $total, Money $balance, BookingStatus $status): Booking
+    public function create(int $eventId, int $userId, Money $amountPaid, Money $balance, BookingStatus $status): Booking
     {
         $model = $this->models->queryBookings()->make();
         $model->forceFill([
             'event_id' => $eventId,
             'user_id' => $userId,
-            'total' => $total->cents,
+            'total' => $amountPaid->cents,
             'remaining' => $balance->cents,
             'state' => $status,
         ])->save();
