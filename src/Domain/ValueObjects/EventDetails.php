@@ -10,7 +10,7 @@ use LucasLaurens\EventBooking\Domain\Exceptions\{InvalidAmount, InvalidEventDeta
 /**
  * Everything an owner sets on an event, checked as a whole: the details are only valid together.
  */
-final readonly class EventRevision
+final readonly class EventDetails
 {
     public const NAME_MIN_LENGTH = 3;
 
@@ -63,7 +63,7 @@ final readonly class EventRevision
     public function ensureScheduledAfter(DateTimeImmutable $now): void
     {
         if ($this->scheduledAt <= $now) {
-            throw ScheduleInPast::forNewEvent();
+            throw ScheduleInPast::forEvent();
         }
     }
 }

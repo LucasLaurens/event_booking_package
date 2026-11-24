@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Tests\TestCase;
-use LucasLaurens\EventBooking\Domain\Entities\Event;
+use LucasLaurens\EventBooking\Domain\Entities\{Booking, Event};
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
-use LucasLaurens\EventBooking\Domain\States\EventStatus;
-use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, Money};
+use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
+use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, EventDetails, Money};
 
 pest()->extend(TestCase::class)
     ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
@@ -29,42 +29,65 @@ function findUseCaseClasses(): array
 }
 
 /**
- * @return array<string, mixed>
+ * @param array<string, mixed> $overrides
  */
-function buildEventArguments(): array
+function buildDetails(array $overrides = []): EventDetails
 {
-    return [
-        'id' => fake()->numberBetween(1, 1_000),
-        'ownerId' => 1,
+    return new EventDetails(...[
         'name' => fake()->words(3, true),
         'description' => fake()->sentence(),
-        'location' => fake()->address(),
+        'location' => fake()->city(),
         'scheduledAt' => new DateTimeImmutable('+1 month'),
         'price' => Money::ofCents(25_000),
         'deposit' => Money::ofCents(5_000),
         'capacity' => Capacity::ofSpots(10),
-        'remainingSpots' => 10,
-        'status' => EventStatus::Published,
         'cancellationWindowHours' => 48,
-        'closingReason' => '',
         'pendingExpiryHours' => 24,
-    ];
+        ...$overrides,
+    ]);
 }
 
-function buildEvent(EventStatus $status = EventStatus::Published, int $remaining = 10, string $scheduledAt = '+1 month', int $ownerId = 1, int $cancellationWindowHours = 48, int $deposit = 5_000): Event
-{
-    return new Event(...[
-        ...buildEventArguments(),
-        'ownerId' => $ownerId,
-        'scheduledAt' => new DateTimeImmutable($scheduledAt),
-        'deposit' => Money::ofCents($deposit),
-        'remainingSpots' => $remaining,
-        'status' => $status,
-        'cancellationWindowHours' => $cancellationWindowHours,
-    ]);
+function buildEvent(
+    EventStatus $status = EventStatus::Published,
+    int $remaining = 10,
+    string|DateTimeImmutable $scheduledAt = '+1 month',
+    ?int $ownerId = 1,
+    int $cancellationWindowHours = 48,
+    int $deposit = 5_000,
+): Event {
+    return new Event(
+        id: fake()->numberBetween(1, 1_000),
+        ownerId: $ownerId,
+        details: buildDetails([
+            'scheduledAt' => $scheduledAt instanceof DateTimeImmutable ? $scheduledAt : new DateTimeImmutable($scheduledAt),
+            'deposit' => Money::ofCents($deposit),
+            'cancellationWindowHours' => $cancellationWindowHours,
+        ]),
+        remainingSpots: $remaining,
+        status: $status,
+        closingReason: '',
+    );
 }
 
 function buildStranger(): UserActor
 {
     return UserActor::ofUser(fake()->numberBetween(2, 1_000));
+}
+
+const PARTICIPANT_ID = 7;
+const OWNER_ID = 1;
+
+function buildBooking(BookingStatus $status, int $paid = 5_000, string $createdAt = 'now'): Booking
+{
+    return new Booking(
+        id: fake()->numberBetween(1, 1_000),
+        eventId: fake()->numberBetween(1, 1_000),
+        userId: PARTICIPANT_ID,
+        total: Money::ofCents($paid),
+        balance: Money::ofCents(25_000 - $paid),
+        status: $status,
+        cancellationReason: '',
+        refundDue: Money::zero(),
+        createdAt: new DateTimeImmutable($createdAt),
+    );
 }

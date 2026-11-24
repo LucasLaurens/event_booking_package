@@ -32,19 +32,19 @@ final readonly class EventResponse
     {
         return new self(
             id: $event->id,
-            name: $event->name,
-            description: $event->description,
-            location: $event->location,
-            scheduledAt: CarbonImmutable::instance($event->scheduledAt),
-            price: $event->price->cents,
-            deposit: $event->deposit->cents,
-            threshold: $event->capacity->spots,
+            name: $event->details->name,
+            description: $event->details->description,
+            location: $event->details->location,
+            scheduledAt: CarbonImmutable::instance($event->details->scheduledAt),
+            price: $event->details->price->cents,
+            deposit: $event->details->deposit->cents,
+            threshold: $event->details->capacity->spots,
             remaining: $event->getRemainingSpots(),
             state: $event->getStatus(),
             ownerId: $event->ownerId,
-            cancellationWindowHours: $event->cancellationWindowHours,
+            cancellationWindowHours: $event->details->cancellationWindowHours,
             closingReason: $event->getClosingReason(),
-            pendingExpiryHours: $event->pendingExpiryHours,
+            pendingExpiryHours: $event->details->pendingExpiryHours,
         );
     }
 }

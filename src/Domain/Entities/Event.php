@@ -7,9 +7,9 @@ namespace LucasLaurens\EventBooking\Domain\Entities;
 use DateInterval;
 use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Actors\Actor;
+use LucasLaurens\EventBooking\Domain\ValueObjects\{EventDetails, Money};
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
-use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, EventRevision, Money};
-use LucasLaurens\EventBooking\Domain\Exceptions\{EventAlreadyPassed, EventFrozen, EventFullyBooked, EventNotBookable, EventNotYetPassed, InvalidCapacity, InvalidTransition, NotEventOwner, OwnerCannotBook, PastEventNotPublishable, PriceFrozen, ScheduleInPast};
+use LucasLaurens\EventBooking\Domain\Exceptions\{DepositMismatch, EventAlreadyPassed, EventFrozen, EventFullyBooked, EventNotBookable, EventNotYetPassed, InvalidCapacity, InvalidTransition, NotEventOwner, OwnerCannotBook, PastEventNotPublishable, PriceFrozen};
 
 /**
  * Something scheduled at a date that people can book a place on.
@@ -20,18 +20,10 @@ final class Event
         public readonly int $id,
         /** Null once the owner was forgotten (ADR 0003). */
         public readonly ?int $ownerId,
-        public readonly string $name,
-        public readonly string $description,
-        public readonly string $location,
-        public readonly DateTimeImmutable $scheduledAt,
-        public readonly Money $price,
-        public readonly Money $deposit,
-        public readonly Capacity $capacity,
+        public readonly EventDetails $details,
         private int $remainingSpots,
         private EventStatus $status,
-        public readonly int $cancellationWindowHours,
         private string $closingReason,
-        public readonly int $pendingExpiryHours,
     ) {
     }
 
@@ -45,9 +37,57 @@ final class Event
         return $this->remainingSpots;
     }
 
+    public function getClosingReason(): string
+    {
+        return $this->closingReason;
+    }
+
     public function isOwnedBy(Actor $actor): bool
     {
         return $actor->isUser($this->ownerId);
+    }
+
+    /**
+     * A draft is the owner's work in progress; once published, everyone may see it.
+     */
+    public function isVisibleTo(Actor $actor): bool
+    {
+        return EventStatus::Draft !== $this->status || $this->isOwnedBy($actor);
+    }
+
+    public function canBeBookedBy(Actor $actor): bool
+    {
+        return ! $this->isOwnedBy($actor);
+    }
+
+    public function hasStarted(DateTimeImmutable $now): bool
+    {
+        return $this->details->scheduledAt <= $now;
+    }
+
+    /**
+     * An event is done at the end of its day, so a late-running evening still counts as the event.
+     */
+    public function isDayOver(DateTimeImmutable $now): bool
+    {
+        return $now >= $this->details->scheduledAt->setTime(0, 0)->add(new DateInterval('P1D'));
+    }
+
+    /**
+     * Inside the window, a participant who cancels keeps no refund of what they paid.
+     */
+    public function isWithinCancellationWindow(DateTimeImmutable $now): bool
+    {
+        return $now >= $this->details->scheduledAt->sub(new DateInterval(sprintf('PT%dH', $this->details->cancellationWindowHours)));
+    }
+
+    /**
+     * Participants of a published event must hear about a new date; a draft has none yet.
+     */
+    public function hasBeenRescheduledFrom(self $previous): bool
+    {
+        return EventStatus::Published === $this->status
+            && $this->details->scheduledAt->getTimestamp() !== $previous->details->scheduledAt->getTimestamp();
     }
 
     public function ensureManagedBy(Actor $actor): void
@@ -57,30 +97,65 @@ final class Event
         }
     }
 
+    /**
+     * The system or the owner finish an event and its bookings.
+     */
+    public function ensureFinishableBy(Actor $actor): void
+    {
+        if (! $actor->isSystem() && ! $this->isOwnedBy($actor)) {
+            throw NotEventOwner::forEvent($this->id);
+        }
+    }
+
+    public function ensureDepositIs(Money $paid): void
+    {
+        if (! $paid->equals($this->details->deposit)) {
+            throw DepositMismatch::forEvent($this->id, $this->details->deposit->cents, $paid->cents);
+        }
+    }
+
+    public function computeBalanceAfter(Money $paid): Money
+    {
+        return $this->details->price->subtract($paid);
+    }
+
+    /**
+     * An unpaid booking holds its spot until the pending expiry runs out, and never beyond the event start.
+     */
+    public function computePendingDeadlineFor(DateTimeImmutable $bookedAt): DateTimeImmutable
+    {
+        return min(
+            $bookedAt->add(new DateInterval(sprintf('PT%dH', $this->details->pendingExpiryHours))),
+            $this->details->scheduledAt,
+        );
+    }
+
+    public function resolveInitialBookingStatus(): BookingStatus
+    {
+        return $this->details->deposit->isZero() ? BookingStatus::Active : BookingStatus::Pending;
+    }
+
     public function publish(Actor $by, DateTimeImmutable $now): void
     {
         $this->ensureManagedBy($by);
 
-        if ($this->scheduledAt <= $now) {
+        if ($this->hasStarted($now)) {
             throw PastEventNotPublishable::forEvent($this->id);
         }
 
         $this->transitionTo(EventStatus::Published);
     }
 
-    /**
-     * An event is done at the end of its day, so a late-running evening still counts as the event.
-     */
-    public function isDayOver(DateTimeImmutable $now): bool
+    public function close(Actor $by, string $reason): void
     {
-        return $now >= $this->scheduledAt->setTime(0, 0)->add(new DateInterval('P1D'));
+        $this->ensureManagedBy($by);
+        $this->transitionTo(EventStatus::Closed);
+        $this->closingReason = $reason;
     }
 
     public function finish(Actor $by, DateTimeImmutable $now): void
     {
-        if (! $by->isSystem() && ! $this->isOwnedBy($by)) {
-            throw NotEventOwner::forEvent($this->id);
-        }
+        $this->ensureFinishableBy($by);
 
         if (! $this->status->canTransitionTo(EventStatus::Done)) {
             throw InvalidTransition::forEvent($this->id, $this->status->value, EventStatus::Done->value);
@@ -94,88 +169,36 @@ final class Event
     }
 
     /**
-     * The event as the owner revised it. Closed and done events are frozen; once someone booked, the price is too.
+     * The event as the owner revised it. Final events are frozen; once someone booked, the price is too.
      */
-    public function revise(Actor $by, EventRevision $revision, DateTimeImmutable $now): self
+    public function revise(Actor $by, EventDetails $details, DateTimeImmutable $now): self
     {
         $this->ensureManagedBy($by);
 
-        if (EventStatus::Closed === $this->status || EventStatus::Done === $this->status) {
+        if ($this->status->isFinal()) {
             throw EventFrozen::forEvent($this->id, $this->status->value);
         }
 
-        if ($revision->scheduledAt <= $now) {
-            throw ScheduleInPast::forEvent($this->id);
-        }
-
-        $takenSpots = $this->capacity->spots - $this->remainingSpots;
-
-        if ($takenSpots > 0 && (! $revision->price->equals($this->price) || ! $revision->deposit->equals($this->deposit))) {
-            throw PriceFrozen::forEvent($this->id);
-        }
-
-        if ($revision->capacity->spots < $takenSpots) {
-            throw InvalidCapacity::becauseBelowBookings($revision->capacity->spots, $takenSpots);
-        }
+        $details->ensureScheduledAfter($now);
+        $takenSpots = $this->countTakenSpots();
+        $this->ensureRevisionKeepsBookings($details, $takenSpots);
 
         return new self(
             id: $this->id,
             ownerId: $this->ownerId,
-            name: $revision->name,
-            description: $revision->description,
-            location: $revision->location,
-            scheduledAt: $revision->scheduledAt,
-            price: $revision->price,
-            deposit: $revision->deposit,
-            capacity: $revision->capacity,
-            remainingSpots: $revision->capacity->spots - $takenSpots,
+            details: $details,
+            remainingSpots: $details->capacity->spots - $takenSpots,
             status: $this->status,
-            cancellationWindowHours: $revision->cancellationWindowHours,
             closingReason: $this->closingReason,
-            pendingExpiryHours: $revision->pendingExpiryHours,
         );
     }
 
     /**
-     * Participants of a published event must hear about a new date; a draft has none yet.
+     * Takes one spot for a participant; resolveInitialBookingStatus() says how their booking starts.
      */
-    public function hasBeenRescheduledFrom(self $previous): bool
+    public function reserveSpotFor(Actor $participant, DateTimeImmutable $now): void
     {
-        return EventStatus::Published === $this->status
-            && $this->scheduledAt->getTimestamp() !== $previous->scheduledAt->getTimestamp();
-    }
-
-    public function getClosingReason(): string
-    {
-        return $this->closingReason;
-    }
-
-    public function close(Actor $by, string $reason): void
-    {
-        $this->ensureManagedBy($by);
-        $this->transitionTo(EventStatus::Closed);
-        $this->closingReason = $reason;
-    }
-
-    public function releaseSpot(): void
-    {
-        $this->remainingSpots = min($this->remainingSpots + 1, $this->capacity->spots);
-    }
-
-    /**
-     * Inside the window, a participant who cancels keeps no refund of what they paid.
-     */
-    public function isWithinCancellationWindow(DateTimeImmutable $now): bool
-    {
-        return $now >= $this->scheduledAt->sub(new DateInterval(sprintf('PT%dH', $this->cancellationWindowHours)));
-    }
-
-    /**
-     * Takes one spot for a participant, and says in which state their booking starts.
-     */
-    public function reserveSpotFor(Actor $participant, DateTimeImmutable $now): BookingStatus
-    {
-        if ($this->isOwnedBy($participant)) {
+        if (! $this->canBeBookedBy($participant)) {
             throw OwnerCannotBook::forEvent($this->id);
         }
 
@@ -183,8 +206,8 @@ final class Event
             throw EventNotBookable::becauseNotPublished($this->id);
         }
 
-        if ($this->scheduledAt <= $now) {
-            throw EventAlreadyPassed::forBooking($this->id);
+        if ($this->hasStarted($now)) {
+            throw EventAlreadyPassed::forEvent($this->id);
         }
 
         if (0 === $this->remainingSpots) {
@@ -192,18 +215,44 @@ final class Event
         }
 
         --$this->remainingSpots;
-
-        return $this->deposit->isZero() ? BookingStatus::Active : BookingStatus::Pending;
     }
 
-    public function computeBalanceAfter(Money $paid): Money
+    /**
+     * Every cancellation gives the spot back to the event.
+     */
+    public function cancelBooking(Booking $booking, Actor $by, DateTimeImmutable $now, string $reason): void
     {
-        return $this->price->subtract($paid);
+        $booking->cancel($by, $this, $now, $reason);
+        $this->releaseSpot();
     }
 
-    public function hasTakenPlace(DateTimeImmutable $now): bool
+    public function expireUnpaidBooking(Booking $booking): void
     {
-        return $this->scheduledAt <= $now;
+        $booking->cancelUnpaid(Booking::EXPIRY_REASON);
+        $this->releaseSpot();
+    }
+
+    private function countTakenSpots(): int
+    {
+        return $this->details->capacity->spots - $this->remainingSpots;
+    }
+
+    private function ensureRevisionKeepsBookings(EventDetails $details, int $takenSpots): void
+    {
+        $changesPrice = ! $details->price->equals($this->details->price) || ! $details->deposit->equals($this->details->deposit);
+
+        if ($takenSpots > 0 && $changesPrice) {
+            throw PriceFrozen::forEvent($this->id);
+        }
+
+        if ($details->capacity->spots < $takenSpots) {
+            throw InvalidCapacity::becauseBelowBookings($details->capacity->spots, $takenSpots);
+        }
+    }
+
+    private function releaseSpot(): void
+    {
+        $this->remainingSpots = min($this->remainingSpots + 1, $this->details->capacity->spots);
     }
 
     private function transitionTo(EventStatus $target): void

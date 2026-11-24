@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\UseCases\Event\Update;
 
 use Carbon\CarbonInterface;
-use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, EventRevision, Money};
+use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, EventDetails, Money};
 
 final readonly class EventUpdatingInput
 {
@@ -23,9 +23,9 @@ final readonly class EventUpdatingInput
     ) {
     }
 
-    public function toRevision(): EventRevision
+    public function toDetails(): EventDetails
     {
-        return new EventRevision(
+        return new EventDetails(
             name: $this->name,
             description: $this->description,
             location: $this->location,

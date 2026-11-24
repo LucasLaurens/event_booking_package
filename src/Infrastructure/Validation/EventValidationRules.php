@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Infrastructure\Validation;
 
-use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, EventRevision, Money};
+use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, EventDetails, Money};
 
 /**
  * Laravel rules for the host's FormRequests, built from the domain constants so a form reports every
@@ -19,8 +19,8 @@ final class EventValidationRules
     {
         return [
             ...self::buildSharedRules(),
-            'cancellation_window_hours' => ['nullable', 'integer', 'min:' . EventRevision::MIN_CANCELLATION_WINDOW_HOURS],
-            'pending_expiry_hours' => ['nullable', 'integer', 'min:' . EventRevision::MIN_PENDING_EXPIRY_HOURS],
+            'cancellation_window_hours' => ['nullable', 'integer', 'min:' . EventDetails::MIN_CANCELLATION_WINDOW_HOURS],
+            'pending_expiry_hours' => ['nullable', 'integer', 'min:' . EventDetails::MIN_PENDING_EXPIRY_HOURS],
         ];
     }
 
@@ -31,8 +31,8 @@ final class EventValidationRules
     {
         return [
             ...self::buildSharedRules(),
-            'cancellation_window_hours' => ['required', 'integer', 'min:' . EventRevision::MIN_CANCELLATION_WINDOW_HOURS],
-            'pending_expiry_hours' => ['required', 'integer', 'min:' . EventRevision::MIN_PENDING_EXPIRY_HOURS],
+            'cancellation_window_hours' => ['required', 'integer', 'min:' . EventDetails::MIN_CANCELLATION_WINDOW_HOURS],
+            'pending_expiry_hours' => ['required', 'integer', 'min:' . EventDetails::MIN_PENDING_EXPIRY_HOURS],
         ];
     }
 
@@ -42,9 +42,9 @@ final class EventValidationRules
     private static function buildSharedRules(): array
     {
         return [
-            'name' => ['required', 'string', 'min:' . EventRevision::NAME_MIN_LENGTH, 'max:' . EventRevision::NAME_MAX_LENGTH],
-            'description' => ['nullable', 'string', 'max:' . EventRevision::TEXT_MAX_LENGTH],
-            'location' => ['nullable', 'string', 'max:' . EventRevision::TEXT_MAX_LENGTH],
+            'name' => ['required', 'string', 'min:' . EventDetails::NAME_MIN_LENGTH, 'max:' . EventDetails::NAME_MAX_LENGTH],
+            'description' => ['nullable', 'string', 'max:' . EventDetails::TEXT_MAX_LENGTH],
+            'location' => ['nullable', 'string', 'max:' . EventDetails::TEXT_MAX_LENGTH],
             'scheduled_at' => ['required', 'date', 'after:now'],
             'price' => ['required', 'integer', 'min:' . Money::MIN_CENTS],
             'deposit' => ['required', 'integer', 'min:' . Money::MIN_CENTS, 'lte:price'],

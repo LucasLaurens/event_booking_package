@@ -17,6 +17,7 @@ function createBookingOf(User $participant, array $eventAttributes, array $booki
     $event = Event::factory()->create([
         'state' => EventStatus::Published,
         'cancellation_window_hours' => 48,
+        'price' => 25_000,
         'deposit' => 5_000,
         'threshold' => 10,
         'remaining' => 9,

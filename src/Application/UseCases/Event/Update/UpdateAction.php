@@ -28,7 +28,7 @@ final readonly class UpdateAction implements EventMustBeUpdatable
         /** @var array{Event, Event} $versions */
         $versions = $this->transactionRunner->run(function () use ($owner, $input): array {
             $event = $this->eventGateway->findForUpdate($input->id);
-            $revised = $event->revise($owner, $input->toRevision(), CarbonImmutable::now());
+            $revised = $event->revise($owner, $input->toDetails(), CarbonImmutable::now());
             $this->eventGateway->save($revised);
 
             return [$event, $revised];

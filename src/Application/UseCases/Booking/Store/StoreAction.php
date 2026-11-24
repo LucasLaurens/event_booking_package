@@ -37,8 +37,14 @@ final readonly class StoreAction implements EventBookingMustBeStorable
                 throw AlreadyBooked::forEvent($eventId, $participant->userId);
             }
 
-            $status = $event->reserveSpotFor($participant, CarbonImmutable::now());
-            $booking = $this->bookingGateway->create($event->id, $participant->userId, Money::zero(), $event->computeBalanceAfter(Money::zero()), $status);
+            $event->reserveSpotFor($participant, CarbonImmutable::now());
+            $booking = $this->bookingGateway->create(
+                $event->id,
+                $participant->userId,
+                Money::zero(),
+                $event->details->price,
+                $event->resolveInitialBookingStatus(),
+            );
             $this->eventGateway->save($event);
 
             return $booking;

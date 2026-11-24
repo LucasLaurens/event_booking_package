@@ -6,7 +6,7 @@ namespace LucasLaurens\EventBooking\Domain\Exceptions;
 
 final class EventAlreadyPassed extends EventBookingException
 {
-    public static function forBooking(int $eventId): self
+    public static function forEvent(int $eventId): self
     {
         return new self(sprintf('Event #%d has already started and can no longer be booked.', $eventId));
     }
