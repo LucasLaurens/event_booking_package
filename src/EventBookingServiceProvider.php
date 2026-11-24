@@ -18,8 +18,8 @@ use LucasLaurens\EventBooking\Application\UseCases\Event\Store\{EventMustBeStora
 use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\{EventBookingMustBeStorable, StoreAction as BookEventAction};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\{DatabaseTransactionRunner, EloquentBookingGateway, EloquentEventGateway};
 use LucasLaurens\EventBooking\Application\UseCases\Gdpr\{ExportUserDataAction, ForgetUserAction, UserDataMustBeExported, UserMustBeForgotten};
-use LucasLaurens\EventBooking\Application\UseCases\Event\{CloseAction, EventMustBeClosable, EventMustBeFinishable, EventStateMustBeMutable, FinishEventAction, PublishAction};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\{BookingStateMustBeMutable, CancelAction, DepositPaymentMustBeRecordable, ExpirePendingBookingsAction, PendingBookingsMustExpire, RecordDepositPaymentAction};
+use LucasLaurens\EventBooking\Application\UseCases\Event\{CloseAction, DueEventsMustFinish, EventMustBeClosable, EventMustBeFinishable, EventStateMustBeMutable, FinishDueEventsAction, FinishEventAction, PublishAction};
 
 final class EventBookingServiceProvider extends ServiceProvider
 {
@@ -60,6 +60,7 @@ final class EventBookingServiceProvider extends ServiceProvider
         $this->app->bind(EventStateMustBeMutable::class, PublishAction::class);
         $this->app->bind(EventMustBeClosable::class, CloseAction::class);
         $this->app->bind(EventMustBeFinishable::class, FinishEventAction::class);
+        $this->app->bind(DueEventsMustFinish::class, FinishDueEventsAction::class);
         $this->app->bind(EventBookingMustBeStorable::class, BookEventAction::class);
         $this->app->bind(BookingStateMustBeMutable::class, CancelAction::class);
         $this->app->bind(DepositPaymentMustBeRecordable::class, RecordDepositPaymentAction::class);
