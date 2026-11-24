@@ -16,7 +16,7 @@ composer analyse    # Pint, Rector, PHPStan, then the tests
 - **Tests read in three parts**: `// Arrange`, `// Act`, `// Assert`. Generate data with `fake()`; keep literals for the values the test is about.
 - **No mocking library.** Use the real implementation or a concrete in-memory one.
 - **Respect the layers** (see [ADR 0002](docs/adr/0002-clean-architecture-layers.md)): the Domain uses nothing outside itself, the Application only the Domain. The architecture tests in `tests/Arch` enforce it.
-- **Classes are `final`, value objects and use case classes `final readonly`**, unless a class is a documented extension point.
+- **Classes are `final`, and `final readonly` everywhere except entities, whose state changes over their life, and Eloquent records**, unless a class is a documented extension point. An architecture test enforces it.
 - **Methods start with a verb** (`findPendingBookingIds`, not `pendingBookingIds`); predicates start with `is`, `has` or `can`.
 - **No magic values**: name them with an enum or a constant.
 - **Update the docs in the same commit** as the code they describe. A test fails when an action, a domain event or an exception is missing from `docs/`.
