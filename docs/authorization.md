@@ -34,3 +34,27 @@ The package registers `LucasLaurens\EventBooking\Infrastructure\Authorization\Ev
 ```
 
 `book` only answers who may book; whether the event still has spots or has started is reported by the action itself.
+
+### Adding your own rules
+
+Both policies are open to extension. Extend one, call the parent to keep the package rules, and register your class after the package booted, for example in your `AppServiceProvider::boot()`:
+
+```php
+use Illuminate\Contracts\Auth\Authenticatable;
+use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
+use LucasLaurens\EventBooking\Infrastructure\Authorization\EventPolicy;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\EventRecord;
+
+final class AppEventPolicy extends EventPolicy
+{
+    public function publish(Authenticatable $user, EventRecord|EventResponse $event): bool
+    {
+        return '' !== $event->location && parent::publish($user, $event);
+    }
+}
+
+Gate::policy(EventResponse::class, AppEventPolicy::class);
+Gate::policy(config('event-booking.models.event'), AppEventPolicy::class);
+```
+
+A policy is a gate for your interface: the actions keep enforcing the package rules whatever it answers.

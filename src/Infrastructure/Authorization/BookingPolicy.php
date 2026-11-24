@@ -12,11 +12,11 @@ use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\Bookin
 /**
  * Answers the host's `@can` / Gate questions with the very rules the actions enforce.
  */
-final readonly class BookingPolicy
+class BookingPolicy
 {
     public function __construct(
-        private BookingGateway $bookingGateway,
-        private EventGateway $eventGateway,
+        private readonly BookingGateway $bookingGateway,
+        private readonly EventGateway $eventGateway,
     ) {
     }
 
