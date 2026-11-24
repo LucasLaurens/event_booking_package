@@ -6,15 +6,12 @@ namespace LucasLaurens\EventBooking\Domain\States;
 
 enum EventStatus: string
 {
+    use HasTransitionTable;
+
     case Draft = 'draft';
     case Published = 'published';
     case Done = 'done';
     case Closed = 'closed';
-
-    public function canTransitionTo(self $target): bool
-    {
-        return in_array($target, $this->listAllowedTargets(), true);
-    }
 
     /**
      * @return list<self>
@@ -26,13 +23,5 @@ enum EventStatus: string
             self::Published => [self::Done, self::Closed],
             self::Done, self::Closed => [],
         };
-    }
-
-    /**
-     * @return list<string>
-     */
-    public static function listValues(): array
-    {
-        return array_column(self::cases(), 'value');
     }
 }

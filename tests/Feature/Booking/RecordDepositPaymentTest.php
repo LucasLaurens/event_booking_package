@@ -31,7 +31,7 @@ describe('Record a deposit payment', function (): void {
 
     it('refuses a payment', function (BookingStatus $state, int $amount, string $expectedException): void {
         // Arrange
-        $event = Event::factory()->create(['state' => EventStatus::Published, 'deposit' => 5_000]);
+        $event = Event::factory()->create(['state' => EventStatus::Published, 'price' => 25_000, 'deposit' => 5_000]);
         $booking = Booking::factory()->for($event, 'event')->create(['state' => $state]);
 
         // Act & Assert

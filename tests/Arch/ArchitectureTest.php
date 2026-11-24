@@ -40,7 +40,8 @@ arch('the Application layer depends on no Infrastructure nor database facade')
 
 arch('states are enums owning their transition table')
     ->expect('LucasLaurens\EventBooking\Domain\States')
-    ->toBeEnums();
+    ->toBeEnums()
+    ->ignoring('LucasLaurens\EventBooking\Domain\States\HasTransitionTable');
 
 arch('the package does not depend on spatie/laravel-model-states')
     ->expect('LucasLaurens\EventBooking')

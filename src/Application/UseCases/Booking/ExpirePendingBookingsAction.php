@@ -60,8 +60,7 @@ final readonly class ExpirePendingBookingsAction implements PendingBookingsMustE
             return null;
         }
 
-        $booking->cancelUnpaid(Booking::EXPIRY_REASON);
-        $event->releaseSpot();
+        $event->expireUnpaidBooking($booking);
         $this->bookingGateway->save($booking);
         $this->eventGateway->save($event);
 

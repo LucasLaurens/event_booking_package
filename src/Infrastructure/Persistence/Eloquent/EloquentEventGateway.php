@@ -6,8 +6,8 @@ namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent;
 
 use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
+use LucasLaurens\EventBooking\Domain\ValueObjects\EventDetails;
 use LucasLaurens\EventBooking\Application\Gateways\EventGateway;
-use LucasLaurens\EventBooking\Domain\ValueObjects\EventRevision;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event as EventModel;
 
 final readonly class EloquentEventGateway implements EventGateway
@@ -18,12 +18,12 @@ final readonly class EloquentEventGateway implements EventGateway
     ) {
     }
 
-    public function create(EventRevision $revision, int $ownerId): Event
+    public function create(EventDetails $details, int $ownerId): Event
     {
         $model = $this->models->queryEvents()->make();
         $model->forceFill([
-            ...$this->mapper->toRevisionAttributes($revision),
-            'remaining' => $revision->capacity->spots,
+            ...$this->mapper->toDetailsAttributes($details),
+            'remaining' => $details->capacity->spots,
             'owner_id' => $ownerId,
         ])->save();
 

@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Domain\Entities;
 
-use DateInterval;
 use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Actors\Actor;
 use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
 use LucasLaurens\EventBooking\Domain\States\BookingStatus;
-use LucasLaurens\EventBooking\Domain\Exceptions\{DepositMismatch, EventNotYetPassed, InvalidTransition, NotBookingParty, NotEventOwner};
+use LucasLaurens\EventBooking\Domain\Exceptions\{EventNotYetPassed, InvalidTransition, NotBookingParty};
 
 /**
  * One participant's reservation on one event.
@@ -81,11 +80,9 @@ final class Booking
 
     public function finish(Actor $by, Event $event, DateTimeImmutable $now): void
     {
-        if (! $by->isSystem() && ! $event->isOwnedBy($by)) {
-            throw NotEventOwner::forEvent($event->id);
-        }
+        $event->ensureFinishableBy($by);
 
-        if (! $event->hasTakenPlace($now)) {
+        if (! $event->hasStarted($now)) {
             throw EventNotYetPassed::forBooking($this->id);
         }
 
@@ -94,10 +91,7 @@ final class Booking
 
     public function recordDepositPayment(Money $paid, Event $event): void
     {
-        if (! $paid->equals($event->deposit)) {
-            throw DepositMismatch::forEvent($event->id, $event->deposit->cents, $paid->cents);
-        }
-
+        $event->ensureDepositIs($paid);
         $this->transitionTo(BookingStatus::Active);
         $this->total = $paid;
         $this->balance = $event->computeBalanceAfter($paid);
@@ -108,16 +102,8 @@ final class Booking
      */
     public function isOverdue(Event $event, DateTimeImmutable $now): bool
     {
-        if (BookingStatus::Pending !== $this->status) {
-            return false;
-        }
-
-        $expiresAt = min(
-            $this->createdAt->add(new DateInterval(sprintf('PT%dH', $event->pendingExpiryHours))),
-            $event->scheduledAt,
-        );
-
-        return $now >= $expiresAt;
+        return BookingStatus::Pending === $this->status
+            && $now >= $event->computePendingDeadlineFor($this->createdAt);
     }
 
     /**
