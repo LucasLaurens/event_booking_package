@@ -5,12 +5,12 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Gate;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\{Booking, Event};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
 
 describe('Policies', function (): void {
     it('lets only the owner manage an event', function (string $ability): void {
         // Arrange
-        $event = Event::factory()->create(['state' => EventStatus::Draft]);
+        $event = EventRecord::factory()->create(['state' => EventStatus::Draft]);
         $owner = User::query()->findOrFail($event->owner_id);
         $stranger = User::factory()->create();
 
@@ -21,8 +21,8 @@ describe('Policies', function (): void {
 
     it('shows a draft to its owner only, and a published event to everyone', function (): void {
         // Arrange
-        $draft = Event::factory()->create(['state' => EventStatus::Draft]);
-        $published = Event::factory()->create(['state' => EventStatus::Published]);
+        $draft = EventRecord::factory()->create(['state' => EventStatus::Draft]);
+        $published = EventRecord::factory()->create(['state' => EventStatus::Published]);
         $owner = User::query()->findOrFail($draft->owner_id);
         $stranger = User::factory()->create();
 
@@ -34,7 +34,7 @@ describe('Policies', function (): void {
 
     it('lets anyone but the owner book an event', function (): void {
         // Arrange
-        $event = Event::factory()->create(['state' => EventStatus::Published]);
+        $event = EventRecord::factory()->create(['state' => EventStatus::Published]);
         $owner = User::query()->findOrFail($event->owner_id);
         $participant = User::factory()->create();
 
@@ -45,7 +45,7 @@ describe('Policies', function (): void {
 
     it('lets the participant or the event owner cancel a booking', function (): void {
         // Arrange
-        $booking = Booking::factory()->create(['state' => BookingStatus::Active]);
+        $booking = BookingRecord::factory()->create(['state' => BookingStatus::Active]);
         $participant = User::query()->findOrFail($booking->user_id);
         $owner = User::query()->findOrFail($booking->event->owner_id);
         $stranger = User::factory()->create();

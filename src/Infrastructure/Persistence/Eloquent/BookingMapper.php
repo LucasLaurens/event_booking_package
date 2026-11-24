@@ -7,14 +7,14 @@ namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent;
 use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
 use LucasLaurens\EventBooking\Domain\Entities\Booking as BookingEntity;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingResponse;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Booking as BookingModel;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\BookingRecord;
 
 /**
  * Data Mapper between the Eloquent booking row and the domain entity.
  */
 final readonly class BookingMapper
 {
-    public function toEntity(BookingModel $model): BookingEntity
+    public function toEntity(BookingRecord $model): BookingEntity
     {
         return new BookingEntity(
             id: $model->id,
@@ -48,7 +48,7 @@ final readonly class BookingMapper
     /**
      * Public so a host can present a booking it queried itself.
      */
-    public function toResponse(BookingModel $model): BookingResponse
+    public function toResponse(BookingRecord $model): BookingResponse
     {
         return BookingResponse::fromEntity($this->toEntity($model));
     }

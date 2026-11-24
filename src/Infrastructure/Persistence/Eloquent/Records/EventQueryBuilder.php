@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models;
+namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records;
 
 use Illuminate\Database\Eloquent\Builder;
 use LucasLaurens\EventBooking\Domain\States\EventStatus;
 
 /**
- * @extends Builder<Event>
+ * @extends Builder<EventRecord>
  */
 final class EventQueryBuilder extends Builder
 {

@@ -8,10 +8,10 @@ use Throwable;
 use Carbon\CarbonImmutable;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Domain\States\EventStatus;
-use LucasLaurens\EventBooking\Application\TransactionRunner;
+use LucasLaurens\EventBooking\Application\Ports\TransactionRunner;
 use LucasLaurens\EventBooking\Domain\Actors\{SystemActor, UserActor};
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventMustBeClosable;
-use LucasLaurens\EventBooking\Application\Gateways\{BookingGateway, EventGateway};
+use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingStateMustBeMutable;
 
 /**

@@ -16,16 +16,15 @@ arch('package code avoids insecure PHP functions')
 arch('package classes are final, strictly typed and strictly compared')
     ->preset()->strict()
     ->ignoring([
-        'LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event',
-        'LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Booking',
+        'LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\EventRecord',
+        'LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\BookingRecord',
         'LucasLaurens\EventBooking\Domain\Exceptions\EventBookingException',
         'LucasLaurens\EventBooking\Tests',
     ]);
 
-arch('storage contracts are Gateway interfaces owned by the Application layer')
-    ->expect('LucasLaurens\EventBooking\Application\Gateways')
-    ->toBeInterfaces()
-    ->toHaveSuffix('Gateway');
+arch('ports are interfaces owned by the Application layer')
+    ->expect('LucasLaurens\EventBooking\Application\Ports')
+    ->toBeInterfaces();
 
 arch('the Infrastructure layer only implements contracts, it declares none')
     ->expect('LucasLaurens\EventBooking\Infrastructure')
@@ -35,6 +34,8 @@ arch('the Application layer depends on no Infrastructure nor database facade')
     ->expect('LucasLaurens\EventBooking\Application')
     ->not->toUse([
         'LucasLaurens\EventBooking\Infrastructure',
+        'LucasLaurens\EventBooking\Http',
+        'LucasLaurens\EventBooking\Console',
         'Illuminate\Support\Facades\DB',
     ]);
 

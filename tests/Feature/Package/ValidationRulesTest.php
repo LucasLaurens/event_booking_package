@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Validator;
 use LucasLaurens\EventBooking\Domain\Exceptions\EventBookingException;
-use LucasLaurens\EventBooking\Infrastructure\Validation\EventValidationRules;
+use LucasLaurens\EventBooking\Http\Validation\EventValidationRules;
 use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, EventDetails, Money};
 
 /**

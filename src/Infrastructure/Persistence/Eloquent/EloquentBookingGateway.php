@@ -7,8 +7,8 @@ namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
 use LucasLaurens\EventBooking\Domain\States\BookingStatus;
-use LucasLaurens\EventBooking\Application\Gateways\BookingGateway;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Booking as BookingModel;
+use LucasLaurens\EventBooking\Application\Ports\BookingGateway;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\BookingRecord;
 
 final readonly class EloquentBookingGateway implements BookingGateway
 {
@@ -53,7 +53,7 @@ final readonly class EloquentBookingGateway implements BookingGateway
             ->whereIn('state', $this->listOpenStateValues())
             ->lockForUpdate()
             ->get()
-            ->map(fn (BookingModel $model): Booking => $this->mapper->toEntity($model))
+            ->map(fn (BookingRecord $model): Booking => $this->mapper->toEntity($model))
             ->all());
     }
 
@@ -82,7 +82,7 @@ final readonly class EloquentBookingGateway implements BookingGateway
         return array_values($this->models->queryBookings()
             ->where('user_id', $userId)
             ->get()
-            ->map(fn (BookingModel $model): Booking => $this->mapper->toEntity($model))
+            ->map(fn (BookingRecord $model): Booking => $this->mapper->toEntity($model))
             ->all());
     }
 

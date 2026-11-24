@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Infrastructure\Validation;
+namespace LucasLaurens\EventBooking\Http\Validation;
 
 use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, EventDetails, Money};
 

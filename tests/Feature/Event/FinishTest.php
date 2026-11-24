@@ -9,15 +9,15 @@ use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Application\UseCases\Event\FinishEventAction;
 use LucasLaurens\EventBooking\Domain\Exceptions\{EventNotYetPassed, NotEventOwner};
 use LucasLaurens\EventBooking\Domain\Events\{BookingCancelled, BookingDone, EventDone};
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\{Booking, Event};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
 
 describe('Finish an event', function (): void {
     it('finishes the event, its active bookings, and cancels the bookings never paid', function (): void {
         // Arrange
         EventBus::fake([EventDone::class, BookingDone::class, BookingCancelled::class]);
-        $event = Event::factory()->create(['state' => EventStatus::Published, 'scheduled_at' => now()->subDays(2)]);
-        $active = Booking::factory()->for($event, 'event')->create(['state' => BookingStatus::Active, 'total' => 5_000]);
-        $pending = Booking::factory()->for($event, 'event')->create(['state' => BookingStatus::Pending, 'total' => 0]);
+        $event = EventRecord::factory()->create(['state' => EventStatus::Published, 'scheduled_at' => now()->subDays(2)]);
+        $active = BookingRecord::factory()->for($event, 'event')->create(['state' => BookingStatus::Active, 'total' => 5_000]);
+        $pending = BookingRecord::factory()->for($event, 'event')->create(['state' => BookingStatus::Pending, 'total' => 0]);
 
         // Act
         app(FinishEventAction::class)->handle(new SystemActor(), $event->id);
@@ -33,7 +33,7 @@ describe('Finish an event', function (): void {
 
     it('lets the owner finish their event', function (): void {
         // Arrange
-        $event = Event::factory()->create(['state' => EventStatus::Published, 'scheduled_at' => now()->subDays(2)]);
+        $event = EventRecord::factory()->create(['state' => EventStatus::Published, 'scheduled_at' => now()->subDays(2)]);
 
         // Act
         app(FinishEventAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id);
@@ -44,7 +44,7 @@ describe('Finish an event', function (): void {
 
     it('refuses to finish an event whose day is not over', function (): void {
         // Arrange
-        $event = Event::factory()->create(['state' => EventStatus::Published, 'scheduled_at' => now()->addHour()]);
+        $event = EventRecord::factory()->create(['state' => EventStatus::Published, 'scheduled_at' => now()->addHour()]);
 
         // Act & Assert
         expect(fn () => app(FinishEventAction::class)->handle(new SystemActor(), $event->id))->toThrow(EventNotYetPassed::class);
@@ -52,7 +52,7 @@ describe('Finish an event', function (): void {
 
     it('refuses a finish from a participant', function (): void {
         // Arrange
-        $event = Event::factory()->create(['state' => EventStatus::Published, 'scheduled_at' => now()->subDays(2)]);
+        $event = EventRecord::factory()->create(['state' => EventStatus::Published, 'scheduled_at' => now()->subDays(2)]);
 
         // Act & Assert
         expect(fn () => app(FinishEventAction::class)->handle(UserActor::ofUser(User::factory()->create()->id), $event->id))

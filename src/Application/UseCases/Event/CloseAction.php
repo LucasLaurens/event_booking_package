@@ -9,9 +9,9 @@ use Carbon\CarbonImmutable;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\Events\EventClosed;
-use LucasLaurens\EventBooking\Application\Gateways\{BookingGateway, EventGateway};
+use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingCancelledFactory;
-use LucasLaurens\EventBooking\Application\{DomainEventDispatcher, TransactionRunner};
+use LucasLaurens\EventBooking\Application\Ports\{DomainEventDispatcher, TransactionRunner};
 
 /**
  * Closing an event cancels its open bookings in the same transaction; the owner refunds them in full.

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
-use LucasLaurens\EventBooking\Application\TransactionRunner;
+use LucasLaurens\EventBooking\Application\Ports\TransactionRunner;
 
 describe('Transaction runner', function (): void {
     it('rolls back every write of a unit of work that fails', function (): void {

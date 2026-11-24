@@ -6,13 +6,13 @@ namespace LucasLaurens\EventBooking;
 
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
-use LucasLaurens\EventBooking\Infrastructure\Console\SweepCommand;
+use LucasLaurens\EventBooking\Console\SweepCommand;
 use LucasLaurens\EventBooking\Infrastructure\Config\ConfigHostSettings;
+use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway};
 use LucasLaurens\EventBooking\Infrastructure\Events\LaravelDomainEventDispatcher;
-use LucasLaurens\EventBooking\Application\Gateways\{BookingGateway, EventGateway};
 use LucasLaurens\EventBooking\Infrastructure\Authorization\{BookingPolicy, EventPolicy};
-use LucasLaurens\EventBooking\Application\{DomainEventDispatcher, HostSettings, TransactionRunner};
 use LucasLaurens\EventBooking\Application\UseCases\Event\Update\{EventMustBeUpdatable, UpdateAction};
+use LucasLaurens\EventBooking\Application\Ports\{DomainEventDispatcher, HostSettings, TransactionRunner};
 use LucasLaurens\EventBooking\Application\UseCases\Event\Store\{EventMustBeStorable, StoreAction as StoreEventAction};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\{EventBookingMustBeStorable, StoreAction as BookEventAction};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\{DatabaseTransactionRunner, EloquentBookingGateway, EloquentEventGateway};

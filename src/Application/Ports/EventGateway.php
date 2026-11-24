@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Application\Gateways;
+namespace LucasLaurens\EventBooking\Application\Ports;
 
 use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Entities\Event;

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Infrastructure\Console;
+namespace LucasLaurens\EventBooking\Console;
 
 use Throwable;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
-use LucasLaurens\EventBooking\Application\Gateways\EventGateway;
+use LucasLaurens\EventBooking\Application\Ports\EventGateway;
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventMustBeFinishable;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\PendingBookingsMustExpire;
 

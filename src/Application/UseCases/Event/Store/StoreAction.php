@@ -8,9 +8,9 @@ use Throwable;
 use Carbon\CarbonImmutable;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
-use LucasLaurens\EventBooking\Application\Gateways\EventGateway;
+use LucasLaurens\EventBooking\Application\Ports\EventGateway;
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
-use LucasLaurens\EventBooking\Application\{HostSettings, TransactionRunner};
+use LucasLaurens\EventBooking\Application\Ports\{HostSettings, TransactionRunner};
 
 final readonly class StoreAction implements EventMustBeStorable
 {

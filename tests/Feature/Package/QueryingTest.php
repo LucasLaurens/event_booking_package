@@ -5,17 +5,17 @@ declare(strict_types=1);
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use Illuminate\Database\Eloquent\MassAssignmentException;
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\{Booking, Event};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
 
 describe('Querying events', function (): void {
     it('lists only the published events', function (): void {
         // Arrange
-        $published = Event::factory()->count(2)->create(['state' => EventStatus::Published]);
-        Event::factory()->create(['state' => EventStatus::Draft]);
-        Event::factory()->create(['state' => EventStatus::Closed]);
+        $published = EventRecord::factory()->count(2)->create(['state' => EventStatus::Published]);
+        EventRecord::factory()->create(['state' => EventStatus::Draft]);
+        EventRecord::factory()->create(['state' => EventStatus::Closed]);
 
         // Act
-        $foundIds = Event::query()->published()->pluck('id')->all();
+        $foundIds = EventRecord::query()->published()->pluck('id')->all();
 
         // Assert
         expect($foundIds)->toEqualCanonicalizing($published->pluck('id')->all());
@@ -24,11 +24,11 @@ describe('Querying events', function (): void {
     it('lists only the events of one owner', function (): void {
         // Arrange
         $owner = User::factory()->create();
-        $owned = Event::factory()->count(2)->for($owner, 'owner')->create();
-        Event::factory()->create();
+        $owned = EventRecord::factory()->count(2)->for($owner, 'owner')->create();
+        EventRecord::factory()->create();
 
         // Act
-        $foundIds = Event::query()->ownedBy($owner->id)->pluck('id')->all();
+        $foundIds = EventRecord::query()->ownedBy($owner->id)->pluck('id')->all();
 
         // Assert
         expect($foundIds)->toEqualCanonicalizing($owned->pluck('id')->all());
@@ -38,7 +38,7 @@ describe('Querying events', function (): void {
 describe('Mass assignment', function (): void {
     it('never lets an array set the state, the owner or the remaining spots of an event', function (): void {
         // Act
-        $event = new Event([
+        $event = new EventRecord([
             'state' => EventStatus::Published->value,
             'owner_id' => fake()->numberBetween(1, 1_000),
             'remaining' => fake()->numberBetween(1, 1_000),
@@ -51,7 +51,7 @@ describe('Mass assignment', function (): void {
 
     it('refuses to fill a booking from an array: state, participant and amounts only change through the actions', function (): void {
         // Act & Assert
-        expect(fn () => new Booking([
+        expect(fn () => new BookingRecord([
             'state' => BookingStatus::Active->value,
             'user_id' => fake()->numberBetween(1, 1_000),
             'total' => fake()->numberBetween(1, 1_000),
