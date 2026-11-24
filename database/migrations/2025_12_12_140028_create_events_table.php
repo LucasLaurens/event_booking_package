@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Migrations\Migration;
-use LucasLaurens\EventBooking\Domain\States\EventStatus;
+use LucasLaurens\EventBooking\Domain\Statuses\EventStatus;
 
 return new class () extends Migration {
     /**

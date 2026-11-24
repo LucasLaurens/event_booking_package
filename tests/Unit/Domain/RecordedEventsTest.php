@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
 use LucasLaurens\EventBooking\Domain\Actors\{SystemActor, UserActor};
-use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
-use LucasLaurens\EventBooking\Domain\Events\{BookingActivated, BookingCancelled, BookingDone, EventClosed, EventDone, EventPublished, EventRescheduled};
+use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus};
+use LucasLaurens\EventBooking\Domain\DomainEvents\{BookingActivated, BookingCancelled, BookingDone, EventClosed, EventDone, EventPublished, EventRescheduled};
 
 describe('Recorded domain events', function (): void {
     it('records what happened to an event, once', function (): void {

@@ -24,6 +24,6 @@ final readonly class BookingPolicy
     {
         $entity = $this->bookingGateway->find($booking->id);
 
-        return $entity->involves(ActorResolver::resolveFrom($user), $this->eventGateway->find($entity->eventId));
+        return $entity->isPartyTo(ActorResolver::resolveFrom($user), $this->eventGateway->find($entity->eventId));
     }
 }

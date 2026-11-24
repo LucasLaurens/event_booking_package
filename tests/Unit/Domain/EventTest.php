@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
 use LucasLaurens\EventBooking\Domain\Actors\{SystemActor, UserActor};
-use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
+use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Domain\Exceptions\{DepositMismatch, EventAlreadyPassed, EventFullyBooked, EventNotBookable, EventNotYetPassed, InvalidTransition, NotEventOwner, OwnerCannotBook};
 
 describe('Event', function (): void {

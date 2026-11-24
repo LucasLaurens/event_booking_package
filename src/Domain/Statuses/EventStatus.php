@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Domain\States;
+namespace LucasLaurens\EventBooking\Domain\Statuses;
 
 enum EventStatus: string
 {

@@ -2,15 +2,14 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Application\UseCases\Event\Update;
+namespace LucasLaurens\EventBooking\Application\UseCases\Event;
 
 use Throwable;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
-use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
 use LucasLaurens\EventBooking\Application\Ports\{Clock, DomainEventDispatcher, EventGateway, TransactionRunner};
 
-final readonly class UpdateAction implements EventMustBeUpdatable
+final readonly class UpdateEventAction implements EventMustBeUpdatable
 {
     public function __construct(
         private EventGateway $eventGateway,
@@ -21,7 +20,7 @@ final readonly class UpdateAction implements EventMustBeUpdatable
     }
 
     /** @throws Throwable */
-    public function handle(UserActor $owner, EventUpdatingInput $input): EventResponse
+    public function handle(UserActor $owner, UpdateEventInput $input): EventResponse
     {
         $revised = $this->transactionRunner->run(function () use ($owner, $input): Event {
             $revised = $this->eventGateway->findForUpdate($input->id)->revise($owner, $input->toDetails(), $this->clock->now());

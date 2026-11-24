@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
-use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
+use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Domain\Exceptions\{DepositMismatch, InvalidTransition};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\RecordDepositPaymentAction;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
@@ -18,9 +18,9 @@ describe('Record a deposit payment', function (): void {
         $response = app(RecordDepositPaymentAction::class)->handle(new SystemActor(), $booking->id, 5_000);
 
         // Assert
-        expect($response->state)->toBe(BookingStatus::Active)
-            ->and($response->total)->toBe(5_000)
-            ->and($response->remaining)->toBe(20_000);
+        expect($response->status)->toBe(BookingStatus::Active)
+            ->and($response->amountPaid)->toBe(5_000)
+            ->and($response->balance)->toBe(20_000);
         $this->assertDatabaseHas('bookings', [
             'id' => $booking->id,
             'state' => BookingStatus::Active->value,

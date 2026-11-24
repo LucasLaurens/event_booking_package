@@ -2,21 +2,20 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Application\UseCases\Booking\Store;
+namespace LucasLaurens\EventBooking\Application\UseCases\Booking;
 
 use Throwable;
 use LucasLaurens\EventBooking\Application\Ports\Clock;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
-use LucasLaurens\EventBooking\Domain\States\BookingStatus;
+use LucasLaurens\EventBooking\Domain\Statuses\BookingStatus;
 use LucasLaurens\EventBooking\Domain\Exceptions\AlreadyBooked;
-use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingResponse;
 use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway};
-use LucasLaurens\EventBooking\Domain\Events\{BookingActivated, BookingCreated};
+use LucasLaurens\EventBooking\Domain\DomainEvents\{BookingActivated, BookingCreated};
 use LucasLaurens\EventBooking\Application\Ports\{DomainEventDispatcher, TransactionRunner};
 
-final readonly class StoreAction implements EventBookingMustBeStorable
+final readonly class BookEventAction implements EventMustBeBookable
 {
     public function __construct(
         private EventGateway $eventGateway,
@@ -53,7 +52,7 @@ final readonly class StoreAction implements EventBookingMustBeStorable
 
         $this->domainEventDispatcher->dispatch(new BookingCreated($booking->id, $booking->eventId, $participant->userId));
 
-        if (BookingStatus::Active === $booking->state) {
+        if (BookingStatus::Active === $booking->status) {
             $this->domainEventDispatcher->dispatch(new BookingActivated($booking->id, $booking->eventId));
         }
 

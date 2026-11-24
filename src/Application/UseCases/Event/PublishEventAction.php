@@ -9,7 +9,7 @@ use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use LucasLaurens\EventBooking\Application\Ports\{Clock, DomainEventDispatcher, EventGateway, TransactionRunner};
 
-final readonly class PublishAction implements EventStateMustBeMutable
+final readonly class PublishEventAction implements EventMustBePublishable
 {
     public function __construct(
         private EventGateway $eventGateway,

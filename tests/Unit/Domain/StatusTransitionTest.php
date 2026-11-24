@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
+use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus};
 
 describe('Event status transitions', function (): void {
     it('allows only the agreed event transitions', function (EventStatus $from, EventStatus $to, bool $allowed): void {

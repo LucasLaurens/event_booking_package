@@ -2,16 +2,15 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Application\UseCases\Event\Store;
+namespace LucasLaurens\EventBooking\Application\UseCases\Event;
 
 use Throwable;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use LucasLaurens\EventBooking\Application\Ports\{Clock, EventGateway};
-use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
 use LucasLaurens\EventBooking\Application\Ports\{HostSettings, TransactionRunner};
 
-final readonly class StoreAction implements EventMustBeStorable
+final readonly class CreateEventAction implements EventMustBeCreatable
 {
     public function __construct(
         private EventGateway $eventGateway,
@@ -22,7 +21,7 @@ final readonly class StoreAction implements EventMustBeStorable
     }
 
     /** @throws Throwable */
-    public function handle(UserActor $owner, EventStoringInput $input): EventResponse
+    public function handle(UserActor $owner, CreateEventInput $input): EventResponse
     {
         $details = $input->toDetails(
             $this->hostSettings->resolveDefaultCancellationWindowHours(),

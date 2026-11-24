@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Domain\Events;
+namespace LucasLaurens\EventBooking\Domain\DomainEvents;
 
 /**
  * A published event moved to a new date; its participants should be told.

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\UseCases\Booking;
 
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
-use LucasLaurens\EventBooking\Domain\States\BookingStatus;
+use LucasLaurens\EventBooking\Domain\Statuses\BookingStatus;
 
 final readonly class BookingResponse
 {
@@ -13,9 +13,9 @@ final readonly class BookingResponse
         public int $id,
         public int $eventId,
         public ?int $userId,
-        public int $total,
-        public int $remaining,
-        public BookingStatus $state,
+        public int $amountPaid,
+        public int $balance,
+        public BookingStatus $status,
     ) {
     }
 
@@ -25,9 +25,9 @@ final readonly class BookingResponse
             id: $booking->id,
             eventId: $booking->eventId,
             userId: $booking->userId,
-            total: $booking->getTotal()->cents,
-            remaining: $booking->getBalance()->cents,
-            state: $booking->getStatus(),
+            amountPaid: $booking->getAmountPaid()->cents,
+            balance: $booking->getBalance()->cents,
+            status: $booking->getStatus(),
         );
     }
 }

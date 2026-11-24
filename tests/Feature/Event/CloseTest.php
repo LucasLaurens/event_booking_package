@@ -5,9 +5,9 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Event as EventBus;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
-use LucasLaurens\EventBooking\Domain\Events\BookingCancelled;
-use LucasLaurens\EventBooking\Application\UseCases\Event\CloseAction;
-use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
+use LucasLaurens\EventBooking\Domain\DomainEvents\BookingCancelled;
+use LucasLaurens\EventBooking\Application\UseCases\Event\CloseEventAction;
+use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Domain\Exceptions\{InvalidTransition, NotEventOwner};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
 
@@ -22,7 +22,7 @@ describe('Close an event', function (): void {
         $reason = fake()->sentence();
 
         // Act
-        app(CloseAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id, $reason);
+        app(CloseEventAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id, $reason);
 
         // Assert
         $this->assertDatabaseHas('events', ['id' => $event->id, 'state' => EventStatus::Closed->value, 'closing_reason' => $reason]);
@@ -37,7 +37,7 @@ describe('Close an event', function (): void {
         $event = EventRecord::factory()->create(['state' => EventStatus::Draft]);
 
         // Act & Assert
-        expect(fn () => app(CloseAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id))
+        expect(fn () => app(CloseEventAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id))
             ->toThrow(InvalidTransition::class);
     });
 
@@ -47,7 +47,7 @@ describe('Close an event', function (): void {
         $stranger = User::factory()->create();
 
         // Act & Assert
-        expect(fn () => app(CloseAction::class)->handle(UserActor::ofUser($stranger->id), $event->id))
+        expect(fn () => app(CloseEventAction::class)->handle(UserActor::ofUser($stranger->id), $event->id))
             ->toThrow(NotEventOwner::class);
     });
 });
