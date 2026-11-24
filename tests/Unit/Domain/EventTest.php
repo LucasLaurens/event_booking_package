@@ -3,28 +3,10 @@
 declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Domain\Entities\Event;
+use LucasLaurens\EventBooking\Domain\ValueObjects\{Money};
 use LucasLaurens\EventBooking\Domain\Actors\{SystemActor, UserActor};
-use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, Money};
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Domain\Exceptions\{EventAlreadyPassed, EventFullyBooked, EventNotBookable, EventNotYetPassed, InvalidTransition, NotEventOwner, OwnerCannotBook};
-
-function buildEvent(EventStatus $status = EventStatus::Published, int $remaining = 10, string $scheduledAt = '+1 month', int $ownerId = 1, int $cancellationWindowHours = 48, int $deposit = 5_000): Event
-{
-    return new Event(...[
-        ...buildEventArguments(),
-        'ownerId' => $ownerId,
-        'scheduledAt' => new DateTimeImmutable($scheduledAt),
-        'deposit' => Money::ofCents($deposit),
-        'remainingSpots' => $remaining,
-        'status' => $status,
-        'cancellationWindowHours' => $cancellationWindowHours,
-    ]);
-}
-
-function buildStranger(): UserActor
-{
-    return UserActor::ofUser(fake()->numberBetween(2, 1_000));
-}
 
 describe('Event', function (): void {
     it('lets its owner publish a draft', function (): void {
@@ -40,7 +22,7 @@ describe('Event', function (): void {
 
     it('refuses to be published or closed by someone else than its owner', function (string $operation): void {
         // Arrange
-        $event = buildEvent($operation === 'publish' ? EventStatus::Draft : EventStatus::Published, ownerId: 1);
+        $event = buildEvent('publish' === $operation ? EventStatus::Draft : EventStatus::Published, ownerId: 1);
 
         // Act & Assert
         expect(fn () => 'close' === $operation ? $event->close(buildStranger(), '') : $event->publish(buildStranger(), new DateTimeImmutable()))->toThrow(NotEventOwner::class);
@@ -179,29 +161,6 @@ describe('Event', function (): void {
         expect(fn () => $event->finish(new SystemActor(), new DateTimeImmutable()))->toThrow(InvalidTransition::class);
     });
 });
-
-/**
- * @return array<string, mixed>
- */
-function buildEventArguments(): array
-{
-    return [
-        'id' => fake()->numberBetween(1, 1_000),
-        'ownerId' => 1,
-        'name' => fake()->words(3, true),
-        'description' => fake()->sentence(),
-        'location' => fake()->address(),
-        'scheduledAt' => new DateTimeImmutable('+1 month'),
-        'price' => Money::ofCents(25_000),
-        'deposit' => Money::ofCents(5_000),
-        'capacity' => Capacity::ofSpots(10),
-        'remainingSpots' => 10,
-        'status' => EventStatus::Published,
-        'cancellationWindowHours' => 48,
-        'closingReason' => '',
-        'pendingExpiryHours' => 24,
-    ];
-}
 
 describe('Forgotten owner', function (): void {
     it('belongs to nobody once its owner was forgotten', function (): void {

@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Illuminate\Database\Eloquent\MassAssignmentException;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
+use Illuminate\Database\Eloquent\MassAssignmentException;
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\{Booking, Event};
 

@@ -30,7 +30,7 @@ final readonly class ExpirePendingBookingsAction implements PendingBookingsMustE
     {
         $expiredCount = 0;
 
-        // ponytail: scans every pending booking; they expire within a day so they stay few. Filter in SQL if that changes.
+        // Known limit: scans every pending booking; they expire within a day so they stay few. Filter in SQL if that changes.
         foreach ($this->bookingGateway->findPendingBookingIds() as $bookingId) {
             $expired = $this->transactionRunner->run(fn (): ?Booking => $this->expireIfOverdue($bookingId));
 

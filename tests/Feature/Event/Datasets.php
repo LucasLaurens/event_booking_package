@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
+use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\States\EventStatus;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
-use LucasLaurens\EventBooking\Tests\Fixtures\User;
 
 dataset('store_event_success', [
     'new event' => function () {

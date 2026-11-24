@@ -5,8 +5,8 @@ declare(strict_types=1);
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Validator;
 use LucasLaurens\EventBooking\Domain\Exceptions\EventBookingException;
-use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, EventRevision, Money};
 use LucasLaurens\EventBooking\Infrastructure\Validation\EventValidationRules;
+use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, EventRevision, Money};
 
 /**
  * @param array<string, mixed> $data
