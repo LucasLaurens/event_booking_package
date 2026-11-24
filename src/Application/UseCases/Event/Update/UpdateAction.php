@@ -5,13 +5,10 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\UseCases\Event\Update;
 
 use Throwable;
-use Carbon\CarbonImmutable;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
-use LucasLaurens\EventBooking\Domain\Events\EventRescheduled;
-use LucasLaurens\EventBooking\Application\Gateways\EventGateway;
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
-use LucasLaurens\EventBooking\Application\{DomainEventDispatcher, TransactionRunner};
+use LucasLaurens\EventBooking\Application\Ports\{Clock, DomainEventDispatcher, EventGateway, TransactionRunner};
 
 final readonly class UpdateAction implements EventMustBeUpdatable
 {
@@ -19,25 +16,21 @@ final readonly class UpdateAction implements EventMustBeUpdatable
         private EventGateway $eventGateway,
         private TransactionRunner $transactionRunner,
         private DomainEventDispatcher $domainEventDispatcher,
+        private Clock $clock,
     ) {
     }
 
     /** @throws Throwable */
     public function handle(UserActor $owner, EventUpdatingInput $input): EventResponse
     {
-        /** @var array{Event, Event} $versions */
-        $versions = $this->transactionRunner->run(function () use ($owner, $input): array {
-            $event = $this->eventGateway->findForUpdate($input->id);
-            $revised = $event->revise($owner, $input->toDetails(), CarbonImmutable::now());
+        $revised = $this->transactionRunner->run(function () use ($owner, $input): Event {
+            $revised = $this->eventGateway->findForUpdate($input->id)->revise($owner, $input->toDetails(), $this->clock->now());
             $this->eventGateway->save($revised);
 
-            return [$event, $revised];
+            return $revised;
         });
-        [$event, $revised] = $versions;
 
-        if ($revised->hasBeenRescheduledFrom($event)) {
-            $this->domainEventDispatcher->dispatch(new EventRescheduled($revised->id));
-        }
+        $this->domainEventDispatcher->dispatch(...$revised->releaseEvents());
 
         return EventResponse::fromEntity($revised);
     }

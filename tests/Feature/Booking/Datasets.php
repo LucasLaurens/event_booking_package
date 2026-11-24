@@ -5,7 +5,7 @@ declare(strict_types=1);
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Domain\Exceptions\{EventNotYetPassed, InvalidTransition};
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\{Booking, Event};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
 
 dataset('cancel_booking_success', [
     'paid deposit' => [
@@ -38,8 +38,8 @@ dataset('finish_booking_failures', [
 dataset('finish_booking_success', [
     'finish active booking event' => function () {
         $user = User::factory()->create();
-        /** @var Event $event */
-        $event = Event::factory()
+        /** @var EventRecord $event */
+        $event = EventRecord::factory()
             ->for($user, 'owner')
             ->create([
                 'scheduled_at' => now()->copy()->subMonth(),
@@ -48,7 +48,7 @@ dataset('finish_booking_success', [
                 'deposit' => 5_000,
             ]);
 
-        $booking = Booking::factory()
+        $booking = BookingRecord::factory()
             ->for($event, 'event')
             ->for($user, 'user')
             ->create([

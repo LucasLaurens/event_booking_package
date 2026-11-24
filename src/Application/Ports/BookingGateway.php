@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Application\Gateways;
+namespace LucasLaurens\EventBooking\Application\Ports;
 
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
@@ -14,6 +14,8 @@ use LucasLaurens\EventBooking\Domain\States\BookingStatus;
 interface BookingGateway
 {
     public function create(int $eventId, int $userId, Money $total, Money $balance, BookingStatus $status): Booking;
+
+    public function find(int $bookingId): Booking;
 
     /**
      * Loads the booking and keeps it locked until the surrounding transaction ends.

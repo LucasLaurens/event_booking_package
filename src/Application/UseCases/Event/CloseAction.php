@@ -5,13 +5,9 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\UseCases\Event;
 
 use Throwable;
-use Carbon\CarbonImmutable;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
-use LucasLaurens\EventBooking\Domain\Entities\Booking;
-use LucasLaurens\EventBooking\Domain\Events\EventClosed;
-use LucasLaurens\EventBooking\Application\Gateways\{BookingGateway, EventGateway};
-use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingCancelledFactory;
-use LucasLaurens\EventBooking\Application\{DomainEventDispatcher, TransactionRunner};
+use LucasLaurens\EventBooking\Domain\Entities\{Booking, Event};
+use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, Clock, DomainEventDispatcher, EventGateway, TransactionRunner};
 
 /**
  * Closing an event cancels its open bookings in the same transaction; the owner refunds them in full.
@@ -23,19 +19,19 @@ final readonly class CloseAction implements EventMustBeClosable
         private BookingGateway $bookingGateway,
         private TransactionRunner $transactionRunner,
         private DomainEventDispatcher $domainEventDispatcher,
+        private Clock $clock,
     ) {
     }
 
     /** @throws Throwable */
     public function handle(UserActor $owner, int $eventId, string $reason = ''): void
     {
-        /** @var list<Booking> $cancelledBookings */
-        $cancelledBookings = $this->transactionRunner->run(function () use ($owner, $eventId, $reason): array {
+        /** @var array{Event, list<Booking>} $closed */
+        $closed = $this->transactionRunner->run(function () use ($owner, $eventId, $reason): array {
             $event = $this->eventGateway->findForUpdate($eventId);
             $event->close($owner, $reason);
 
-            $now = CarbonImmutable::now();
-
+            $now = $this->clock->now();
             $bookings = $this->bookingGateway->findOpenForEvent($eventId);
 
             foreach ($bookings as $booking) {
@@ -45,13 +41,14 @@ final readonly class CloseAction implements EventMustBeClosable
 
             $this->eventGateway->save($event);
 
-            return $bookings;
+            return [$event, $bookings];
         });
+        [$event, $bookings] = $closed;
 
-        $this->domainEventDispatcher->dispatch(new EventClosed($eventId));
+        $this->domainEventDispatcher->dispatch(...$event->releaseEvents());
 
-        foreach ($cancelledBookings as $booking) {
-            $this->domainEventDispatcher->dispatch(BookingCancelledFactory::createFrom($booking));
+        foreach ($bookings as $booking) {
+            $this->domainEventDispatcher->dispatch(...$booking->releaseEvents());
         }
     }
 }

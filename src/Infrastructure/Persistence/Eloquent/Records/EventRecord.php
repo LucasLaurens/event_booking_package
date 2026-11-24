@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models;
+namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -13,6 +13,11 @@ use LucasLaurens\EventBooking\Database\Factories\EventFactory;
 use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
 
 /**
+ * Storage row, internal to the package: read events through EventQueries and present them from
+ * the responses. A host may still extend it through `event-booking.models` to add behaviour.
+ *
+ * @internal
+ *
  * @property string $name
  * @property string $description
  * @property string $location
@@ -30,7 +35,7 @@ use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
  * @method static EventQueryBuilder query()
  */
 #[UseEloquentBuilder(EventQueryBuilder::class)]
-class Event extends Model
+class EventRecord extends Model
 {
     /** @use HasFactory<EventFactory> */
     use HasFactory;

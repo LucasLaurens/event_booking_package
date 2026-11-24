@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\UseCases\Booking;
 
 use Throwable;
-use Carbon\CarbonImmutable;
+use LucasLaurens\EventBooking\Application\Ports\Clock;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
 use LucasLaurens\EventBooking\Domain\States\BookingStatus;
-use LucasLaurens\EventBooking\Application\Gateways\{BookingGateway, EventGateway};
-use LucasLaurens\EventBooking\Application\{DomainEventDispatcher, TransactionRunner};
+use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway};
+use LucasLaurens\EventBooking\Application\Ports\{DomainEventDispatcher, TransactionRunner};
 
 /**
  * Cancels the bookings whose deposit was not paid in time, each in its own transaction, and gives their spot back.
@@ -22,6 +22,7 @@ final readonly class ExpirePendingBookingsAction implements PendingBookingsMustE
         private EventGateway $eventGateway,
         private TransactionRunner $transactionRunner,
         private DomainEventDispatcher $domainEventDispatcher,
+        private Clock $clock,
     ) {
     }
 
@@ -35,7 +36,7 @@ final readonly class ExpirePendingBookingsAction implements PendingBookingsMustE
             $expired = $this->transactionRunner->run(fn (): ?Booking => $this->expireIfOverdue($bookingId));
 
             if ($expired instanceof Booking) {
-                $this->domainEventDispatcher->dispatch(BookingCancelledFactory::createFrom($expired));
+                $this->domainEventDispatcher->dispatch(...$expired->releaseEvents());
                 ++$expiredCount;
             }
         }
@@ -56,7 +57,7 @@ final readonly class ExpirePendingBookingsAction implements PendingBookingsMustE
 
         $event = $this->eventGateway->findForUpdate($booking->eventId);
 
-        if (! $booking->isOverdue($event, CarbonImmutable::now())) {
+        if (! $booking->isOverdue($event, $this->clock->now())) {
             return null;
         }
 

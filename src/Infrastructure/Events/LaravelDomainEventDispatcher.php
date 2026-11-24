@@ -6,7 +6,7 @@ namespace LucasLaurens\EventBooking\Infrastructure\Events;
 
 use Illuminate\Contracts\Events\Dispatcher;
 use LucasLaurens\EventBooking\Domain\Events\DomainEvent;
-use LucasLaurens\EventBooking\Application\DomainEventDispatcher;
+use LucasLaurens\EventBooking\Application\Ports\DomainEventDispatcher;
 
 final readonly class LaravelDomainEventDispatcher implements DomainEventDispatcher
 {
@@ -15,8 +15,10 @@ final readonly class LaravelDomainEventDispatcher implements DomainEventDispatch
     ) {
     }
 
-    public function dispatch(DomainEvent $event): void
+    public function dispatch(DomainEvent ...$events): void
     {
-        $this->dispatcher->dispatch($event);
+        foreach ($events as $event) {
+            $this->dispatcher->dispatch($event);
+        }
     }
 }

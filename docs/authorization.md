@@ -25,7 +25,7 @@ A refusal raises `NotEventOwner`, `OwnerCannotBook` or `NotBookingParty`.
 
 ## Policies
 
-The package registers `LucasLaurens\EventBooking\Infrastructure\Authorization\EventPolicy` (`view`, `update`, `publish`, `close`, `book`) and `LucasLaurens\EventBooking\Infrastructure\Authorization\BookingPolicy` (`cancel`) for the configured models. They apply **the very rules the actions enforce**, so your interface can ask before acting:
+The package registers `LucasLaurens\EventBooking\Infrastructure\Authorization\EventPolicy` (`view`, `update`, `publish`, `close`, `book`) and `LucasLaurens\EventBooking\Infrastructure\Authorization\BookingPolicy` (`cancel`) for the responses the actions and queries return. They load the event and apply **the very rules the actions enforce**, so your interface can ask before acting:
 
 ```blade
 @can('book', $event)

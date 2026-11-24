@@ -8,14 +8,14 @@ use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Entities\Event as EventEntity;
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
 use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, EventDetails, Money};
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event as EventModel;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\EventRecord;
 
 /**
  * Data Mapper between the Eloquent event row and the domain entity.
  */
 final readonly class EventMapper
 {
-    public function toEntity(EventModel $model): EventEntity
+    public function toEntity(EventRecord $model): EventEntity
     {
         return new EventEntity(
             id: $model->id,
@@ -72,10 +72,7 @@ final readonly class EventMapper
         ];
     }
 
-    /**
-     * Public so a host can present an event it queried itself.
-     */
-    public function toResponse(EventModel $model): EventResponse
+    public function toResponse(EventRecord $model): EventResponse
     {
         return EventResponse::fromEntity($this->toEntity($model));
     }

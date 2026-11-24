@@ -6,11 +6,11 @@ use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use LucasLaurens\EventBooking\Domain\States\EventStatus;
 use LucasLaurens\EventBooking\Application\UseCases\Event\PublishAction;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\EventRecord;
 use LucasLaurens\EventBooking\Domain\Exceptions\{InvalidTransition, NotEventOwner, PastEventNotPublishable};
 
 describe('Publish an event', function (): void {
-    it('successfully publish an event', function (Event $event): void {
+    it('successfully publish an event', function (EventRecord $event): void {
         // Act
         app(PublishAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id);
 
@@ -23,7 +23,7 @@ describe('Publish an event', function (): void {
 
     it('refuses to publish an event that is already published', function (): void {
         // Arrange
-        $event = Event::factory()->create(['state' => EventStatus::Published->value]);
+        $event = EventRecord::factory()->create(['state' => EventStatus::Published->value]);
 
         // Act & Assert
         expect(fn () => app(PublishAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id))
@@ -32,7 +32,7 @@ describe('Publish an event', function (): void {
 
     it('refuses it from someone else than the owner', function (): void {
         // Arrange
-        $event = Event::factory()->create(['state' => EventStatus::Draft]);
+        $event = EventRecord::factory()->create(['state' => EventStatus::Draft]);
         $stranger = User::factory()->create();
 
         // Act & Assert
@@ -42,7 +42,7 @@ describe('Publish an event', function (): void {
 
     it('refuses to publish a draft whose date has passed, saying why', function (): void {
         // Arrange
-        $event = Event::factory()->create(['state' => EventStatus::Draft, 'scheduled_at' => now()->subDay()]);
+        $event = EventRecord::factory()->create(['state' => EventStatus::Draft, 'scheduled_at' => now()->subDay()]);
 
         // Act & Assert
         expect(fn () => app(PublishAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id))

@@ -5,16 +5,16 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\UseCases\Booking\Store;
 
 use Throwable;
-use Carbon\CarbonImmutable;
+use LucasLaurens\EventBooking\Application\Ports\Clock;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
 use LucasLaurens\EventBooking\Domain\States\BookingStatus;
 use LucasLaurens\EventBooking\Domain\Exceptions\AlreadyBooked;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingResponse;
+use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway};
 use LucasLaurens\EventBooking\Domain\Events\{BookingActivated, BookingCreated};
-use LucasLaurens\EventBooking\Application\Gateways\{BookingGateway, EventGateway};
-use LucasLaurens\EventBooking\Application\{DomainEventDispatcher, TransactionRunner};
+use LucasLaurens\EventBooking\Application\Ports\{DomainEventDispatcher, TransactionRunner};
 
 final readonly class StoreAction implements EventBookingMustBeStorable
 {
@@ -23,6 +23,7 @@ final readonly class StoreAction implements EventBookingMustBeStorable
         private BookingGateway $bookingGateway,
         private TransactionRunner $transactionRunner,
         private DomainEventDispatcher $domainEventDispatcher,
+        private Clock $clock,
     ) {
     }
 
@@ -37,7 +38,7 @@ final readonly class StoreAction implements EventBookingMustBeStorable
                 throw AlreadyBooked::forEvent($eventId, $participant->userId);
             }
 
-            $event->reserveSpotFor($participant, CarbonImmutable::now());
+            $event->reserveSpotFor($participant, $this->clock->now());
             $booking = $this->bookingGateway->create(
                 $event->id,
                 $participant->userId,

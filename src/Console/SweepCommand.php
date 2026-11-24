@@ -2,14 +2,12 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Infrastructure\Console;
+namespace LucasLaurens\EventBooking\Console;
 
 use Throwable;
-use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
-use LucasLaurens\EventBooking\Application\Gateways\EventGateway;
-use LucasLaurens\EventBooking\Application\UseCases\Event\EventMustBeFinishable;
+use LucasLaurens\EventBooking\Application\UseCases\Event\DueEventsMustFinish;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\PendingBookingsMustExpire;
 
 /**
@@ -22,18 +20,13 @@ final class SweepCommand extends Command
     protected $description = 'Expire unpaid pending bookings and finish the events whose day is over.';
 
     /** @throws Throwable */
-    public function handle(PendingBookingsMustExpire $expirePendingBookings, EventMustBeFinishable $finishEvent, EventGateway $eventGateway): int
+    public function handle(PendingBookingsMustExpire $expirePendingBookings, DueEventsMustFinish $finishDueEvents): int
     {
         $system = new SystemActor();
         $expiredCount = $expirePendingBookings->handle($system);
+        $finishedCount = $finishDueEvents->handle($system);
 
-        $dueEventIds = $eventGateway->findPublishedEventIdsScheduledBefore(CarbonImmutable::today());
-
-        foreach ($dueEventIds as $eventId) {
-            $finishEvent->handle($system, $eventId);
-        }
-
-        $this->info(sprintf('%d pending booking(s) expired, %d event(s) finished.', $expiredCount, count($dueEventIds)));
+        $this->info(sprintf('%d pending booking(s) expired, %d event(s) finished.', $expiredCount, $finishedCount));
 
         return self::SUCCESS;
     }

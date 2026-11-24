@@ -28,6 +28,10 @@ Refuses: `NotEventOwner`, `EventFrozen` (closed or done), `PriceFrozen`, `Invali
 
 `handle(Actor $actor, int $eventId): void`, by the system or the owner, once the event's day is over: active bookings become done, bookings never paid are cancelled. The sweep command calls it for you. Refuses: `NotEventOwner`, `EventNotYetPassed`, `InvalidTransition`.
 
+### `LucasLaurens\EventBooking\Application\UseCases\Event\FinishDueEventsAction`
+
+`handle(SystemActor $system): int` finishes every published event whose day is over and returns how many. The sweep command calls it for you.
+
 ## Bookings
 
 ### `LucasLaurens\EventBooking\Application\UseCases\Booking\Store\StoreAction`

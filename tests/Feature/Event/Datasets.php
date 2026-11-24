@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\States\EventStatus;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\EventRecord;
 
 dataset('store_event_success', [
     'new event' => function () {
@@ -25,8 +25,8 @@ dataset('store_event_success', [
 dataset('update_event_success', [
     'update owner event' => function () {
         $user = User::factory()->create();
-        /** @var Event $event */
-        $event = Event::factory()
+        /** @var EventRecord $event */
+        $event = EventRecord::factory()
             ->for($user, 'owner')
             ->create([
                 'name' => implode(' ', fake()->words()),
@@ -58,7 +58,7 @@ dataset('close_event_success', [
     'published event' => function () {
         $user = User::factory()->create();
 
-        return Event::factory()
+        return EventRecord::factory()
             ->for($user, 'owner')
             ->create(['state' => EventStatus::Published->value]);
     },
@@ -68,7 +68,7 @@ dataset('publish_event_success', [
     'draft event' => function () {
         $user = User::factory()->create();
 
-        return Event::factory()
+        return EventRecord::factory()
             ->for($user, 'owner')
             ->create();
     },

@@ -9,12 +9,12 @@ use LucasLaurens\EventBooking\Domain\States\EventStatus;
 use LucasLaurens\EventBooking\Domain\Events\EventRescheduled;
 use LucasLaurens\EventBooking\Domain\Exceptions\NotEventOwner;
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\EventRecord;
 use LucasLaurens\EventBooking\Application\UseCases\Event\Update\{EventUpdatingInput, UpdateAction};
 use LucasLaurens\EventBooking\Domain\Exceptions\{EventFrozen, InvalidCapacity, PriceFrozen, ScheduleInPast};
 
 describe('Update an event', function (): void {
-    it('successfully update an existing event', function (Event $event, User $owner, array $updatingData): void {
+    it('successfully update an existing event', function (EventRecord $event, User $owner, array $updatingData): void {
         // Arrange
         $updatingInput = new EventUpdatingInput(
             id: $event->id,
@@ -58,7 +58,7 @@ describe('Update an event', function (): void {
 
     it('refuses an update from someone else than the owner', function (): void {
         // Arrange
-        $event = Event::factory()->create();
+        $event = EventRecord::factory()->create();
         $stranger = User::factory()->create();
         $updatingInput = new EventUpdatingInput(
             id: $event->id,
@@ -79,7 +79,7 @@ describe('Update an event', function (): void {
     it('announces a new date to the participants of a published event and keeps the taken spots', function (): void {
         // Arrange
         EventBus::fake([EventRescheduled::class]);
-        $event = Event::factory()->create(['state' => EventStatus::Published, 'threshold' => 10, 'remaining' => 7, 'scheduled_at' => now()->addMonth()]);
+        $event = EventRecord::factory()->create(['state' => EventStatus::Published, 'threshold' => 10, 'remaining' => 7, 'scheduled_at' => now()->addMonth()]);
 
         // Act
         $response = app(UpdateAction::class)->handle(UserActor::ofUser($event->owner_id), buildUpdatingInput($event, ['scheduledAt' => now()->addMonths(2), 'threshold' => 12]));
@@ -91,7 +91,7 @@ describe('Update an event', function (): void {
 
     it('refuses an update', function (EventStatus $state, int $remaining, array $changes, string $expectedException): void {
         // Arrange
-        $event = Event::factory()->create(['state' => $state, 'threshold' => 10, 'remaining' => $remaining, 'scheduled_at' => now()->addMonth()]);
+        $event = EventRecord::factory()->create(['state' => $state, 'threshold' => 10, 'remaining' => $remaining, 'scheduled_at' => now()->addMonth()]);
 
         // Act & Assert
         expect(fn () => app(UpdateAction::class)->handle(UserActor::ofUser($event->owner_id), buildUpdatingInput($event, $changes)))
@@ -108,7 +108,7 @@ describe('Update an event', function (): void {
 /**
  * @param array<string, mixed> $changes
  */
-function buildUpdatingInput(Event $event, array $changes = []): EventUpdatingInput
+function buildUpdatingInput(EventRecord $event, array $changes = []): EventUpdatingInput
 {
     return new EventUpdatingInput(...[
         'id' => $event->id,

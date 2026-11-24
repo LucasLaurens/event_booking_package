@@ -6,7 +6,7 @@ namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent;
 
 use Closure;
 use Illuminate\Database\ConnectionInterface;
-use LucasLaurens\EventBooking\Application\TransactionRunner;
+use LucasLaurens\EventBooking\Application\Ports\TransactionRunner;
 
 final readonly class DatabaseTransactionRunner implements TransactionRunner
 {
