@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\UseCases\Event;
 
 use Throwable;
-use Carbon\CarbonImmutable;
 use LucasLaurens\EventBooking\Domain\Actors\Actor;
+use LucasLaurens\EventBooking\Application\Ports\Clock;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\States\BookingStatus;
 use LucasLaurens\EventBooking\Domain\Events\{BookingDone, EventDone};
@@ -24,6 +24,7 @@ final readonly class FinishEventAction implements EventMustBeFinishable
         private BookingGateway $bookingGateway,
         private TransactionRunner $transactionRunner,
         private DomainEventDispatcher $domainEventDispatcher,
+        private Clock $clock,
     ) {
     }
 
@@ -32,7 +33,7 @@ final readonly class FinishEventAction implements EventMustBeFinishable
     {
         /** @var list<Booking> $bookings */
         $bookings = $this->transactionRunner->run(function () use ($actor, $eventId): array {
-            $now = CarbonImmutable::now();
+            $now = $this->clock->now();
             $event = $this->eventGateway->findForUpdate($eventId);
             $event->finish($actor, $now);
 

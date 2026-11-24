@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\UseCases\Event;
 
 use Throwable;
-use Carbon\CarbonImmutable;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use LucasLaurens\EventBooking\Domain\Events\EventPublished;
-use LucasLaurens\EventBooking\Application\Ports\EventGateway;
+use LucasLaurens\EventBooking\Application\Ports\{Clock, EventGateway};
 use LucasLaurens\EventBooking\Application\Ports\{DomainEventDispatcher, TransactionRunner};
 
 final readonly class PublishAction implements EventStateMustBeMutable
@@ -17,6 +16,7 @@ final readonly class PublishAction implements EventStateMustBeMutable
         private EventGateway $eventGateway,
         private TransactionRunner $transactionRunner,
         private DomainEventDispatcher $domainEventDispatcher,
+        private Clock $clock,
     ) {
     }
 
@@ -25,7 +25,7 @@ final readonly class PublishAction implements EventStateMustBeMutable
     {
         $this->transactionRunner->run(function () use ($owner, $eventId): void {
             $event = $this->eventGateway->findForUpdate($eventId);
-            $event->publish($owner, CarbonImmutable::now());
+            $event->publish($owner, $this->clock->now());
 
             $this->eventGateway->save($event);
         });

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\UseCases\Event;
 
 use Throwable;
-use Carbon\CarbonImmutable;
+use LucasLaurens\EventBooking\Application\Ports\Clock;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\Events\EventClosed;
@@ -23,6 +23,7 @@ final readonly class CloseAction implements EventMustBeClosable
         private BookingGateway $bookingGateway,
         private TransactionRunner $transactionRunner,
         private DomainEventDispatcher $domainEventDispatcher,
+        private Clock $clock,
     ) {
     }
 
@@ -34,7 +35,7 @@ final readonly class CloseAction implements EventMustBeClosable
             $event = $this->eventGateway->findForUpdate($eventId);
             $event->close($owner, $reason);
 
-            $now = CarbonImmutable::now();
+            $now = $this->clock->now();
 
             $bookings = $this->bookingGateway->findOpenForEvent($eventId);
 
