@@ -40,6 +40,18 @@ _Avoid_: Cut-off, deadline
 What the host owes a participant once their booking is cancelled: everything paid, except when the participant cancels inside the cancellation window.
 _Avoid_: Refund amount, credit
 
+**Payment provider**:
+The service the host application chooses to move money; the package never names one.
+_Avoid_: PSP, processor
+
+**Payment**:
+Money a participant pays for a booking, from the moment it is asked for until the payment provider reports it succeeded or failed. A booking may see several payments when one fails and the participant tries again.
+_Avoid_: Transaction, charge
+
+**Refund**:
+Money handed back to a participant for a cancelled booking, up to the refund due.
+_Avoid_: Credit, reimbursement
+
 **Pending expiry**:
 The delay after which a booking whose deposit is still unpaid is cancelled to free its spot.
 _Avoid_: Timeout, hold
