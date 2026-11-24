@@ -34,3 +34,21 @@ describe('Booking status transitions', function (): void {
         'cancelled to active' => [BookingStatus::Cancelled, BookingStatus::Active, false],
     ]);
 });
+
+describe('Final and open statuses', function (): void {
+    it('freezes closed and done events', function (EventStatus $status, bool $final): void {
+        // Act & Assert
+        expect($status->isFinal())->toBe($final);
+    })->with([
+        'draft' => [EventStatus::Draft, false],
+        'published' => [EventStatus::Published, false],
+        'closed' => [EventStatus::Closed, true],
+        'done' => [EventStatus::Done, true],
+    ]);
+
+    it('counts pending and active bookings as open', function (): void {
+        // Act & Assert
+        expect(BookingStatus::listOpen())->toBe([BookingStatus::Pending, BookingStatus::Active]);
+    });
+});
+

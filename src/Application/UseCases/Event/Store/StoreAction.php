@@ -24,14 +24,14 @@ final readonly class StoreAction implements EventMustBeStorable
     /** @throws Throwable */
     public function handle(UserActor $owner, EventStoringInput $input): EventResponse
     {
-        $revision = $input->toRevision(
+        $details = $input->toDetails(
             $this->hostSettings->resolveDefaultCancellationWindowHours(),
             $this->hostSettings->resolveDefaultPendingExpiryHours(),
         );
-        $revision->ensureScheduledAfter(CarbonImmutable::now());
+        $details->ensureScheduledAfter(CarbonImmutable::now());
 
         return EventResponse::fromEntity(
-            $this->transactionRunner->run(fn (): Event => $this->eventGateway->create($revision, $owner->userId)),
+            $this->transactionRunner->run(fn (): Event => $this->eventGateway->create($details, $owner->userId)),
         );
     }
 }

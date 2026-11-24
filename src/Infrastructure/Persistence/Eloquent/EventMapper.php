@@ -7,7 +7,7 @@ namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent;
 use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Entities\Event as EventEntity;
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
-use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, EventRevision, Money};
+use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, EventDetails, Money};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\Event as EventModel;
 
 /**
@@ -20,18 +20,20 @@ final readonly class EventMapper
         return new EventEntity(
             id: $model->id,
             ownerId: $model->owner_id,
-            name: $model->name,
-            description: $model->description,
-            location: $model->location,
-            scheduledAt: $model->scheduled_at->toImmutable(),
-            price: Money::ofCents($model->price),
-            deposit: Money::ofCents($model->deposit),
-            capacity: Capacity::ofSpots($model->threshold),
+            details: new EventDetails(
+                name: $model->name,
+                description: $model->description,
+                location: $model->location,
+                scheduledAt: $model->scheduled_at->toImmutable(),
+                price: Money::ofCents($model->price),
+                deposit: Money::ofCents($model->deposit),
+                capacity: Capacity::ofSpots($model->threshold),
+                cancellationWindowHours: $model->cancellation_window_hours,
+                pendingExpiryHours: $model->pending_expiry_hours,
+            ),
             remainingSpots: $model->remaining,
             status: $model->state,
-            cancellationWindowHours: $model->cancellation_window_hours,
             closingReason: $model->closing_reason,
-            pendingExpiryHours: $model->pending_expiry_hours,
         );
     }
 
@@ -40,38 +42,30 @@ final readonly class EventMapper
      *
      * @return array<string, int|string|DateTimeImmutable>
      */
-    public function toRevisionAttributes(EventRevision $revision): array
+    public function toDetailsAttributes(EventDetails $details): array
     {
         return [
-            'name' => $revision->name,
-            'description' => $revision->description,
-            'location' => $revision->location,
-            'scheduled_at' => $revision->scheduledAt,
-            'price' => $revision->price->cents,
-            'deposit' => $revision->deposit->cents,
-            'threshold' => $revision->capacity->spots,
-            'cancellation_window_hours' => $revision->cancellationWindowHours,
-            'pending_expiry_hours' => $revision->pendingExpiryHours,
+            'name' => $details->name,
+            'description' => $details->description,
+            'location' => $details->location,
+            'scheduled_at' => $details->scheduledAt,
+            'price' => $details->price->cents,
+            'deposit' => $details->deposit->cents,
+            'threshold' => $details->capacity->spots,
+            'cancellation_window_hours' => $details->cancellationWindowHours,
+            'pending_expiry_hours' => $details->pendingExpiryHours,
         ];
     }
 
     /**
-     * The columns a domain operation may change on an existing event.
+     * Every column a domain operation may change on an existing event.
      *
      * @return array<string, int|string|DateTimeImmutable>
      */
     public function toChangedAttributes(EventEntity $event): array
     {
         return [
-            'name' => $event->name,
-            'description' => $event->description,
-            'location' => $event->location,
-            'scheduled_at' => $event->scheduledAt,
-            'price' => $event->price->cents,
-            'deposit' => $event->deposit->cents,
-            'threshold' => $event->capacity->spots,
-            'cancellation_window_hours' => $event->cancellationWindowHours,
-            'pending_expiry_hours' => $event->pendingExpiryHours,
+            ...$this->toDetailsAttributes($event->details),
             'state' => $event->getStatus()->value,
             'remaining' => $event->getRemainingSpots(),
             'closing_reason' => $event->getClosingReason(),
