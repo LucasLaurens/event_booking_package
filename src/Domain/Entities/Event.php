@@ -8,8 +8,8 @@ use DateInterval;
 use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Actors\Actor;
 use LucasLaurens\EventBooking\Domain\ValueObjects\{EventDetails, Money};
-use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
-use LucasLaurens\EventBooking\Domain\Events\{EventClosed, EventDone, EventPublished, EventRescheduled};
+use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus};
+use LucasLaurens\EventBooking\Domain\DomainEvents\{EventClosed, EventDone, EventPublished, EventRescheduled};
 use LucasLaurens\EventBooking\Domain\Exceptions\{DepositMismatch, EventAlreadyPassed, EventFrozen, EventFullyBooked, EventNotBookable, EventNotYetPassed, InvalidCapacity, InvalidTransition, NotEventOwner, OwnerCannotBook, PastEventNotPublishable, PriceFrozen};
 
 /**

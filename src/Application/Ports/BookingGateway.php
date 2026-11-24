@@ -6,14 +6,14 @@ namespace LucasLaurens\EventBooking\Application\Ports;
 
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
-use LucasLaurens\EventBooking\Domain\States\BookingStatus;
+use LucasLaurens\EventBooking\Domain\Statuses\BookingStatus;
 
 /**
  * @internal
  */
 interface BookingGateway
 {
-    public function create(int $eventId, int $userId, Money $total, Money $balance, BookingStatus $status): Booking;
+    public function create(int $eventId, int $userId, Money $amountPaid, Money $balance, BookingStatus $status): Booking;
 
     public function find(int $bookingId): Booking;
 

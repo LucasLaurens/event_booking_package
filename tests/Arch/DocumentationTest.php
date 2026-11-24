@@ -33,7 +33,7 @@ test('every action is documented', function (): void {
 
 test('every public domain event is documented', function (): void {
     // Arrange
-    $events = array_diff(listShortClassNames('Domain/Events'), ['DomainEvent']);
+    $events = array_diff(listShortClassNames('Domain/DomainEvents'), ['DomainEvent']);
 
     // Act
     $undocumented = array_filter($events, fn (string $event): bool => ! str_contains(readDoc('events.md'), $event));

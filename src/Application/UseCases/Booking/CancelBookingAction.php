@@ -11,7 +11,7 @@ use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway};
 use LucasLaurens\EventBooking\Application\Ports\{DomainEventDispatcher, TransactionRunner};
 
-final readonly class CancelAction implements BookingStateMustBeMutable
+final readonly class CancelBookingAction implements BookingMustBeCancellable
 {
     public function __construct(
         private BookingGateway $bookingGateway,

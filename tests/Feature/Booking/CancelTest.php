@@ -5,9 +5,9 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Event as EventBus;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
-use LucasLaurens\EventBooking\Domain\Events\BookingCancelled;
-use LucasLaurens\EventBooking\Application\UseCases\Booking\CancelAction;
-use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
+use LucasLaurens\EventBooking\Domain\DomainEvents\BookingCancelled;
+use LucasLaurens\EventBooking\Application\UseCases\Booking\CancelBookingAction;
+use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Domain\Exceptions\{InvalidTransition, NotBookingParty};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
 
@@ -37,7 +37,7 @@ describe('Cancel an event booking', function (): void {
         $reason = fake()->sentence();
 
         // Act
-        app(CancelAction::class)->handle(UserActor::ofUser($booking->user_id), $booking->id, $reason);
+        app(CancelBookingAction::class)->handle(UserActor::ofUser($booking->user_id), $booking->id, $reason);
 
         // Assert
         $this->assertDatabaseHas('bookings', [
@@ -54,7 +54,7 @@ describe('Cancel an event booking', function (): void {
         $booking = createBookedEvent('+1 day');
 
         // Act
-        app(CancelAction::class)->handle(UserActor::ofUser($booking->user_id), $booking->id);
+        app(CancelBookingAction::class)->handle(UserActor::ofUser($booking->user_id), $booking->id);
 
         // Assert
         $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'state' => BookingStatus::Cancelled->value, 'refund_due' => 0]);
@@ -66,7 +66,7 @@ describe('Cancel an event booking', function (): void {
         $booking = createBookedEvent('+1 day');
 
         // Act
-        app(CancelAction::class)->handle(UserActor::ofUser($booking->event->owner_id), $booking->id);
+        app(CancelBookingAction::class)->handle(UserActor::ofUser($booking->event->owner_id), $booking->id);
 
         // Assert
         $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'state' => BookingStatus::Cancelled->value, 'refund_due' => 5_000]);
@@ -77,7 +77,7 @@ describe('Cancel an event booking', function (): void {
         $booking = createBookedEvent('+5 days', BookingStatus::Pending);
 
         // Act
-        app(CancelAction::class)->handle(UserActor::ofUser($booking->user_id), $booking->id);
+        app(CancelBookingAction::class)->handle(UserActor::ofUser($booking->user_id), $booking->id);
 
         // Assert
         $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'state' => BookingStatus::Cancelled->value, 'refund_due' => 0]);
@@ -90,7 +90,7 @@ describe('Cancel an event booking', function (): void {
         $reason = fake()->sentence();
 
         // Act
-        app(CancelAction::class)->handle(UserActor::ofUser($booking->user_id), $booking->id, $reason);
+        app(CancelBookingAction::class)->handle(UserActor::ofUser($booking->user_id), $booking->id, $reason);
 
         // Assert
         EventBus::assertDispatched(BookingCancelled::class, fn (BookingCancelled $cancelled): bool => $cancelled->bookingId === $booking->id
@@ -104,7 +104,7 @@ describe('Cancel an event booking', function (): void {
         $booking = $buildBooking();
 
         // Act & Assert
-        expect(fn () => app(CancelAction::class)->handle($resolveActor($booking), $booking->id))->toThrow($expectedException);
+        expect(fn () => app(CancelBookingAction::class)->handle($resolveActor($booking), $booking->id))->toThrow($expectedException);
     })->with([
         'from someone unrelated' => [fn () => createBookedEvent('+5 days'), fn () => UserActor::ofUser(User::factory()->create()->id), NotBookingParty::class],
         'of a finished booking' => [fn () => createBookedEvent('+5 days', BookingStatus::Done), fn (BookingRecord $booking) => UserActor::ofUser($booking->user_id), InvalidTransition::class],

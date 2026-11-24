@@ -5,12 +5,14 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Event as EventBus;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\Actors\{SystemActor, UserActor};
-use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
-use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\StoreAction;
-use LucasLaurens\EventBooking\Application\UseCases\Event\{CloseAction, PublishAction};
+use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus};
+use LucasLaurens\EventBooking\Application\UseCases\Booking\BookEventAction;
+use LucasLaurens\EventBooking\Application\UseCases\Event\CloseEventAction;
+use LucasLaurens\EventBooking\Application\UseCases\Event\PublishEventAction;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
-use LucasLaurens\EventBooking\Application\UseCases\Booking\{CancelAction, RecordDepositPaymentAction};
-use LucasLaurens\EventBooking\Domain\Events\{BookingActivated, BookingCancelled, BookingCreated, EventClosed, EventPublished};
+use LucasLaurens\EventBooking\Application\UseCases\Booking\CancelBookingAction;
+use LucasLaurens\EventBooking\Application\UseCases\Booking\RecordDepositPaymentAction;
+use LucasLaurens\EventBooking\Domain\DomainEvents\{BookingActivated, BookingCancelled, BookingCreated, EventClosed, EventPublished};
 
 describe('Public domain events', function (): void {
     it('announces a published event', function (): void {
@@ -19,7 +21,7 @@ describe('Public domain events', function (): void {
         $event = EventRecord::factory()->create(['state' => EventStatus::Draft]);
 
         // Act
-        app(PublishAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id);
+        app(PublishEventAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id);
 
         // Assert
         EventBus::assertDispatched(EventPublished::class, fn (EventPublished $published): bool => $published->eventId === $event->id);
@@ -31,7 +33,7 @@ describe('Public domain events', function (): void {
         $event = EventRecord::factory()->create(['state' => EventStatus::Published]);
 
         // Act
-        rescue(fn () => app(PublishAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id), report: false);
+        rescue(fn () => app(PublishEventAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id), report: false);
 
         // Assert
         EventBus::assertNotDispatched(EventPublished::class);
@@ -43,7 +45,7 @@ describe('Public domain events', function (): void {
         $event = EventRecord::factory()->create(['state' => EventStatus::Published]);
 
         // Act
-        app(CloseAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id);
+        app(CloseEventAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id);
 
         // Assert
         EventBus::assertDispatched(EventClosed::class, fn (EventClosed $closed): bool => $closed->eventId === $event->id);
@@ -56,7 +58,7 @@ describe('Public domain events', function (): void {
         $participant = User::factory()->create();
 
         // Act
-        $booking = app(StoreAction::class)->handle(UserActor::ofUser($participant->id), $event->id);
+        $booking = app(BookEventAction::class)->handle(UserActor::ofUser($participant->id), $event->id);
 
         // Assert
         EventBus::assertDispatched(BookingCreated::class, fn (BookingCreated $created): bool => $created->bookingId === $booking->id && $created->eventId === $event->id && $created->userId === $participant->id);
@@ -82,7 +84,7 @@ describe('Public domain events', function (): void {
         $booking = BookingRecord::factory()->create(['state' => BookingStatus::Active]);
 
         // Act
-        app(CancelAction::class)->handle(UserActor::ofUser($booking->user_id), $booking->id);
+        app(CancelBookingAction::class)->handle(UserActor::ofUser($booking->user_id), $booking->id);
 
         // Assert
         EventBus::assertDispatched(BookingCancelled::class, fn (BookingCancelled $cancelled): bool => $cancelled->bookingId === $booking->id && $cancelled->eventId === $booking->event_id);

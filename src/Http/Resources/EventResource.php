@@ -29,9 +29,9 @@ final class EventResource extends JsonResource
             'scheduled_at' => $event->scheduledAt->toIso8601String(),
             'price' => $event->price,
             'deposit' => $event->deposit,
-            'capacity' => $event->threshold,
-            'remaining_spots' => $event->remaining,
-            'state' => $event->state->value,
+            'capacity' => $event->capacity,
+            'remaining_spots' => $event->remainingSpots,
+            'status' => $event->status->value,
             'cancellation_window_hours' => $event->cancellationWindowHours,
             'pending_expiry_hours' => $event->pendingExpiryHours,
         ];

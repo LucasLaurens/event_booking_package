@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Event as EventBus;
-use LucasLaurens\EventBooking\Domain\Events\EventDone;
-use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
+use LucasLaurens\EventBooking\Domain\DomainEvents\EventDone;
+use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
 
 describe('Sweep command', function (): void {

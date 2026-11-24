@@ -48,7 +48,7 @@ final class EventValidationRules
             'scheduled_at' => ['required', 'date', 'after:now'],
             'price' => ['required', 'integer', 'min:' . Money::MIN_CENTS],
             'deposit' => ['required', 'integer', 'min:' . Money::MIN_CENTS, 'lte:price'],
-            'threshold' => ['required', 'integer', 'min:' . Capacity::MIN_SPOTS],
+            'capacity' => ['required', 'integer', 'min:' . Capacity::MIN_SPOTS],
         ];
     }
 }

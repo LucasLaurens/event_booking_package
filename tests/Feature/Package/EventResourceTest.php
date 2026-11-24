@@ -25,7 +25,7 @@ describe('Event resource', function (): void {
             'deposit' => $event->deposit,
             'capacity' => $event->threshold,
             'remaining_spots' => $event->remaining,
-            'state' => $event->state->value,
+            'status' => $event->state->value,
         ]);
     });
 });

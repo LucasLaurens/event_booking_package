@@ -19,7 +19,7 @@ final readonly class BookingMapper
             id: $model->id,
             eventId: $model->event_id,
             userId: $model->user_id,
-            total: Money::ofCents($model->total),
+            amountPaid: Money::ofCents($model->total),
             balance: Money::ofCents($model->remaining),
             status: $model->state,
             cancellationReason: $model->cancellation_reason,
@@ -37,7 +37,7 @@ final readonly class BookingMapper
     {
         return [
             'state' => $booking->getStatus()->value,
-            'total' => $booking->getTotal()->cents,
+            'total' => $booking->getAmountPaid()->cents,
             'remaining' => $booking->getBalance()->cents,
             'cancellation_reason' => $booking->getCancellationReason(),
             'refund_due' => $booking->getRefundDue()->cents,

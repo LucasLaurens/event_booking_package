@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Application\UseCases\Event\Store;
+namespace LucasLaurens\EventBooking\Application\UseCases\Event;
 
 use Carbon\CarbonInterface;
 use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, EventDetails, Money};
 
-final readonly class EventStoringInput
+final readonly class CreateEventInput
 {
     public function __construct(
         public string $name,
         public CarbonInterface $scheduledAt,
         public int $price,
         public int $deposit,
-        public int $threshold,
+        public int $capacity,
         public string $description = '',
         public string $location = '',
         /** Hours before the event during which a participant who cancels is not refunded; null keeps the host's default. */
@@ -33,7 +33,7 @@ final readonly class EventStoringInput
             scheduledAt: $this->scheduledAt->toDateTimeImmutable(),
             price: Money::ofCents($this->price),
             deposit: Money::ofCents($this->deposit),
-            capacity: Capacity::ofSpots($this->threshold),
+            capacity: Capacity::ofSpots($this->capacity),
             cancellationWindowHours: $this->cancellationWindowHours ?? $defaultCancellationWindowHours,
             pendingExpiryHours: $this->pendingExpiryHours ?? $defaultPendingExpiryHours,
         );

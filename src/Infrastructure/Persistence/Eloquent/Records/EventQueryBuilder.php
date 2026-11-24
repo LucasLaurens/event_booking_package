@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records;
 
 use Illuminate\Database\Eloquent\Builder;
-use LucasLaurens\EventBooking\Domain\States\EventStatus;
+use LucasLaurens\EventBooking\Domain\Statuses\EventStatus;
 
 /**
  * @extends Builder<EventRecord>

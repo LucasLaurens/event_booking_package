@@ -12,7 +12,7 @@ use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, Clock, DomainEv
 /**
  * Closing an event cancels its open bookings in the same transaction; the owner refunds them in full.
  */
-final readonly class CloseAction implements EventMustBeClosable
+final readonly class CloseEventAction implements EventMustBeClosable
 {
     public function __construct(
         private EventGateway $eventGateway,

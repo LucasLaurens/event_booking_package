@@ -5,11 +5,12 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Event as EventBus;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
-use LucasLaurens\EventBooking\Domain\Events\BookingActivated;
-use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
-use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\StoreAction;
+use LucasLaurens\EventBooking\Domain\DomainEvents\BookingActivated;
+use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus};
+use LucasLaurens\EventBooking\Application\UseCases\Booking\BookEventAction;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\EventRecord;
-use LucasLaurens\EventBooking\Application\UseCases\Booking\{BookingResponse, CancelAction};
+use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingResponse;
+use LucasLaurens\EventBooking\Application\UseCases\Booking\CancelBookingAction;
 use LucasLaurens\EventBooking\Domain\Exceptions\{AlreadyBooked, EventAlreadyPassed, EventFullyBooked, EventNotBookable, OwnerCannotBook};
 
 describe('Store an event booking', function (): void {
@@ -19,15 +20,15 @@ describe('Store an event booking', function (): void {
         $participant = User::factory()->create();
 
         // Act
-        $response = app(StoreAction::class)->handle(UserActor::ofUser($participant->id), $event->id);
+        $response = app(BookEventAction::class)->handle(UserActor::ofUser($participant->id), $event->id);
 
         // Assert
         expect($response)->toBeInstanceOf(BookingResponse::class)
             ->and($response->eventId)->toBe($event->id)
             ->and($response->userId)->toBe($participant->id)
-            ->and($response->total)->toBe(0)
-            ->and($response->remaining)->toBe($event->price)
-            ->and($response->state)->toBe(BookingStatus::Pending);
+            ->and($response->amountPaid)->toBe(0)
+            ->and($response->balance)->toBe($event->price)
+            ->and($response->status)->toBe(BookingStatus::Pending);
         $this->assertDatabaseHas('events', ['id' => $event->id, 'remaining' => 9]);
         $this->assertDatabaseHas('bookings', [
             'id' => $response->id,
@@ -42,7 +43,7 @@ describe('Store an event booking', function (): void {
         $participant = User::factory()->create();
 
         // Act & Assert
-        expect(fn () => app(StoreAction::class)->handle(UserActor::ofUser($participant->id), $event->id))
+        expect(fn () => app(BookEventAction::class)->handle(UserActor::ofUser($participant->id), $event->id))
             ->toThrow($expectedException);
     })->with([
         'event already passed' => [fn () => EventRecord::factory()->create(['state' => EventStatus::Published, 'scheduled_at' => now()->subYear()]), EventAlreadyPassed::class],
@@ -55,7 +56,7 @@ describe('Store an event booking', function (): void {
         $event = EventRecord::factory()->create(['state' => EventStatus::Published]);
 
         // Act & Assert
-        expect(fn () => app(StoreAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id))
+        expect(fn () => app(BookEventAction::class)->handle(UserActor::ofUser($event->owner_id), $event->id))
             ->toThrow(OwnerCannotBook::class);
     });
 
@@ -63,26 +64,26 @@ describe('Store an event booking', function (): void {
         // Arrange
         $event = EventRecord::factory()->create(['state' => EventStatus::Published]);
         $participant = UserActor::ofUser(User::factory()->create()->id);
-        app(StoreAction::class)->handle($participant, $event->id);
+        app(BookEventAction::class)->handle($participant, $event->id);
 
         // Act & Assert
-        expect(fn () => app(StoreAction::class)->handle($participant, $event->id))->toThrow(AlreadyBooked::class);
+        expect(fn () => app(BookEventAction::class)->handle($participant, $event->id))->toThrow(AlreadyBooked::class);
     });
 
     it('lets a participant book again after cancelling, and lets someone else book too', function (): void {
         // Arrange
         $event = EventRecord::factory()->create(['state' => EventStatus::Published, 'scheduled_at' => now()->addMonth()]);
         $participant = UserActor::ofUser(User::factory()->create()->id);
-        $first = app(StoreAction::class)->handle($participant, $event->id);
-        app(CancelAction::class)->handle($participant, $first->id);
+        $first = app(BookEventAction::class)->handle($participant, $event->id);
+        app(CancelBookingAction::class)->handle($participant, $first->id);
 
         // Act
-        $again = app(StoreAction::class)->handle($participant, $event->id);
-        $other = app(StoreAction::class)->handle(UserActor::ofUser(User::factory()->create()->id), $event->id);
+        $again = app(BookEventAction::class)->handle($participant, $event->id);
+        $other = app(BookEventAction::class)->handle(UserActor::ofUser(User::factory()->create()->id), $event->id);
 
         // Assert
-        expect($again->state)->toBe(BookingStatus::Pending)
-            ->and($other->state)->toBe(BookingStatus::Pending);
+        expect($again->status)->toBe(BookingStatus::Pending)
+            ->and($other->status)->toBe(BookingStatus::Pending);
     });
 
     it('activates the booking straight away when the event asks no deposit', function (): void {
@@ -92,10 +93,10 @@ describe('Store an event booking', function (): void {
         $participant = User::factory()->create();
 
         // Act
-        $response = app(StoreAction::class)->handle(UserActor::ofUser($participant->id), $event->id);
+        $response = app(BookEventAction::class)->handle(UserActor::ofUser($participant->id), $event->id);
 
         // Assert
-        expect($response->state)->toBe(BookingStatus::Active);
+        expect($response->status)->toBe(BookingStatus::Active);
         EventBus::assertDispatched(BookingActivated::class, fn (BookingActivated $activated): bool => $activated->bookingId === $response->id);
     });
 
@@ -106,7 +107,7 @@ describe('Store an event booking', function (): void {
         $participant = UserActor::ofUser(User::factory()->create()->id);
 
         // Act & Assert
-        expect(app(StoreAction::class)->handle($participant, $laterToday->id)->state)->toBe(BookingStatus::Pending)
-            ->and(fn () => app(StoreAction::class)->handle($participant, $startedAnHourAgo->id))->toThrow(EventAlreadyPassed::class);
+        expect(app(BookEventAction::class)->handle($participant, $laterToday->id)->status)->toBe(BookingStatus::Pending)
+            ->and(fn () => app(BookEventAction::class)->handle($participant, $startedAnHourAgo->id))->toThrow(EventAlreadyPassed::class);
     });
 });

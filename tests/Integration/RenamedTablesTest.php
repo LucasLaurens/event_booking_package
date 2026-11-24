@@ -6,7 +6,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use LucasLaurens\EventBooking\Tests\Integration\RenamedTablesTestCase;
-use LucasLaurens\EventBooking\Application\UseCases\Event\Store\{EventStoringInput, StoreAction};
+use LucasLaurens\EventBooking\Application\UseCases\Event\CreateEventInput;
+use LucasLaurens\EventBooking\Application\UseCases\Event\CreateEventAction;
 
 uses(RenamedTablesTestCase::class, RefreshDatabase::class);
 
@@ -16,12 +17,12 @@ it('stores events in the table the host configured', function (): void {
     $name = fake()->words(3, true);
 
     // Act
-    app(StoreAction::class)->handle(UserActor::ofUser($owner->id), new EventStoringInput(
+    app(CreateEventAction::class)->handle(UserActor::ofUser($owner->id), new CreateEventInput(
         name: $name,
         scheduledAt: now()->addMonth(),
         price: fake()->numberBetween(2_500, 5_000),
         deposit: fake()->numberBetween(500, 2_000),
-        threshold: 10,
+        capacity: 10,
     ));
 
     // Assert

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Infrastructure\Events;
 
 use Illuminate\Contracts\Events\Dispatcher;
-use LucasLaurens\EventBooking\Domain\Events\DomainEvent;
+use LucasLaurens\EventBooking\Domain\DomainEvents\DomainEvent;
 use LucasLaurens\EventBooking\Application\Ports\DomainEventDispatcher;
 
 final readonly class LaravelDomainEventDispatcher implements DomainEventDispatcher

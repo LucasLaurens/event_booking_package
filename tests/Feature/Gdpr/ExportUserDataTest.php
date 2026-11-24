@@ -5,7 +5,8 @@ declare(strict_types=1);
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
-use LucasLaurens\EventBooking\Application\UseCases\Gdpr\{ExportUserDataAction, UserDataExport};
+use LucasLaurens\EventBooking\Application\UseCases\Gdpr\ExportUserDataAction;
+use LucasLaurens\EventBooking\Application\UseCases\Gdpr\UserDataExport;
 
 describe('Export user data', function (): void {
     it('returns the bookings and the events of the user, nothing of anyone else', function (): void {
