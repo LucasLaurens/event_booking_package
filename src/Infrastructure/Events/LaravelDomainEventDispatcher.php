@@ -15,8 +15,10 @@ final readonly class LaravelDomainEventDispatcher implements DomainEventDispatch
     ) {
     }
 
-    public function dispatch(DomainEvent $event): void
+    public function dispatch(DomainEvent ...$events): void
     {
-        $this->dispatcher->dispatch($event);
+        foreach ($events as $event) {
+            $this->dispatcher->dispatch($event);
+        }
     }
 }

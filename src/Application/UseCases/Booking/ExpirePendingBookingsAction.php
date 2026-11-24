@@ -36,7 +36,7 @@ final readonly class ExpirePendingBookingsAction implements PendingBookingsMustE
             $expired = $this->transactionRunner->run(fn (): ?Booking => $this->expireIfOverdue($bookingId));
 
             if ($expired instanceof Booking) {
-                $this->domainEventDispatcher->dispatch(BookingCancelledFactory::createFrom($expired));
+                $this->domainEventDispatcher->dispatch(...$expired->releaseEvents());
                 ++$expiredCount;
             }
         }

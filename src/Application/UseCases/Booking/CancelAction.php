@@ -37,6 +37,6 @@ final readonly class CancelAction implements BookingStateMustBeMutable
             return $booking;
         });
 
-        $this->domainEventDispatcher->dispatch(BookingCancelledFactory::createFrom($booking));
+        $this->domainEventDispatcher->dispatch(...$booking->releaseEvents());
     }
 }
