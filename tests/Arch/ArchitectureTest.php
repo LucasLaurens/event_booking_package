@@ -40,22 +40,22 @@ arch('the Application layer depends on no Infrastructure nor database facade')
     ]);
 
 arch('states are enums owning their transition table')
-    ->expect('LucasLaurens\EventBooking\Domain\States')
+    ->expect('LucasLaurens\EventBooking\Domain\Statuses')
     ->toBeEnums()
-    ->ignoring('LucasLaurens\EventBooking\Domain\States\HasTransitionTable');
+    ->ignoring('LucasLaurens\EventBooking\Domain\Statuses\HasTransitionTable');
 
 arch('the package does not depend on spatie/laravel-model-states')
     ->expect('LucasLaurens\EventBooking')
     ->not->toUse('Spatie\ModelStates');
 
 arch('domain events are immutable')
-    ->expect('LucasLaurens\EventBooking\Domain\Events')
+    ->expect('LucasLaurens\EventBooking\Domain\DomainEvents')
     ->classes()
     ->toBeReadonly()
-    ->toImplement('LucasLaurens\EventBooking\Domain\Events\DomainEvent');
+    ->toImplement('LucasLaurens\EventBooking\Domain\DomainEvents\DomainEvent');
 
 arch('domain events are free of Laravel')
-    ->expect('LucasLaurens\EventBooking\Domain\Events')
+    ->expect('LucasLaurens\EventBooking\Domain\DomainEvents')
     ->not->toUse('Illuminate');
 
 arch('the Domain depends on nothing outside itself')

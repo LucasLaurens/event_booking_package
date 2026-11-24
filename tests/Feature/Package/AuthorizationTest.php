@@ -5,7 +5,7 @@ declare(strict_types=1);
 use LucasLaurens\EventBooking\Application\Queries\EventQueries;
 use Illuminate\Support\Facades\Gate;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
-use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
+use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
 
 describe('Policies', function (): void {

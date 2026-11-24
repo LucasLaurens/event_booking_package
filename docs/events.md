@@ -1,10 +1,10 @@
 # Events
 
-The actions announce what happened **after their transaction committed**, as plain objects implementing `LucasLaurens\EventBooking\Domain\Events\DomainEvent`. Listen to them with Laravel's dispatcher:
+The actions announce what happened **after their transaction committed**, as plain objects implementing `LucasLaurens\EventBooking\Domain\DomainEvents\DomainEvent`. Listen to them with Laravel's dispatcher:
 
 ```php
 use Illuminate\Support\Facades\Event;
-use LucasLaurens\EventBooking\Domain\Events\BookingCancelled;
+use LucasLaurens\EventBooking\Domain\DomainEvents\BookingCancelled;
 
 Event::listen(function (BookingCancelled $cancelled): void {
     if ($cancelled->refundDueCents > 0) {

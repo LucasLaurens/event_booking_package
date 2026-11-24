@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Domain\States;
+namespace LucasLaurens\EventBooking\Domain\Statuses;
 
 /**
  * Shared by the status enums: each declares where it may go, this trait answers from that table.

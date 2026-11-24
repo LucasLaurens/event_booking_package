@@ -5,7 +5,7 @@ declare(strict_types=1);
 use LucasLaurens\EventBooking\Tests\TestCase;
 use LucasLaurens\EventBooking\Domain\Entities\{Booking, Event};
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
-use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
+use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, EventDetails, Money};
 
 pest()->extend(TestCase::class)
@@ -83,7 +83,7 @@ function buildBooking(BookingStatus $status, int $paid = 5_000, string $createdA
         id: fake()->numberBetween(1, 1_000),
         eventId: fake()->numberBetween(1, 1_000),
         userId: PARTICIPANT_ID,
-        total: Money::ofCents($paid),
+        amountPaid: Money::ofCents($paid),
         balance: Money::ofCents(25_000 - $paid),
         status: $status,
         cancellationReason: '',

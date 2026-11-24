@@ -6,7 +6,7 @@ namespace LucasLaurens\EventBooking\Application\UseCases\Event;
 
 use Throwable;
 use LucasLaurens\EventBooking\Domain\Actors\Actor;
-use LucasLaurens\EventBooking\Domain\States\BookingStatus;
+use LucasLaurens\EventBooking\Domain\Statuses\BookingStatus;
 use LucasLaurens\EventBooking\Domain\Entities\{Booking, Event};
 use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, Clock, DomainEventDispatcher, EventGateway, TransactionRunner};
 

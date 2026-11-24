@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace LucasLaurens\EventBooking\Domain\Events;
+namespace LucasLaurens\EventBooking\Domain\DomainEvents;
 
 /**
  * A participant booked an event.

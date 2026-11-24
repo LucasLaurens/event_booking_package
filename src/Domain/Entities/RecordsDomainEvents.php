@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Domain\Entities;
 
-use LucasLaurens\EventBooking\Domain\Events\DomainEvent;
+use LucasLaurens\EventBooking\Domain\DomainEvents\DomainEvent;
 
 /**
  * An entity remembers what happened to it; the use case announces it once the change is saved.

@@ -6,7 +6,7 @@ namespace LucasLaurens\EventBooking\Application\UseCases\Booking;
 
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 
-interface BookingStateMustBeMutable
+interface BookingMustBeCancellable
 {
     public function handle(UserActor $actor, int $bookingId, string $reason = ''): void;
 }

@@ -6,12 +6,12 @@ namespace LucasLaurens\EventBooking\Application\UseCases\Gdpr;
 
 use Throwable;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
-use LucasLaurens\EventBooking\Domain\States\EventStatus;
+use LucasLaurens\EventBooking\Domain\Statuses\EventStatus;
 use LucasLaurens\EventBooking\Domain\Actors\{SystemActor, UserActor};
 use LucasLaurens\EventBooking\Application\Ports\{Clock, TransactionRunner};
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventMustBeClosable;
 use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway};
-use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingStateMustBeMutable;
+use LucasLaurens\EventBooking\Application\UseCases\Booking\BookingMustBeCancellable;
 
 /**
  * GDPR erasure. Call it before deleting the user in the host: their open bookings are cancelled as if they
@@ -24,7 +24,7 @@ final readonly class ForgetUserAction implements UserMustBeForgotten
     public function __construct(
         private BookingGateway $bookingGateway,
         private EventGateway $eventGateway,
-        private BookingStateMustBeMutable $cancelBooking,
+        private BookingMustBeCancellable $cancelBooking,
         private EventMustBeClosable $closeEvent,
         private TransactionRunner $transactionRunner,
         private Clock $clock,

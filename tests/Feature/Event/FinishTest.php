@@ -5,10 +5,10 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Event as EventBus;
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\Actors\{SystemActor, UserActor};
-use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
+use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Application\UseCases\Event\FinishEventAction;
 use LucasLaurens\EventBooking\Domain\Exceptions\{EventNotYetPassed, NotEventOwner};
-use LucasLaurens\EventBooking\Domain\Events\{BookingCancelled, BookingDone, EventDone};
+use LucasLaurens\EventBooking\Domain\DomainEvents\{BookingCancelled, BookingDone, EventDone};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
 
 describe('Finish an event', function (): void {
