@@ -2,14 +2,13 @@
 
 declare(strict_types=1);
 
-use LucasLaurens\EventBooking\Domain\Exceptions\InvalidAmount;
+use Carbon\Carbon;
+use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use LucasLaurens\EventBooking\Domain\States\EventStatus;
-use Carbon\Carbon;
-use LucasLaurens\EventBooking\Application\UseCases\Event\Store\EventStoringInput;
-use LucasLaurens\EventBooking\Application\UseCases\Event\Store\StoreAction;
-use LucasLaurens\EventBooking\Tests\Fixtures\User;
+use LucasLaurens\EventBooking\Domain\Exceptions\InvalidAmount;
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
+use LucasLaurens\EventBooking\Application\UseCases\Event\Store\{EventStoringInput, StoreAction};
 
 describe('Store an event', function (): void {
     it('successfully register an event', function (
@@ -63,4 +62,3 @@ describe('Store an event', function (): void {
         expect(fn () => app(StoreAction::class)->handle(UserActor::ofUser($owner->id), $input))->toThrow(InvalidAmount::class);
     });
 });
-

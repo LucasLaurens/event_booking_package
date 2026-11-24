@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-use LucasLaurens\EventBooking\Domain\Actors\{SystemActor, UserActor};
 use Illuminate\Support\Facades\Event as EventBus;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\{Booking, Event};
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
+use LucasLaurens\EventBooking\Domain\Actors\{SystemActor, UserActor};
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
-use LucasLaurens\EventBooking\Application\UseCases\Event\{CloseAction, PublishAction};
-use LucasLaurens\EventBooking\Application\UseCases\Booking\{CancelAction, RecordDepositPaymentAction};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\StoreAction;
+use LucasLaurens\EventBooking\Application\UseCases\Event\{CloseAction, PublishAction};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\{Booking, Event};
+use LucasLaurens\EventBooking\Application\UseCases\Booking\{CancelAction, RecordDepositPaymentAction};
 use LucasLaurens\EventBooking\Domain\Events\{BookingActivated, BookingCancelled, BookingCreated, EventClosed, EventPublished};
 
 describe('Public domain events', function (): void {

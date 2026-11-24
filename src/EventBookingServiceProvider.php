@@ -12,9 +12,13 @@ use LucasLaurens\EventBooking\Infrastructure\Events\LaravelDomainEventDispatcher
 use LucasLaurens\EventBooking\Application\Gateways\{BookingGateway, EventGateway};
 use LucasLaurens\EventBooking\Infrastructure\Authorization\{BookingPolicy, EventPolicy};
 use LucasLaurens\EventBooking\Application\{DomainEventDispatcher, HostSettings, TransactionRunner};
-use LucasLaurens\EventBooking\Application\UseCases\Event\{CloseAction, EventMustBeClosable, EventMustBeFinishable, FinishEventAction};
+use LucasLaurens\EventBooking\Application\UseCases\Event\Update\{EventMustBeUpdatable, UpdateAction};
+use LucasLaurens\EventBooking\Application\UseCases\Event\Store\{EventMustBeStorable, StoreAction as StoreEventAction};
+use LucasLaurens\EventBooking\Application\UseCases\Booking\Store\{EventBookingMustBeStorable, StoreAction as BookEventAction};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\{DatabaseTransactionRunner, EloquentBookingGateway, EloquentEventGateway};
-use LucasLaurens\EventBooking\Application\UseCases\Booking\{BookingStateMustBeMutable, CancelAction, ExpirePendingBookingsAction, PendingBookingsMustExpire};
+use LucasLaurens\EventBooking\Application\UseCases\Gdpr\{ExportUserDataAction, ForgetUserAction, UserDataMustBeExported, UserMustBeForgotten};
+use LucasLaurens\EventBooking\Application\UseCases\Event\{CloseAction, EventMustBeClosable, EventMustBeFinishable, EventStateMustBeMutable, FinishEventAction, PublishAction};
+use LucasLaurens\EventBooking\Application\UseCases\Booking\{BookingStateMustBeMutable, CancelAction, DepositPaymentMustBeRecordable, ExpirePendingBookingsAction, PendingBookingsMustExpire, RecordDepositPaymentAction};
 
 final class EventBookingServiceProvider extends ServiceProvider
 {
@@ -41,10 +45,25 @@ final class EventBookingServiceProvider extends ServiceProvider
         $this->app->bind(TransactionRunner::class, DatabaseTransactionRunner::class);
         $this->app->bind(DomainEventDispatcher::class, LaravelDomainEventDispatcher::class);
         $this->app->bind(HostSettings::class, ConfigHostSettings::class);
-        $this->app->bind(EventMustBeFinishable::class, FinishEventAction::class);
-        $this->app->bind(PendingBookingsMustExpire::class, ExpirePendingBookingsAction::class);
-        $this->app->bind(BookingStateMustBeMutable::class, CancelAction::class);
+        $this->configureActions();
+    }
+
+    /**
+     * Hosts inject actions through their interfaces: each one must resolve.
+     */
+    private function configureActions(): void
+    {
+        $this->app->bind(EventMustBeStorable::class, StoreEventAction::class);
+        $this->app->bind(EventMustBeUpdatable::class, UpdateAction::class);
+        $this->app->bind(EventStateMustBeMutable::class, PublishAction::class);
         $this->app->bind(EventMustBeClosable::class, CloseAction::class);
+        $this->app->bind(EventMustBeFinishable::class, FinishEventAction::class);
+        $this->app->bind(EventBookingMustBeStorable::class, BookEventAction::class);
+        $this->app->bind(BookingStateMustBeMutable::class, CancelAction::class);
+        $this->app->bind(DepositPaymentMustBeRecordable::class, RecordDepositPaymentAction::class);
+        $this->app->bind(PendingBookingsMustExpire::class, ExpirePendingBookingsAction::class);
+        $this->app->bind(UserMustBeForgotten::class, ForgetUserAction::class);
+        $this->app->bind(UserDataMustBeExported::class, ExportUserDataAction::class);
     }
 
     private function configurePolicies(): void

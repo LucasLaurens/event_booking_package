@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Event as EventBus;
-use LucasLaurens\EventBooking\Domain\Entities\Booking as BookingEntity;
 use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
 use LucasLaurens\EventBooking\Domain\Events\BookingCancelled;
+use LucasLaurens\EventBooking\Domain\Entities\Booking as BookingEntity;
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\ExpirePendingBookingsAction;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Models\{Booking, Event};

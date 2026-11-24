@@ -174,4 +174,3 @@ describe('Booking', function (): void {
         expect(fn () => buildBooking(BookingStatus::Active)->cancelUnpaid(Booking::EXPIRY_REASON))->toThrow(InvalidTransition::class);
     });
 });
-
