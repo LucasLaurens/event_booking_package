@@ -9,6 +9,7 @@ use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Actors\Actor;
 use LucasLaurens\EventBooking\Domain\ValueObjects\{EventDetails, Money};
 use LucasLaurens\EventBooking\Domain\States\{BookingStatus, EventStatus};
+use LucasLaurens\EventBooking\Domain\Events\{EventClosed, EventDone, EventPublished, EventRescheduled};
 use LucasLaurens\EventBooking\Domain\Exceptions\{DepositMismatch, EventAlreadyPassed, EventFrozen, EventFullyBooked, EventNotBookable, EventNotYetPassed, InvalidCapacity, InvalidTransition, NotEventOwner, OwnerCannotBook, PastEventNotPublishable, PriceFrozen};
 
 /**
@@ -16,6 +17,8 @@ use LucasLaurens\EventBooking\Domain\Exceptions\{DepositMismatch, EventAlreadyPa
  */
 final class Event
 {
+    use RecordsDomainEvents;
+
     public function __construct(
         public readonly int $id,
         /** Null once the owner was forgotten (ADR 0003). */
@@ -81,15 +84,6 @@ final class Event
         return $now >= $this->details->scheduledAt->sub(new DateInterval(sprintf('PT%dH', $this->details->cancellationWindowHours)));
     }
 
-    /**
-     * Participants of a published event must hear about a new date; a draft has none yet.
-     */
-    public function hasBeenRescheduledFrom(self $previous): bool
-    {
-        return EventStatus::Published === $this->status
-            && $this->details->scheduledAt->getTimestamp() !== $previous->details->scheduledAt->getTimestamp();
-    }
-
     public function ensureManagedBy(Actor $actor): void
     {
         if (! $this->isOwnedBy($actor)) {
@@ -144,6 +138,7 @@ final class Event
         }
 
         $this->transitionTo(EventStatus::Published);
+        $this->recordEvent(new EventPublished($this->id));
     }
 
     public function close(Actor $by, string $reason): void
@@ -151,6 +146,7 @@ final class Event
         $this->ensureManagedBy($by);
         $this->transitionTo(EventStatus::Closed);
         $this->closingReason = $reason;
+        $this->recordEvent(new EventClosed($this->id));
     }
 
     public function finish(Actor $by, DateTimeImmutable $now): void
@@ -166,6 +162,7 @@ final class Event
         }
 
         $this->transitionTo(EventStatus::Done);
+        $this->recordEvent(new EventDone($this->id));
     }
 
     /**
@@ -183,7 +180,7 @@ final class Event
         $takenSpots = $this->countTakenSpots();
         $this->ensureRevisionKeepsBookings($details, $takenSpots);
 
-        return new self(
+        $revised = new self(
             id: $this->id,
             ownerId: $this->ownerId,
             details: $details,
@@ -191,6 +188,12 @@ final class Event
             status: $this->status,
             closingReason: $this->closingReason,
         );
+
+        if ($revised->hasBeenRescheduledFrom($this)) {
+            $revised->recordEvent(new EventRescheduled($this->id));
+        }
+
+        return $revised;
     }
 
     /**
@@ -230,6 +233,15 @@ final class Event
     {
         $booking->cancelUnpaid(Booking::EXPIRY_REASON);
         $this->releaseSpot();
+    }
+
+    /**
+     * Participants of a published event must hear about a new date; a draft has none yet.
+     */
+    private function hasBeenRescheduledFrom(self $previous): bool
+    {
+        return EventStatus::Published === $this->status
+            && $this->details->scheduledAt->getTimestamp() !== $previous->details->scheduledAt->getTimestamp();
     }
 
     private function countTakenSpots(): int

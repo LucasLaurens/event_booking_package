@@ -55,18 +55,6 @@ describe('Revising an event', function (): void {
         expect($revised->getRemainingSpots())->toBe(9);
     });
 
-    it('knows when a published event was rescheduled', function (): void {
-        // Arrange
-        $event = buildEvent(EventStatus::Published, ownerId: 1);
-
-        // Act
-        $revised = $event->revise(UserActor::ofUser(1), buildDetails(['scheduledAt' => new DateTimeImmutable('+3 months')]), new DateTimeImmutable());
-
-        // Assert
-        expect($revised->hasBeenRescheduledFrom($event))->toBeTrue()
-            ->and($event->hasBeenRescheduledFrom($event))->toBeFalse();
-    });
-
     it('refuses a revision', function (Closure $buildEvent, EventDetails $revision, string $expectedException): void {
         // Act & Assert
         expect(fn () => $buildEvent()->revise(UserActor::ofUser(1), $revision, new DateTimeImmutable()))->toThrow($expectedException);

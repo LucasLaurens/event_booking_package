@@ -11,5 +11,5 @@ use LucasLaurens\EventBooking\Domain\Events\DomainEvent;
  */
 interface DomainEventDispatcher
 {
-    public function dispatch(DomainEvent $event): void;
+    public function dispatch(DomainEvent ...$events): void;
 }
