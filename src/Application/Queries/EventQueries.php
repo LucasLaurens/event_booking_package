@@ -20,4 +20,9 @@ interface EventQueries
      * @return list<EventResponse>
      */
     public function listOwnedBy(int $ownerId): array;
+
+    /**
+     * The count and amount of the pending, succeeded and failed refunds of one event, to follow a closing.
+     */
+    public function summarizeRefundsOf(int $eventId): EventRefunds;
 }

@@ -69,6 +69,21 @@ When `CancelBookingAction` leaves a positive refund due (the participant cancell
 
 If your provider throws, the cancellation still stands and the refund stays not requested: the refunds table is the outbox, and the package asks again later with the same id. Your provider reports how the refund ended.
 
+## Refunds when an event closes
+
+`CloseEventAction` refunds every paid booking of the event in full, through the same steps:
+
+1. One transaction closes the event, cancels its open bookings and stores a `pending` refund for each paid one, with the cause `booking_cancelled`. Either the event is closed with all its refunds recorded, or nothing changes: a refund that would exceed its payment throws `RefundExceedsPayment` and the event stays published.
+2. Once committed, `EventClosed` and every `BookingCancelled` are announced, then each refund is requested from your provider and announced with `RefundRequested`, one by one.
+
+A provider error on one refund leaves it not requested, for the package to ask again later with the same id; the loop goes on with the others and the action does not throw. A timeout or a crash in the middle of the loop is just as safe. Forgetting an owner (`ForgetUserAction`) closes their upcoming events the same way.
+
+The work grows with the bookings of the event, one provider call per paid booking. For large events, call the action from a queued job of your application rather than from the request, so a slow provider never holds the owner's page. The package ships no job.
+
+Follow the progress with the refund domain events, or read where the refunds of an event stand with `EventQueries::summarizeRefundsOf()` (see [Querying](querying.md#refunds-of-an-event)).
+
+With the manual adapter nothing is sent: confirm each refund yourself with `ConfirmRefundAction` once the money left, each transfer under its own reference.
+
 ## Reporting a refund's outcome
 
 Your provider tells you how a refund ended, carrying the `refundId` you passed as its idempotency key. Report it as the system, under the same rules as payments:
