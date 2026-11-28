@@ -14,9 +14,9 @@ One row per payment attempt. A booking may have several when one fails and the p
 | `currency` | `char(3)` | the configured currency, fixed at creation |
 | `state` | `enum` of `PaymentStatus` | `pending`, `succeeded` or `failed`; default `pending` |
 | `provider` | `string` | the adapter's `name()`, fixed at creation |
-| `provider_reference` | `string`, nullable | null until the provider assigns one; nullable because unique indexes treat nulls as distinct, while repeated `''` would collide |
+| `provider_reference` | `string`, nullable | null until the provider assigns one; nullable because unique indexes treat nulls as distinct, while repeated `''` would collide; cut to 255 bytes (`ProviderText::REFERENCE_MAX_BYTES`), on whole characters |
 | `failure_reason` | `string`, default `''` | a `PaymentFailureReason` value, `''` when none; a string rather than an enum so a new reason never forces an `ALTER` |
-| `raw_message` | `text` | the provider's own message, written `''` by the package (MySQL allows no default on `text`) |
+| `raw_message` | `text` | the provider's own message, written `''` by the package (MySQL allows no default on `text`); cut to 65,535 bytes (`ProviderText::RAW_MESSAGE_MAX_BYTES`), on whole characters |
 | `settled_at` | `timestamp`, nullable | null while pending; set when the payment succeeds or fails |
 | `created_at`, `updated_at` | `timestamps` | |
 

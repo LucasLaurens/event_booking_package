@@ -6,7 +6,7 @@ use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use LucasLaurens\EventBooking\Domain\Statuses\EventStatus;
 use LucasLaurens\EventBooking\Domain\ValueObjects\EventDetails;
 use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, Money};
-use LucasLaurens\EventBooking\Domain\Exceptions\{EventFrozen, InvalidAmount, InvalidCapacity, InvalidEventDetails, NotEventOwner, PastEventNotPublishable, PriceFrozen, ScheduleInPast};
+use LucasLaurens\EventBooking\Domain\Exceptions\{CancellationWindowFrozen, EventFrozen, InvalidAmount, InvalidCapacity, InvalidEventDetails, NotEventOwner, PastEventNotPublishable, PriceFrozen, ScheduleInPast};
 
 
 describe('Event details', function (): void {
@@ -26,6 +26,8 @@ describe('Event details', function (): void {
         'location too long' => [['location' => str_repeat('a', 256)]],
         'negative window' => [['cancellationWindowHours' => -1]],
         'no pending expiry' => [['pendingExpiryHours' => 0]],
+        'window above the maximum' => [['cancellationWindowHours' => EventDetails::MAX_CANCELLATION_WINDOW_HOURS + 1]],
+        'pending expiry above the maximum' => [['pendingExpiryHours' => EventDetails::MAX_PENDING_EXPIRY_HOURS + 1]],
     ]);
 });
 
@@ -70,6 +72,7 @@ describe('Revising an event', function (): void {
         'price of a booked event' => [fn (int $ownerId) => buildEvent(EventStatus::Published, remaining: 9, ownerId: $ownerId), fn () => buildDetails(['price' => Money::ofCents(30_000)]), PriceFrozen::class],
         'deposit of a booked event' => [fn (int $ownerId) => buildEvent(EventStatus::Published, remaining: 9, ownerId: $ownerId), fn () => buildDetails(['deposit' => Money::ofCents(1_000)]), PriceFrozen::class],
         'capacity below the bookings' => [fn (int $ownerId) => buildEvent(EventStatus::Published, remaining: 4, ownerId: $ownerId), fn () => buildDetails(['capacity' => Capacity::ofSpots(5)]), InvalidCapacity::class],
+        'cancellation window of a booked event' => [fn (int $ownerId) => buildEvent(EventStatus::Published, remaining: 9, ownerId: $ownerId), fn () => buildDetails(['cancellationWindowHours' => fake()->numberBetween(49, 500)]), CancellationWindowFrozen::class],
     ]);
 
     it('lets the price of a published event change while nobody booked it', function (): void {
@@ -82,6 +85,19 @@ describe('Revising an event', function (): void {
 
         // Assert
         expect($revised->details->price->cents)->toBe(30_000);
+    });
+
+    it('lets the cancellation window of a published event change while nobody booked it', function (): void {
+        // Arrange
+        $ownerId = fakeOwnerId();
+        $event = buildEvent(EventStatus::Published, remaining: 10, ownerId: $ownerId);
+        $hours = fake()->numberBetween(49, 500);
+
+        // Act
+        $revised = $event->revise(UserActor::ofUser($ownerId), buildDetails(['cancellationWindowHours' => $hours]), new DateTimeImmutable());
+
+        // Assert
+        expect($revised->details->cancellationWindowHours)->toBe($hours);
     });
 
     it('refuses a revision from someone else than the owner', function (): void {

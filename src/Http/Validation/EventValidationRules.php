@@ -19,8 +19,8 @@ final class EventValidationRules
     {
         return [
             ...self::buildSharedRules(),
-            'cancellation_window_hours' => ['nullable', 'integer', 'min:' . EventDetails::MIN_CANCELLATION_WINDOW_HOURS],
-            'pending_expiry_hours' => ['nullable', 'integer', 'min:' . EventDetails::MIN_PENDING_EXPIRY_HOURS],
+            'cancellation_window_hours' => ['nullable', 'integer', 'min:' . EventDetails::MIN_CANCELLATION_WINDOW_HOURS, 'max:' . EventDetails::MAX_CANCELLATION_WINDOW_HOURS],
+            'pending_expiry_hours' => ['nullable', 'integer', 'min:' . EventDetails::MIN_PENDING_EXPIRY_HOURS, 'max:' . EventDetails::MAX_PENDING_EXPIRY_HOURS],
         ];
     }
 
@@ -31,8 +31,8 @@ final class EventValidationRules
     {
         return [
             ...self::buildSharedRules(),
-            'cancellation_window_hours' => ['required', 'integer', 'min:' . EventDetails::MIN_CANCELLATION_WINDOW_HOURS],
-            'pending_expiry_hours' => ['required', 'integer', 'min:' . EventDetails::MIN_PENDING_EXPIRY_HOURS],
+            'cancellation_window_hours' => ['required', 'integer', 'min:' . EventDetails::MIN_CANCELLATION_WINDOW_HOURS, 'max:' . EventDetails::MAX_CANCELLATION_WINDOW_HOURS],
+            'pending_expiry_hours' => ['required', 'integer', 'min:' . EventDetails::MIN_PENDING_EXPIRY_HOURS, 'max:' . EventDetails::MAX_PENDING_EXPIRY_HOURS],
         ];
     }
 
@@ -46,9 +46,9 @@ final class EventValidationRules
             'description' => ['nullable', 'string', 'max:' . EventDetails::TEXT_MAX_LENGTH],
             'location' => ['nullable', 'string', 'max:' . EventDetails::TEXT_MAX_LENGTH],
             'scheduled_at' => ['required', 'date', 'after:now'],
-            'price' => ['required', 'integer', 'min:' . Money::MIN_CENTS],
-            'deposit' => ['required', 'integer', 'min:' . Money::MIN_CENTS, 'lte:price'],
-            'capacity' => ['required', 'integer', 'min:' . Capacity::MIN_SPOTS],
+            'price' => ['required', 'integer', 'min:' . Money::MIN_CENTS, 'max:' . Money::MAX_CENTS],
+            'deposit' => ['required', 'integer', 'min:' . Money::MIN_CENTS, 'max:' . Money::MAX_CENTS, 'lte:price'],
+            'capacity' => ['required', 'integer', 'min:' . Capacity::MIN_SPOTS, 'max:' . Capacity::MAX_SPOTS],
         ];
     }
 }

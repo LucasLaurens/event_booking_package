@@ -12,7 +12,7 @@ use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\EventRecord;
 use LucasLaurens\EventBooking\Application\UseCases\Event\UpdateEventInput;
 use LucasLaurens\EventBooking\Application\UseCases\Event\UpdateEventAction;
-use LucasLaurens\EventBooking\Domain\Exceptions\{EventFrozen, InvalidCapacity, PriceFrozen, ScheduleInPast};
+use LucasLaurens\EventBooking\Domain\Exceptions\{CancellationWindowFrozen, EventFrozen, InvalidCapacity, PriceFrozen, ScheduleInPast};
 
 describe('Update an event', function (): void {
     it('successfully update an existing event', function (EventRecord $event, User $owner, array $updatingData): void {
@@ -102,6 +102,7 @@ describe('Update an event', function (): void {
         'done event' => [EventStatus::Done, 10, [], EventFrozen::class],
         'price of a booked event' => [EventStatus::Published, 9, ['price' => 99_999], PriceFrozen::class],
         'capacity below the bookings' => [EventStatus::Published, 4, ['capacity' => 5], InvalidCapacity::class],
+        'cancellation window of a booked event' => [EventStatus::Published, 9, ['cancellationWindowHours' => 200], CancellationWindowFrozen::class],
         'date in the past' => [EventStatus::Draft, 10, ['scheduledAt' => now()->subDay()], ScheduleInPast::class],
     ]);
 });

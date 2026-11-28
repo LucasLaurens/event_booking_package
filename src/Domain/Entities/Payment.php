@@ -7,8 +7,8 @@ namespace LucasLaurens\EventBooking\Domain\Entities;
 use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Actors\Actor;
 use LucasLaurens\EventBooking\Domain\Statuses\{PaymentStatus, RefundStatus};
-use LucasLaurens\EventBooking\Domain\ValueObjects\{Money, PaymentFailureReason, RefundCause};
 use LucasLaurens\EventBooking\Domain\DomainEvents\{PaymentFailed, PaymentStarted, PaymentSucceeded};
+use LucasLaurens\EventBooking\Domain\ValueObjects\{Money, PaymentFailureReason, ProviderText, RefundCause};
 use LucasLaurens\EventBooking\Domain\Exceptions\{ConflictingProviderReference, InvalidTransition, RefundExceedsPayment, RefundNotRetryable};
 
 /**
@@ -82,8 +82,11 @@ final class Payment
      */
     public function confirm(string $providerReference, DateTimeImmutable $now): void
     {
-        if (null !== $this->providerReference && $this->providerReference !== $providerReference) {
-            throw ConflictingProviderReference::forPayment($this->id, $this->providerReference, $providerReference);
+        // Cut before comparing: the stored reference was cut too, so a repeated oversize report still matches it.
+        $reference = ProviderText::cutReference($providerReference);
+
+        if (null !== $this->providerReference && $this->providerReference !== $reference) {
+            throw ConflictingProviderReference::forPayment($this->id, $this->providerReference, $reference);
         }
 
         if (PaymentStatus::Succeeded === $this->status) {
@@ -91,7 +94,7 @@ final class Payment
         }
 
         $this->transitionTo(PaymentStatus::Succeeded);
-        $this->providerReference = $providerReference;
+        $this->providerReference = $reference;
         $this->failureReason = null;
         $this->rawMessage = '';
         $this->settledAt = $now;
@@ -102,7 +105,7 @@ final class Payment
             amountCents: $this->amount->cents,
             currency: $this->currency,
             provider: $this->provider,
-            providerReference: $providerReference,
+            providerReference: $reference,
         ));
     }
 
@@ -116,10 +119,12 @@ final class Payment
             return;
         }
 
+        $reference = null === $providerReference ? null : ProviderText::cutReference($providerReference);
+        $message = ProviderText::cutRawMessage($rawMessage);
         $this->transitionTo(PaymentStatus::Failed);
-        $this->providerReference = $providerReference;
+        $this->providerReference = $reference;
         $this->failureReason = $reason;
-        $this->rawMessage = $rawMessage;
+        $this->rawMessage = $message;
         $this->settledAt = $now;
         $this->recordEvent(new PaymentFailed(
             paymentId: $this->id,
@@ -128,9 +133,9 @@ final class Payment
             amountCents: $this->amount->cents,
             currency: $this->currency,
             reason: $reason,
-            rawMessage: $rawMessage,
+            rawMessage: $message,
             provider: $this->provider,
-            providerReference: $providerReference,
+            providerReference: $reference,
         ));
     }
 

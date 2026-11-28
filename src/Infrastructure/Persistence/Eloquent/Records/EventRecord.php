@@ -46,17 +46,7 @@ class EventRecord extends Model
     ];
 
     /** @var list<string> */
-    protected $fillable = [
-        'name',
-        'description',
-        'location',
-        'scheduled_at',
-        'price',
-        'deposit',
-        'threshold',
-        'cancellation_window_hours',
-        'pending_expiry_hours',
-    ];
+    protected $fillable = [];
 
     /**
      * @return BelongsTo<Model, $this>

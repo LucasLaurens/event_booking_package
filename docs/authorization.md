@@ -24,6 +24,8 @@ The type of the first parameter already encodes part of the rights: only a `Syst
 
 A refusal raises `NotEventOwner`, `OwnerCannotBook`, `NotBookingParty` or `NotBookingParticipant`.
 
+The policies read the user id from `getAuthIdentifier()`: an integer, or a string of digits. Any other identifier (a UUID, `"12ab"`) raises `UnsupportedUserIdentifier` rather than being cast to another user's id.
+
 ## Policies
 
 The package registers `LucasLaurens\EventBooking\Infrastructure\Authorization\EventPolicy` (`view`, `update`, `publish`, `close`, `book`) and `LucasLaurens\EventBooking\Infrastructure\Authorization\BookingPolicy` (`cancel`) for the responses the actions and queries return. They load the event and apply **the very rules the actions enforce**, so your interface can ask before acting:

@@ -7,6 +7,7 @@ namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent;
 use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
 use LucasLaurens\EventBooking\Application\Ports\EventGateway;
+use LucasLaurens\EventBooking\Domain\Exceptions\EventNotFound;
 use LucasLaurens\EventBooking\Domain\ValueObjects\EventDetails;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\EventRecord;
 
@@ -32,12 +33,12 @@ final readonly class EloquentEventGateway implements EventGateway
 
     public function find(int $eventId): Event
     {
-        return $this->mapper->toEntity($this->models->queryEvents()->findOrFail($eventId));
+        return $this->mapper->toEntity($this->models->queryEvents()->find($eventId) ?? throw EventNotFound::withId($eventId));
     }
 
     public function findForUpdate(int $eventId): Event
     {
-        return $this->mapper->toEntity($this->models->queryEvents()->lockForUpdate()->findOrFail($eventId));
+        return $this->mapper->toEntity($this->models->queryEvents()->lockForUpdate()->find($eventId) ?? throw EventNotFound::withId($eventId));
     }
 
     public function findPublishedEventIdsScheduledBefore(DateTimeImmutable $moment): array

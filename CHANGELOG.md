@@ -9,6 +9,15 @@ All notable changes to this package are documented here. The format follows [Kee
 - The package binds its ports and action interfaces in `register()` instead of `boot()`, so a binding your own service provider makes in its `register()` (a `PaymentProvider`, say) is no longer overridden.
 - `CreateEventInput` and `UpdateEventInput` accept any `DateTimeInterface` as `scheduledAt`; Carbon instances keep working.
 - `EventRecord` and `BookingRecord` are no longer marked `@internal`: hosts extend them through `event-booking.models` and the policies receive them.
+- Behaviour change: once someone booked an event, `UpdateEventAction` refuses to change its cancellation window and throws the new `CancellationWindowFrozen`, as it already did for the price and deposit. An owner could otherwise widen the window after participants paid, so that their cancellation refunds nothing.
+- Behaviour change: an unknown event or booking id now throws the new `EventNotFound` or `BookingNotFound`, both extending `EventBookingException`, instead of Eloquent's `ModelNotFoundException`. Hosts that relied on Laravel turning `ModelNotFoundException` into a 404 must map the new exceptions themselves.
+- `EventRecord` is now fully guarded (`$fillable = []`) like the other records: filling it from an array throws `MassAssignmentException`. The package itself only writes it through `forceFill`.
+
+### Fixed
+
+- Upper bounds on event details: amounts above `Money::MAX_CENTS` (the 32-bit `integer` columns), capacities above `Capacity::MAX_SPOTS` (1,000,000) and cancellation windows or pending expiries above 8,760 hours (`EventDetails::MAX_CANCELLATION_WINDOW_HOURS`, `MAX_PENDING_EXPIRY_HOURS`) are refused by the domain, and `EventValidationRules` exposes them as `max` rules, instead of failing at the database or in the date arithmetic.
+- The policies refuse a user identifier that is neither an integer nor a string of digits with the new `UnsupportedUserIdentifier`, instead of casting `"12ab"` to user 12.
+- Provider references and raw messages are cut to their columns (255 and 65,535 bytes, `ProviderText`) on whole characters when a payment or refund is confirmed or failed, including the message of a provider error when a payment starts, so an oversize report no longer fails the webhook on strict databases. A repeated report of the same oversize reference still matches the stored one.
 
 ## [1.0.0] - 2026-11-28
 
