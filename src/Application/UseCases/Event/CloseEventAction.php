@@ -12,7 +12,9 @@ use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, Clock, DomainEv
 
 /**
  * Closing an event cancels its open bookings and stores their refunds in the same transaction, then
- * requests the refunds one by one. O(n) in the open bookings, bounded by the capacity.
+ * requests the refunds one by one. O(n) queries and provider calls for n open bookings.
+ * shortcut: about four queries per paid booking inside the transaction, so close events of thousands of
+ * bookings from a queued job (docs/payments.md); batch the payment and refund lookups if that grows.
  */
 final readonly class CloseEventAction implements EventMustBeClosable
 {
