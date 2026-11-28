@@ -42,9 +42,9 @@ Refuses: `EventNotBookable` (not published), `EventAlreadyPassed` (already start
 
 ### `LucasLaurens\EventBooking\Application\UseCases\Booking\CancelBookingAction`
 
-`handle(UserActor $actor, int $bookingId, string $reason = ''): void`, by the participant or the event owner. The spot goes back to the event and the refund due is recorded (see [Transitions](transitions.md)).
+`handle(UserActor $actor, int $bookingId, string $reason = ''): void`, by the participant or the event owner. The spot goes back to the event and the refund due is recorded (see [Transitions](transitions.md)). A positive refund due is stored as a refund of the payment that activated the booking, in the same transaction, then requested from your provider once committed; a provider error never fails the cancellation (see [Payments](payments.md)).
 
-Refuses: `NotBookingParty`, `InvalidTransition`.
+Refuses: `NotBookingParty`, `InvalidTransition`, `PaymentNotFound` (a refund is due but the booking has no succeeded payment), `RefundExceedsPayment` (the payment's pending and succeeded refunds would exceed it).
 
 ### `LucasLaurens\EventBooking\Application\UseCases\Booking\ExpirePendingBookingsAction`
 

@@ -59,6 +59,16 @@ return response()->noContent();
 
 With a hosted checkout, a declined card is not the end: the participant may try another one on the same page, and only the expiry of the checkout ends the payment. Report the failure then, with `expired` or the last decline reason.
 
+## Refunds on cancellation
+
+When `CancelBookingAction` leaves a positive refund due (the participant cancelling before the window, the owner cancelling, a forgotten participant), the package hands it back itself:
+
+1. In the transaction of the cancellation, a `pending` refund of the payment that activated the booking is stored under a new UUIDv7, with the cause `booking_cancelled`. Pending and succeeded refunds of a payment never exceed it: the cancellation throws `RefundExceedsPayment` rather than refund too much.
+2. Once committed, your provider's `requestRefund()` is called with that id. When it returns, the refund is marked requested (`requested_at`).
+3. `BookingCancelled` is announced, then `RefundRequested`.
+
+If your provider throws, the cancellation still stands and the refund stays not requested: the refunds table is the outbox, and the package asks again later with the same id. Your provider reports how the refund ended.
+
 ## Writing an adapter
 
 Implement `LucasLaurens\EventBooking\Application\Ports\PaymentProvider` and name your class in `payment_provider` (see [Configuration](configuration.md)). It is resolved from the container, so it may receive its API keys by injection.

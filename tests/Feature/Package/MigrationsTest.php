@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\{File, Schema};
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord, PaymentRecord};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord, PaymentRecord, RefundRecord};
 
 describe('Migrations', function (): void {
     it('creates the tables under the names configured by the host', function (): void {
@@ -14,6 +14,7 @@ describe('Migrations', function (): void {
             'event-booking.table_names.events' => 'gatherings',
             'event-booking.table_names.bookings' => 'reservations',
             'event-booking.table_names.payments' => 'settlements',
+            'event-booking.table_names.refunds' => 'reimbursements',
         ]);
         $packageMigrations = File::glob(__DIR__ . '/../../../database/migrations/*.php');
 
@@ -25,7 +26,8 @@ describe('Migrations', function (): void {
         // Assert
         expect(Schema::hasTable('gatherings'))->toBeTrue()
             ->and(Schema::hasTable('reservations'))->toBeTrue()
-            ->and(Schema::hasTable('settlements'))->toBeTrue();
+            ->and(Schema::hasTable('settlements'))->toBeTrue()
+            ->and(Schema::hasTable('reimbursements'))->toBeTrue();
     });
 
     it('indexes the payments table for duplicate reports, the summary join, the sweep and the purge', function (): void {
@@ -43,6 +45,30 @@ describe('Migrations', function (): void {
             ['columns' => ['state'], 'unique' => false],
             ['columns' => ['settled_at'], 'unique' => false],
         ]);
+    });
+
+    it('indexes the refunds table for duplicate reports, the summary join and the requests to send again', function (): void {
+        // Act
+        $indexes = array_values(array_map(
+            fn (array $index): array => ['columns' => $index['columns'], 'unique' => $index['unique']],
+            Schema::getIndexes('refunds'),
+        ));
+
+        // Assert
+        expect($indexes)->toEqualCanonicalizing([
+            ['columns' => ['id'], 'unique' => true],
+            ['columns' => ['provider', 'provider_reference'], 'unique' => true],
+            ['columns' => ['payment_id'], 'unique' => false],
+            ['columns' => ['state', 'requested_at'], 'unique' => false],
+        ]);
+    });
+
+    it('refuses to delete a payment that has a refund', function (): void {
+        // Arrange
+        $refund = RefundRecord::factory()->create();
+
+        // Act & Assert
+        expect(fn () => PaymentRecord::query()->whereKey($refund->payment_id)->delete())->toThrow(QueryException::class);
     });
 
     it('refuses to delete a booking that has a payment', function (): void {
