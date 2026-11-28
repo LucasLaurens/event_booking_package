@@ -7,9 +7,12 @@ use LucasLaurens\EventBooking\Application\Ports\Clock;
 use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
 use Illuminate\Support\Facades\Event as EventBus;
 use LucasLaurens\EventBooking\Tests\Fixtures\FixedClock;
-use LucasLaurens\EventBooking\Domain\DomainEvents\PaymentFailed;
-use LucasLaurens\EventBooking\Domain\ValueObjects\PaymentFailureReason;
-use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus, PaymentStatus};
+use LucasLaurens\EventBooking\Application\Payments\PaymentHandle;
+use LucasLaurens\EventBooking\Application\Ports\{IdentityGenerator, PaymentProvider};
+use LucasLaurens\EventBooking\Domain\ValueObjects\{PaymentFailureReason, RefundCause};
+use LucasLaurens\EventBooking\Tests\Fixtures\{FixedIdentityGenerator, InMemoryPaymentProvider};
+use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus, PaymentStatus, RefundStatus};
+use LucasLaurens\EventBooking\Domain\DomainEvents\{DomainEvent, PaymentFailed, PaymentSucceeded, RefundRequested};
 use LucasLaurens\EventBooking\Application\UseCases\Payment\{AbandonStalePaymentsAction, ConfirmPaymentAction};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord, PaymentRecord};
 
@@ -109,22 +112,56 @@ describe('Abandon stale payments', function (): void {
             ]]);
     });
 
-    it('still takes a success the provider reports later', function (): void {
+    it('still takes a success the provider reports later, and refunds it in full', function (): void {
         // Arrange
+        $refundId = fake()->uuid();
+        app()->instance(IdentityGenerator::class, new FixedIdentityGenerator($refundId));
+        app()->instance(PaymentProvider::class, new InMemoryPaymentProvider(fake()->word(), new PaymentHandle()));
         $payment = createPendingPaymentOfBooking(BookingStatus::Cancelled);
-        app(AbandonStalePaymentsAction::class)->handle(new SystemActor());
+        $this->artisan('event-booking:sweep')->assertExitCode(0);
         $reference = fake()->uuid();
+        $announcements = [];
+        EventBus::listen(function (DomainEvent $announced) use (&$announcements): void {
+            $announcements[] = $announced;
+        });
 
         // Act
         app(ConfirmPaymentAction::class)->handle(new SystemActor(), $payment->id, $reference);
 
         // Assert
+        $eventId = BookingRecord::query()->findOrFail($payment->booking_id)->event_id;
         $this->assertDatabaseHas('payments', [
             'id' => $payment->id,
             'state' => PaymentStatus::Succeeded->value,
             'failure_reason' => '',
             'provider_reference' => $reference,
         ]);
+        $this->assertDatabaseHas('refunds', [
+            'id' => $refundId,
+            'payment_id' => $payment->id,
+            'amount' => $payment->amount,
+            'cause' => RefundCause::PaymentNotNeeded->value,
+            'state' => RefundStatus::Pending->value,
+        ]);
         $this->assertDatabaseHas('bookings', ['id' => $payment->booking_id, 'state' => BookingStatus::Cancelled->value]);
+        expect($announcements)->toEqual([
+            new PaymentSucceeded(
+                paymentId: $payment->id,
+                bookingId: $payment->booking_id,
+                eventId: $eventId,
+                amountCents: $payment->amount,
+                currency: $payment->currency,
+                provider: $payment->provider,
+                providerReference: $reference,
+            ),
+            new RefundRequested(
+                refundId: $refundId,
+                bookingId: $payment->booking_id,
+                eventId: $eventId,
+                amountCents: $payment->amount,
+                currency: $payment->currency,
+                cause: RefundCause::PaymentNotNeeded,
+            ),
+        ]);
     });
 });
