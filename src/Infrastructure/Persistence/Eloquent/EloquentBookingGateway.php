@@ -8,6 +8,7 @@ use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
 use LucasLaurens\EventBooking\Domain\Statuses\BookingStatus;
 use LucasLaurens\EventBooking\Application\Ports\BookingGateway;
+use LucasLaurens\EventBooking\Domain\Exceptions\BookingNotFound;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\BookingRecord;
 
 final readonly class EloquentBookingGateway implements BookingGateway
@@ -34,12 +35,12 @@ final readonly class EloquentBookingGateway implements BookingGateway
 
     public function find(int $bookingId): Booking
     {
-        return $this->mapper->toEntity($this->models->queryBookings()->findOrFail($bookingId));
+        return $this->mapper->toEntity($this->models->queryBookings()->find($bookingId) ?? throw BookingNotFound::withId($bookingId));
     }
 
     public function findForUpdate(int $bookingId): Booking
     {
-        return $this->mapper->toEntity($this->models->queryBookings()->lockForUpdate()->findOrFail($bookingId));
+        return $this->mapper->toEntity($this->models->queryBookings()->lockForUpdate()->find($bookingId) ?? throw BookingNotFound::withId($bookingId));
     }
 
     public function hasOpenBookingFor(int $eventId, int $userId): bool

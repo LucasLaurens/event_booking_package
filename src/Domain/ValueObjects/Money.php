@@ -13,6 +13,9 @@ final readonly class Money
 {
     public const MIN_CENTS = 0;
 
+    /** The largest amount the signed 32-bit `integer` columns store. */
+    public const MAX_CENTS = 2_147_483_647;
+
     private function __construct(
         public int $cents,
     ) {
@@ -42,6 +45,10 @@ final readonly class Money
     {
         if ($cents < self::MIN_CENTS) {
             throw InvalidAmount::becauseNegative($cents);
+        }
+
+        if ($cents > self::MAX_CENTS) {
+            throw InvalidAmount::becauseAboveMaximum($cents, self::MAX_CENTS);
         }
 
         return new self($cents);

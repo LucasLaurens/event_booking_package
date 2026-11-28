@@ -84,6 +84,15 @@ describe('Public validation rules', function (): void {
         'no cancellation window' => [['cancellation_window_hours' => 0], true],
         'pending expiry of 1 hour' => [['pending_expiry_hours' => 1], true],
         'no pending expiry' => [['pending_expiry_hours' => 0], false],
+        'price at the maximum' => [['price' => Money::MAX_CENTS], true],
+        'price above the maximum' => [['price' => Money::MAX_CENTS + 1], false],
+        'deposit above the maximum' => [['price' => Money::MAX_CENTS + 1, 'deposit' => Money::MAX_CENTS + 1], false],
+        'capacity at the maximum' => [['capacity' => Capacity::MAX_SPOTS], true],
+        'capacity above the maximum' => [['capacity' => Capacity::MAX_SPOTS + 1], false],
+        'cancellation window at the maximum' => [['cancellation_window_hours' => EventDetails::MAX_CANCELLATION_WINDOW_HOURS], true],
+        'cancellation window above the maximum' => [['cancellation_window_hours' => EventDetails::MAX_CANCELLATION_WINDOW_HOURS + 1], false],
+        'pending expiry at the maximum' => [['pending_expiry_hours' => EventDetails::MAX_PENDING_EXPIRY_HOURS], true],
+        'pending expiry above the maximum' => [['pending_expiry_hours' => EventDetails::MAX_PENDING_EXPIRY_HOURS + 1], false],
     ]);
 
     it('require the cancellation window and the pending expiry on update only', function (): void {

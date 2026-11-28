@@ -3,7 +3,10 @@
 declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Application\Queries\EventQueries;
+use Illuminate\Auth\GenericUser;
 use Illuminate\Support\Facades\Gate;
+use LucasLaurens\EventBooking\Domain\Exceptions\UnsupportedUserIdentifier;
+use LucasLaurens\EventBooking\Infrastructure\Authorization\ActorResolver;
 use LucasLaurens\EventBooking\Tests\Fixtures\{HostEventPolicy, User};
 use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
@@ -86,3 +89,29 @@ describe('Policies', function (): void {
     });
 });
 
+describe('Actor resolution', function (): void {
+    it('resolves a user from an integer identifier or a string of digits', function (int|string $identifier): void {
+        // Act
+        $actor = ActorResolver::resolveFrom(new GenericUser(['id' => $identifier]));
+
+        // Assert
+        expect($actor->userId)->toBe((int) $identifier);
+    })->with([
+        'integer' => [fn (): int => fake()->numberBetween(1, 1_000_000)],
+        'string of digits' => [fn (): string => (string) fake()->numberBetween(1, 1_000_000)],
+    ]);
+
+    it('refuses an identifier that is not an integer, rather than reading another user from it', function (mixed $identifier): void {
+        // Act & Assert
+        expect(fn () => ActorResolver::resolveFrom(new GenericUser(['id' => $identifier])))
+            ->toThrow(UnsupportedUserIdentifier::class);
+    })->with([
+        'digits followed by letters' => [fn (): string => fake()->numberBetween(1, 1_000) . 'ab'],
+        'uuid' => [fn (): string => fake()->uuid()],
+        'signed number' => [fn (): string => '+' . fake()->numberBetween(1, 1_000)],
+        'digits with a trailing newline' => [fn (): string => fake()->numberBetween(1, 1_000) . "\n"],
+        'empty string' => [''],
+        'float' => [fn (): float => fake()->randomFloat(2, 1, 1_000)],
+        'null' => [null],
+    ]);
+});

@@ -13,6 +13,9 @@ final readonly class Capacity
 {
     public const MIN_SPOTS = 1;
 
+    /** Far above any real venue, far below the 32-bit columns holding the spots. */
+    public const MAX_SPOTS = 1_000_000;
+
     private function __construct(
         public int $spots,
     ) {
@@ -22,6 +25,10 @@ final readonly class Capacity
     {
         if ($spots < self::MIN_SPOTS) {
             throw InvalidCapacity::becauseBelowOne($spots);
+        }
+
+        if ($spots > self::MAX_SPOTS) {
+            throw InvalidCapacity::becauseAboveMaximum($spots, self::MAX_SPOTS);
         }
 
         return new self($spots);

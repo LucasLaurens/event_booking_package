@@ -22,6 +22,11 @@ final readonly class EventDetails
 
     public const MIN_PENDING_EXPIRY_HOURS = 1;
 
+    /** One year: a longer delay means nothing for a booking and only risks overflowing the date arithmetic. */
+    public const MAX_CANCELLATION_WINDOW_HOURS = 8_760;
+
+    public const MAX_PENDING_EXPIRY_HOURS = 8_760;
+
     public function __construct(
         public string $name,
         public string $description,
@@ -51,8 +56,16 @@ final readonly class EventDetails
             throw InvalidEventDetails::becauseNegativeWindow($cancellationWindowHours);
         }
 
+        if ($cancellationWindowHours > self::MAX_CANCELLATION_WINDOW_HOURS) {
+            throw InvalidEventDetails::becauseWindowTooLong($cancellationWindowHours, self::MAX_CANCELLATION_WINDOW_HOURS);
+        }
+
         if ($pendingExpiryHours < self::MIN_PENDING_EXPIRY_HOURS) {
             throw InvalidEventDetails::becausePendingExpiryTooShort($pendingExpiryHours, self::MIN_PENDING_EXPIRY_HOURS);
+        }
+
+        if ($pendingExpiryHours > self::MAX_PENDING_EXPIRY_HOURS) {
+            throw InvalidEventDetails::becausePendingExpiryTooLong($pendingExpiryHours, self::MAX_PENDING_EXPIRY_HOURS);
         }
 
         if ($deposit->isGreaterThan($price)) {

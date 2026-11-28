@@ -1,6 +1,6 @@
 # Actions
 
-Resolve every action from the container. The first argument is always **who acts**: a `LucasLaurens\EventBooking\Domain\Actors\UserActor` (`UserActor::ofUser($id)`) or a `LucasLaurens\EventBooking\Domain\Actors\SystemActor`. Amounts are integers in cents. Every refusal is a subclass of `LucasLaurens\EventBooking\Domain\Exceptions\EventBookingException`; catch that to handle them all.
+Resolve every action from the container. The first argument is always **who acts**: a `LucasLaurens\EventBooking\Domain\Actors\UserActor` (`UserActor::ofUser($id)`) or a `LucasLaurens\EventBooking\Domain\Actors\SystemActor`. Amounts are integers in cents. Every refusal is a subclass of `LucasLaurens\EventBooking\Domain\Exceptions\EventBookingException`; catch that to handle them all. An unknown event or booking id raises `EventNotFound` or `BookingNotFound`, not Eloquent's `ModelNotFoundException`: map them to a 404 in your exception handler if your routes pass ids straight to the actions. The policies raise `UnsupportedUserIdentifier` for a user whose identifier is not an integer (see [Authorization](authorization.md)).
 
 ## Events
 
@@ -8,13 +8,13 @@ Resolve every action from the container. The first argument is always **who acts
 
 `handle(UserActor $owner, CreateEventInput $input): EventResponse` creates a draft owned by `$owner`. Every spot starts free. Leave `cancellationWindowHours` / `pendingExpiryHours` null to use the configured defaults.
 
-Refuses: `InvalidEventDetails` (name 3 to 255 characters, description and location up to 255, cancellation window not negative, pending expiry at least 1 hour), `InvalidAmount` (negative amount, deposit above the price), `InvalidCapacity` (no spot), `ScheduleInPast`.
+Refuses: `InvalidEventDetails` (name 3 to 255 characters, description and location up to 255, cancellation window from 0 to `EventDetails::MAX_CANCELLATION_WINDOW_HOURS` (8,760, one year), pending expiry from 1 to `EventDetails::MAX_PENDING_EXPIRY_HOURS` (8,760)), `InvalidAmount` (negative amount, amount above `Money::MAX_CENTS` (2,147,483,647, what the `integer` columns hold), deposit above the price), `InvalidCapacity` (no spot, more than `Capacity::MAX_SPOTS` (1,000,000)), `ScheduleInPast`.
 
 ### `LucasLaurens\EventBooking\Application\UseCases\Event\UpdateEventAction`
 
-`handle(UserActor $owner, UpdateEventInput $input): EventResponse` revises the event as a whole. Drafts are fully editable. Published events keep their price and deposit once someone booked, and their capacity never drops below the taken spots. Moving a published event announces `EventRescheduled`.
+`handle(UserActor $owner, UpdateEventInput $input): EventResponse` revises the event as a whole. Drafts are fully editable. Published events keep their price, deposit and cancellation window once someone booked, since participants booked under them, and their capacity never drops below the taken spots. Moving a published event announces `EventRescheduled`.
 
-Refuses: `NotEventOwner`, `EventFrozen` (closed or done), `PriceFrozen`, `InvalidCapacity`, `ScheduleInPast`, plus the store refusals.
+Refuses: `NotEventOwner`, `EventFrozen` (closed or done), `PriceFrozen`, `CancellationWindowFrozen`, `InvalidCapacity`, `ScheduleInPast`, plus the store refusals.
 
 ### `LucasLaurens\EventBooking\Application\UseCases\Event\PublishEventAction`
 
@@ -66,7 +66,7 @@ Refuses: `PaymentNotFound` (the package started no payment with that id: acknowl
 
 ### `LucasLaurens\EventBooking\Application\UseCases\Payment\FailPaymentAction`
 
-`handle(SystemActor $host, string $paymentId, PaymentFailureReason $reason, string $rawMessage, ?string $providerReference = null): void` records that **your provider reported the payment will bring no money**: the reason you mapped from its answer (a `LucasLaurens\EventBooking\Domain\ValueObjects\PaymentFailureReason`), its raw message, and its reference when it assigned one. The booking stays pending, so the participant may start a new payment. Only a pending payment takes a failure: one reported after a success, or reported twice, is ignored.
+`handle(SystemActor $host, string $paymentId, PaymentFailureReason $reason, string $rawMessage, ?string $providerReference = null): void` records that **your provider reported the payment will bring no money**: the reason you mapped from its answer (a `LucasLaurens\EventBooking\Domain\ValueObjects\PaymentFailureReason`), its raw message, and its reference when it assigned one. Both are cut to their columns (see [Storage](storage.md)). The booking stays pending, so the participant may start a new payment. Only a pending payment takes a failure: one reported after a success, or reported twice, is ignored.
 
 Refuses: `PaymentNotFound`.
 
