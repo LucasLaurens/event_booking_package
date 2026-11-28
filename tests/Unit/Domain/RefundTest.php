@@ -39,6 +39,10 @@ function buildRefundOf(Payment $payment, int $amount, RefundStatus $status): Ref
         cause: RefundCause::BookingCancelled,
         status: $status,
         requestedAt: null,
+        providerReference: null,
+        failureReason: null,
+        rawMessage: '',
+        settledAt: null,
     );
 }
 

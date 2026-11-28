@@ -6,7 +6,7 @@ namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent;
 
 use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Entities\Refund;
-use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
+use LucasLaurens\EventBooking\Domain\ValueObjects\{Money, RefundFailureReason};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\RefundRecord;
 
 /**
@@ -31,6 +31,10 @@ final readonly class RefundMapper
             cause: $record->cause,
             status: $record->state,
             requestedAt: $record->requested_at,
+            providerReference: $record->provider_reference,
+            failureReason: RefundFailureReason::tryFrom($record->failure_reason),
+            rawMessage: $record->raw_message,
+            settledAt: $record->settled_at,
         );
     }
 
@@ -46,7 +50,6 @@ final readonly class RefundMapper
             'currency' => $refund->currency,
             'provider' => $refund->provider,
             'cause' => $refund->cause->value,
-            'raw_message' => '',
             ...$this->toChangedAttributes($refund),
         ];
     }
@@ -54,13 +57,17 @@ final readonly class RefundMapper
     /**
      * The columns the lifecycle of a refund may change.
      *
-     * @return array{state: string, requested_at: DateTimeImmutable|null}
+     * @return array{state: string, requested_at: DateTimeImmutable|null, provider_reference: string|null, failure_reason: string, raw_message: string, settled_at: DateTimeImmutable|null}
      */
     public function toChangedAttributes(Refund $refund): array
     {
         return [
             'state' => $refund->getStatus()->value,
             'requested_at' => $refund->getRequestedAt(),
+            'provider_reference' => $refund->getProviderReference(),
+            'failure_reason' => $refund->getFailureReason()->value ?? '',
+            'raw_message' => $refund->getRawMessage(),
+            'settled_at' => $refund->getSettledAt(),
         ];
     }
 }

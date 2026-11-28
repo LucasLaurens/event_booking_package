@@ -6,10 +6,10 @@ namespace LucasLaurens\EventBooking\Domain\Entities;
 
 use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Actors\Actor;
-use LucasLaurens\EventBooking\Domain\Statuses\PaymentStatus;
+use LucasLaurens\EventBooking\Domain\Statuses\{PaymentStatus, RefundStatus};
 use LucasLaurens\EventBooking\Domain\ValueObjects\{Money, PaymentFailureReason, RefundCause};
 use LucasLaurens\EventBooking\Domain\DomainEvents\{PaymentFailed, PaymentStarted, PaymentSucceeded};
-use LucasLaurens\EventBooking\Domain\Exceptions\{ConflictingProviderReference, InvalidTransition, RefundExceedsPayment};
+use LucasLaurens\EventBooking\Domain\Exceptions\{ConflictingProviderReference, InvalidTransition, RefundExceedsPayment, RefundNotRetryable};
 
 /**
  * Money a participant pays for a booking, until the payment provider reports it succeeded or failed.
@@ -161,6 +161,23 @@ final class Payment
             provider: $this->provider,
             cause: $cause,
         );
+    }
+
+    /**
+     * A new attempt, under a new id, for a refund of this payment that failed. The failed one stays in
+     * the history.
+     *
+     * @param list<Refund> $refundsSoFar every refund of this payment, whatever its status
+     *
+     * @throws RefundNotRetryable|RefundExceedsPayment
+     */
+    public function retryRefund(string $retryId, Refund $failed, array $refundsSoFar): Refund
+    {
+        if (RefundStatus::Failed !== $failed->getStatus()) {
+            throw RefundNotRetryable::withStatus($failed->id, $failed->getStatus()->value);
+        }
+
+        return $this->refund($retryId, $failed->amount, RefundCause::Retry, $refundsSoFar);
     }
 
     /**
