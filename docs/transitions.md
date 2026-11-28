@@ -25,7 +25,7 @@ Closed and done are final: the event can no longer be updated.
 
 | From | To | Through |
 |---|---|---|
-| pending | succeeded | `ConfirmPaymentAction`; activates the booking while it is pending |
+| pending | succeeded | `ConfirmPaymentAction`; activates the booking while it is pending, otherwise refunds the payment in full and leaves the booking as it is |
 | pending | failed | `FailPaymentAction`, or `StartDepositPaymentAction` when the provider is unavailable |
 | failed | succeeded | `ConfirmPaymentAction`: money that arrives after a reported failure still counts |
 
