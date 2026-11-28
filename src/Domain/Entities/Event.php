@@ -45,6 +45,16 @@ final class Event
         return $this->closingReason;
     }
 
+    public function getDeposit(): Money
+    {
+        return $this->details->deposit;
+    }
+
+    public function asksDeposit(): bool
+    {
+        return ! $this->details->deposit->isZero();
+    }
+
     public function isOwnedBy(Actor $actor): bool
     {
         return $actor->isUser($this->ownerId);

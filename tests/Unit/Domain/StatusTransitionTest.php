@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus};
+use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus, PaymentStatus};
 
 describe('Event status transitions', function (): void {
     it('allows only the agreed event transitions', function (EventStatus $from, EventStatus $to, bool $allowed): void {
@@ -32,6 +32,30 @@ describe('Booking status transitions', function (): void {
         'pending to done' => [BookingStatus::Pending, BookingStatus::Done, false],
         'done to cancelled' => [BookingStatus::Done, BookingStatus::Cancelled, false],
         'cancelled to active' => [BookingStatus::Cancelled, BookingStatus::Active, false],
+    ]);
+});
+
+describe('Payment status transitions', function (): void {
+    it('allows only the agreed payment transitions', function (PaymentStatus $from, PaymentStatus $to, bool $allowed): void {
+        // Act & Assert
+        expect($from->canTransitionTo($to))->toBe($allowed);
+    })->with([
+        'pending to succeeded' => [PaymentStatus::Pending, PaymentStatus::Succeeded, true],
+        'pending to failed' => [PaymentStatus::Pending, PaymentStatus::Failed, true],
+        'failed to succeeded' => [PaymentStatus::Failed, PaymentStatus::Succeeded, true],
+        'failed to pending' => [PaymentStatus::Failed, PaymentStatus::Pending, false],
+        'succeeded to failed' => [PaymentStatus::Succeeded, PaymentStatus::Failed, false],
+        'succeeded to pending' => [PaymentStatus::Succeeded, PaymentStatus::Pending, false],
+        'failed to failed' => [PaymentStatus::Failed, PaymentStatus::Failed, false],
+    ]);
+
+    it('makes only a succeeded payment final', function (PaymentStatus $status, bool $final): void {
+        // Act & Assert
+        expect($status->isFinal())->toBe($final);
+    })->with([
+        'pending' => [PaymentStatus::Pending, false],
+        'failed' => [PaymentStatus::Failed, false],
+        'succeeded' => [PaymentStatus::Succeeded, true],
     ]);
 });
 

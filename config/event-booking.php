@@ -22,12 +22,20 @@ return [
     'table_names' => [
         'events' => 'events',
         'bookings' => 'bookings',
+        'payments' => 'payments',
     ],
 
     /*
      * Every amount is stored in minor units (cents) of this currency.
      */
     'currency' => 'EUR',
+
+    /*
+     * The class moving money, implementing the PaymentProvider port, resolved from the container so
+     * it may receive its API keys by injection. The manual provider sends nothing: you confirm
+     * each payment yourself.
+     */
+    'payment_provider' => LucasLaurens\EventBooking\Infrastructure\Payments\ManualPaymentProvider::class,
 
     /*
      * Hours before an event during which a participant who cancels keeps no refund of the deposit.

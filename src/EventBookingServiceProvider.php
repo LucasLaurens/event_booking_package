@@ -4,19 +4,23 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking;
 
+use UnexpectedValueException;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use LucasLaurens\EventBooking\Console\SweepCommand;
 use LucasLaurens\EventBooking\Application\Queries\EventQueries;
 use LucasLaurens\EventBooking\Infrastructure\Clock\CarbonClock;
 use LucasLaurens\EventBooking\Infrastructure\Config\ConfigHostSettings;
-use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway};
+use LucasLaurens\EventBooking\Infrastructure\Identity\UuidIdentityGenerator;
 use LucasLaurens\EventBooking\Infrastructure\Events\LaravelDomainEventDispatcher;
+use LucasLaurens\EventBooking\Application\Ports\{IdentityGenerator, PaymentProvider};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\EloquentEventQueries;
 use LucasLaurens\EventBooking\Infrastructure\Authorization\{BookingPolicy, EventPolicy};
+use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway, PaymentGateway};
 use LucasLaurens\EventBooking\Application\Ports\{Clock, DomainEventDispatcher, HostSettings, TransactionRunner};
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\{DatabaseTransactionRunner, EloquentBookingGateway, EloquentEventGateway};
+use LucasLaurens\EventBooking\Application\UseCases\Payment\{DepositPaymentMustBeStartable, StartDepositPaymentAction};
 use LucasLaurens\EventBooking\Application\UseCases\Gdpr\{ExportUserDataAction, ForgetUserAction, UserDataMustBeExported, UserMustBeForgotten};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\{DatabaseTransactionRunner, EloquentBookingGateway, EloquentEventGateway, EloquentPaymentGateway};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\{BookEventAction, BookingMustBeCancellable, BookingResponse, CancelBookingAction, DepositPaymentMustBeRecordable, EventMustBeBookable, ExpirePendingBookingsAction, PendingBookingsMustExpire, RecordDepositPaymentAction};
 use LucasLaurens\EventBooking\Application\UseCases\Event\{CloseEventAction, CreateEventAction, DueEventsMustFinish, EventMustBeClosable, EventMustBeCreatable, EventMustBeFinishable, EventMustBePublishable, EventMustBeUpdatable, EventResponse, FinishDueEventsAction, FinishEventAction, PublishEventAction, UpdateEventAction};
 
@@ -42,6 +46,17 @@ final class EventBookingServiceProvider extends ServiceProvider
     {
         $this->app->bind(EventGateway::class, EloquentEventGateway::class);
         $this->app->bind(BookingGateway::class, EloquentBookingGateway::class);
+        $this->app->bind(PaymentGateway::class, EloquentPaymentGateway::class);
+        $this->app->bind(IdentityGenerator::class, UuidIdentityGenerator::class);
+        $this->app->bind(function (): PaymentProvider {
+            $provider = $this->app->make(config()->string('event-booking.payment_provider'));
+
+            if (! $provider instanceof PaymentProvider) {
+                throw new UnexpectedValueException(sprintf('event-booking.payment_provider must name a class implementing %s.', PaymentProvider::class));
+            }
+
+            return $provider;
+        });
         $this->app->bind(TransactionRunner::class, DatabaseTransactionRunner::class);
         $this->app->bind(DomainEventDispatcher::class, LaravelDomainEventDispatcher::class);
         $this->app->bind(HostSettings::class, ConfigHostSettings::class);
@@ -65,6 +80,7 @@ final class EventBookingServiceProvider extends ServiceProvider
         $this->app->bind(BookingMustBeCancellable::class, CancelBookingAction::class);
         $this->app->bind(DepositPaymentMustBeRecordable::class, RecordDepositPaymentAction::class);
         $this->app->bind(PendingBookingsMustExpire::class, ExpirePendingBookingsAction::class);
+        $this->app->bind(DepositPaymentMustBeStartable::class, StartDepositPaymentAction::class);
         $this->app->bind(UserMustBeForgotten::class, ForgetUserAction::class);
         $this->app->bind(UserDataMustBeExported::class, ExportUserDataAction::class);
     }

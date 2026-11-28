@@ -18,8 +18,8 @@ const EXTENSION_POINTS = [
 ];
 
 // Allow-list, each entry with its reason:
-// - Infrastructure Eloquent models: they need protected methods and stay extendable by hosts
-//   (config `event-booking.models`).
+// - Infrastructure Eloquent models: they need protected methods. The event and booking records
+//   also stay extendable by hosts (config `event-booking.models`); the payment record is final.
 // - EXTENSION_POINTS: open to host subclasses.
 // - Domain\Exceptions\EventBookingException: abstract on purpose, hosts catch it to handle every package rule.
 // - Tests: the base test case is abstract by nature.
@@ -28,6 +28,7 @@ arch('package classes are final, strictly typed and strictly compared')
     ->ignoring([
         'LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\EventRecord',
         'LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\BookingRecord',
+        'LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\PaymentRecord',
         'LucasLaurens\EventBooking\Domain\Exceptions\EventBookingException',
         'LucasLaurens\EventBooking\Tests',
         ...EXTENSION_POINTS,

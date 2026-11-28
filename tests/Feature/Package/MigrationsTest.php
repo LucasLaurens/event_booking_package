@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\{File, Schema};
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\EventRecord;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord, PaymentRecord};
 
 describe('Migrations', function (): void {
     it('creates the tables under the names configured by the host', function (): void {
@@ -13,6 +13,7 @@ describe('Migrations', function (): void {
         config([
             'event-booking.table_names.events' => 'gatherings',
             'event-booking.table_names.bookings' => 'reservations',
+            'event-booking.table_names.payments' => 'settlements',
         ]);
         $packageMigrations = File::glob(__DIR__ . '/../../../database/migrations/*.php');
 
@@ -23,7 +24,41 @@ describe('Migrations', function (): void {
 
         // Assert
         expect(Schema::hasTable('gatherings'))->toBeTrue()
-            ->and(Schema::hasTable('reservations'))->toBeTrue();
+            ->and(Schema::hasTable('reservations'))->toBeTrue()
+            ->and(Schema::hasTable('settlements'))->toBeTrue();
+    });
+
+    it('indexes the payments table for duplicate reports, the summary join, the sweep and the purge', function (): void {
+        // Act
+        $indexes = array_values(array_map(
+            fn (array $index): array => ['columns' => $index['columns'], 'unique' => $index['unique']],
+            Schema::getIndexes('payments'),
+        ));
+
+        // Assert
+        expect($indexes)->toEqualCanonicalizing([
+            ['columns' => ['id'], 'unique' => true],
+            ['columns' => ['provider', 'provider_reference'], 'unique' => true],
+            ['columns' => ['booking_id'], 'unique' => false],
+            ['columns' => ['state'], 'unique' => false],
+            ['columns' => ['settled_at'], 'unique' => false],
+        ]);
+    });
+
+    it('refuses to delete a booking that has a payment', function (): void {
+        // Arrange
+        $booking = BookingRecord::factory()->create();
+        (new PaymentRecord())->forceFill([
+            'id' => fake()->uuid(),
+            'booking_id' => $booking->id,
+            'amount' => fake()->numberBetween(1_000, 2_000),
+            'currency' => fake()->currencyCode(),
+            'provider' => fake()->word(),
+            'raw_message' => '',
+        ])->save();
+
+        // Act & Assert
+        expect(fn () => $booking->delete())->toThrow(QueryException::class);
     });
 
     it('refuses to delete a host user who still owns an event', function (): void {
