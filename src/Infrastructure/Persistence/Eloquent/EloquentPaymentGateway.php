@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent;
 
+use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use LucasLaurens\EventBooking\Domain\Entities\Payment;
-use LucasLaurens\EventBooking\Domain\Statuses\PaymentStatus;
 use LucasLaurens\EventBooking\Application\Ports\PaymentGateway;
 use LucasLaurens\EventBooking\Domain\Exceptions\PaymentNotFound;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\PaymentRecord;
+use LucasLaurens\EventBooking\Domain\Statuses\{PaymentStatus, RefundStatus};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{PaymentRecord, RefundRecord};
 
 final readonly class EloquentPaymentGateway implements PaymentGateway
 {
@@ -45,6 +46,46 @@ final readonly class EloquentPaymentGateway implements PaymentGateway
             ->first();
 
         return $this->mapper->toEntity($record ?? throw PaymentNotFound::paidDepositOfBooking($bookingId));
+    }
+
+    public function findOfUser(int $userId): array
+    {
+        return array_values($this->queryWithEventId()
+            ->whereIn('booking_id', $this->models->queryBookingIdsOf($userId))
+            ->get()
+            ->map(fn (PaymentRecord $record): Payment => $this->mapper->toEntity($record))
+            ->all());
+    }
+
+    public function emptyRawMessagesOfUser(int $userId): void
+    {
+        PaymentRecord::query()->whereIn('booking_id', $this->models->queryBookingIdsOf($userId))->update(['raw_message' => '']);
+    }
+
+    public function findPurgeableIdsForUpdate(DateTimeImmutable $settledBefore, int $limit): array
+    {
+        $unsettledRefunds = RefundRecord::query()
+            ->whereColumn((new RefundRecord())->qualifyColumn('payment_id'), (new PaymentRecord())->qualifyColumn('id'))
+            ->where(fn (Builder $refunds): Builder => $refunds
+                ->where('state', RefundStatus::Pending)
+                ->orWhere('settled_at', '>=', $settledBefore));
+
+        /** @var list<string> $ids */
+        $ids = PaymentRecord::query()
+            ->where('state', '!=', PaymentStatus::Pending)
+            ->where('settled_at', '<', $settledBefore)
+            ->whereNotExists($unsettledRefunds)
+            ->limit($limit)
+            ->lockForUpdate()
+            ->pluck('id')
+            ->all();
+
+        return $ids;
+    }
+
+    public function deleteMany(array $paymentIds): int
+    {
+        return PaymentRecord::query()->whereKey($paymentIds)->toBase()->delete();
     }
 
     public function save(Payment $payment): void
