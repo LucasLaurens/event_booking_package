@@ -52,6 +52,18 @@ _Avoid_: Transaction, charge
 Money handed back to a participant for a cancelled booking, up to the refund due.
 _Avoid_: Credit, reimbursement
 
+**Settled**:
+Said of a payment or a refund once the payment provider has reported it succeeded or failed.
+_Avoid_: Completed, processed
+
+**Abandoned payment**:
+A payment still unanswered when its booking no longer waits for one; money that arrives for it later is handed back.
+_Avoid_: Stale payment, expired payment
+
+**Pseudonymised**:
+Said of a record kept after its user is forgotten: no longer linked to them, yet still traceable to the person through the host's or the payment provider's own records.
+_Avoid_: Anonymised
+
 **Pending expiry**:
 The delay after which a booking whose deposit is still unpaid is cancelled to free its spot.
 _Avoid_: Timeout, hold
