@@ -6,7 +6,7 @@ namespace LucasLaurens\EventBooking\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use LucasLaurens\EventBooking\Domain\Statuses\RefundStatus;
-use LucasLaurens\EventBooking\Domain\ValueObjects\RefundCause;
+use LucasLaurens\EventBooking\Domain\ValueObjects\{RefundCause, RefundFailureReason};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{PaymentRecord, RefundRecord};
 
 /**
@@ -34,5 +34,32 @@ final class RefundFactory extends Factory
             'cause' => RefundCause::BookingCancelled,
             'requested_at' => null,
         ];
+    }
+
+    /**
+     * The provider reported the money went back.
+     */
+    public function succeeded(): self
+    {
+        return $this->state(fn (): array => [
+            'state' => RefundStatus::Succeeded,
+            'provider_reference' => fake()->uuid(),
+            'requested_at' => now(),
+            'settled_at' => now(),
+        ]);
+    }
+
+    /**
+     * The provider reported the refund gave nothing back, with its own message.
+     */
+    public function failed(): self
+    {
+        return $this->state(fn (): array => [
+            'state' => RefundStatus::Failed,
+            'failure_reason' => fake()->randomElement(RefundFailureReason::cases())->value,
+            'raw_message' => fake()->sentence(),
+            'requested_at' => now(),
+            'settled_at' => now(),
+        ]);
     }
 }

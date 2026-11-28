@@ -34,5 +34,25 @@ interface RefundGateway
      */
     public function findOfPayment(string $paymentId): array;
 
+    /**
+     * Every refund of the payments of the bookings the user made, whatever its status.
+     *
+     * @return list<Refund>
+     */
+    public function findOfUser(int $userId): array;
+
+    /**
+     * Empties the provider's raw message on the refunds of the user's bookings and keeps the failure
+     * reason (ADR 0004). Call it before the bookings are unlinked from the user.
+     */
+    public function emptyRawMessagesOfUser(int $userId): void;
+
+    /**
+     * Deletes every refund of the payments and returns how many it deleted.
+     *
+     * @param list<string> $paymentIds
+     */
+    public function deleteOfPayments(array $paymentIds): int;
+
     public function save(Refund $refund): void;
 }
