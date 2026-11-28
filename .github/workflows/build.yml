@@ -13,12 +13,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.5"
+          php-version: "8.6"
           tools: composer:v2
           coverage: none
 
@@ -63,12 +63,8 @@ jobs:
 
     name: PHP ${{ matrix.php }} - Laravel ${{ matrix.laravel }} - ${{ matrix.stability }}
 
-    # PHP 8.6 shipped on 2026-11-19 and the Laravel 13 test tooling (paratest, through Pest) does not
-    # accept it yet. Reported but not blocking until upstream support lands.
-    continue-on-error: ${{ matrix.php == '8.6' && matrix.laravel == '13' }}
-
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -76,6 +72,7 @@ jobs:
           php-version: "${{ matrix.php }}"
           tools: composer:v2
           coverage: none
+          ini-values: memory_limit=-1
 
       - name: Install dependencies
         run: |
