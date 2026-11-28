@@ -7,7 +7,7 @@ use LucasLaurens\EventBooking\Application\Ports\Clock;
 use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
 use Illuminate\Support\Facades\Event as EventBus;
 use LucasLaurens\EventBooking\Tests\Fixtures\FixedClock;
-use LucasLaurens\EventBooking\Domain\ValueObjects\PaymentFailureReason;
+use LucasLaurens\EventBooking\Domain\ValueObjects\{PaymentFailureReason, ProviderText};
 use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus, PaymentStatus};
 use LucasLaurens\EventBooking\Application\UseCases\Payment\ConfirmPaymentAction;
 use LucasLaurens\EventBooking\Domain\DomainEvents\{BookingActivated, PaymentSucceeded};
@@ -174,5 +174,20 @@ describe('Confirm a payment', function (): void {
                 'transactionLevel' => $transactionLevelOutsideTheAction,
             ],
         ]);
+    });
+
+    it('stores an oversize reference cut to its column and takes the repeated webhook without a conflict', function (): void {
+        // Arrange
+        $payment = PaymentRecord::factory()->create(['booking_id' => $this->booking->id, 'amount' => $this->event->deposit]);
+        $reference = buildOversizeReference();
+        app(ConfirmPaymentAction::class)->handle(new SystemActor(), $payment->id, $reference);
+
+        // Act
+        app(ConfirmPaymentAction::class)->handle(new SystemActor(), $payment->id, $reference);
+
+        // Assert
+        $stored = PaymentRecord::query()->findOrFail($payment->id);
+        expect(strlen((string) $stored->provider_reference))->toBeLessThanOrEqual(ProviderText::REFERENCE_MAX_BYTES)
+            ->and($stored->state)->toBe(PaymentStatus::Succeeded);
     });
 });

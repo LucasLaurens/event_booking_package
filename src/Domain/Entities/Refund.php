@@ -6,9 +6,9 @@ namespace LucasLaurens\EventBooking\Domain\Entities;
 
 use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Statuses\RefundStatus;
-use LucasLaurens\EventBooking\Domain\ValueObjects\{Money, RefundCause, RefundFailureReason};
 use LucasLaurens\EventBooking\Domain\Exceptions\{ConflictingProviderReference, InvalidTransition};
 use LucasLaurens\EventBooking\Domain\DomainEvents\{RefundFailed, RefundRequested, RefundSucceeded};
+use LucasLaurens\EventBooking\Domain\ValueObjects\{Money, ProviderText, RefundCause, RefundFailureReason};
 
 /**
  * Money handed back from one succeeded payment, until the provider reports it succeeded or failed.
@@ -89,8 +89,11 @@ final class Refund
      */
     public function confirm(string $providerReference, DateTimeImmutable $now): void
     {
-        if (null !== $this->providerReference && $this->providerReference !== $providerReference) {
-            throw ConflictingProviderReference::forRefund($this->id, $this->providerReference, $providerReference);
+        // Cut before comparing: the stored reference was cut too, so a repeated oversize report still matches it.
+        $reference = ProviderText::cutReference($providerReference);
+
+        if (null !== $this->providerReference && $this->providerReference !== $reference) {
+            throw ConflictingProviderReference::forRefund($this->id, $this->providerReference, $reference);
         }
 
         if (RefundStatus::Succeeded === $this->status) {
@@ -98,7 +101,7 @@ final class Refund
         }
 
         $this->transitionTo(RefundStatus::Succeeded);
-        $this->providerReference = $providerReference;
+        $this->providerReference = $reference;
         $this->settledAt = $now;
         $this->recordEvent(new RefundSucceeded(
             refundId: $this->id,
@@ -108,7 +111,7 @@ final class Refund
             currency: $this->currency,
             cause: $this->cause,
             provider: $this->provider,
-            providerReference: $providerReference,
+            providerReference: $reference,
         ));
     }
 
@@ -122,10 +125,12 @@ final class Refund
             return;
         }
 
+        $reference = null === $providerReference ? null : ProviderText::cutReference($providerReference);
+        $message = ProviderText::cutRawMessage($rawMessage);
         $this->transitionTo(RefundStatus::Failed);
-        $this->providerReference = $providerReference;
+        $this->providerReference = $reference;
         $this->failureReason = $reason;
-        $this->rawMessage = $rawMessage;
+        $this->rawMessage = $message;
         $this->settledAt = $now;
         $this->recordEvent(new RefundFailed(
             refundId: $this->id,
@@ -135,9 +140,9 @@ final class Refund
             currency: $this->currency,
             cause: $this->cause,
             reason: $reason,
-            rawMessage: $rawMessage,
+            rawMessage: $message,
             provider: $this->provider,
-            providerReference: $providerReference,
+            providerReference: $reference,
         ));
     }
 

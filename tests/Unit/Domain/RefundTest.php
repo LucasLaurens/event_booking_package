@@ -5,7 +5,7 @@ declare(strict_types=1);
 use LucasLaurens\EventBooking\Domain\Entities\{Payment, Refund};
 use LucasLaurens\EventBooking\Domain\DomainEvents\RefundRequested;
 use LucasLaurens\EventBooking\Domain\Exceptions\{PaymentNotRefundable, RefundExceedsPayment};
-use LucasLaurens\EventBooking\Domain\ValueObjects\{Money, RefundCause};
+use LucasLaurens\EventBooking\Domain\ValueObjects\{Money, PaymentFailureReason, ProviderText, RefundCause, RefundFailureReason};
 use LucasLaurens\EventBooking\Domain\Statuses\{PaymentStatus, RefundStatus};
 
 function buildPayment(PaymentStatus $status = PaymentStatus::Succeeded, int $amount = 5_000): Payment
@@ -125,4 +125,69 @@ describe('Refund', function (): void {
         'pending, nothing' => [PaymentStatus::Pending, 0],
         'failed, nothing' => [PaymentStatus::Failed, 0],
     ]);
+});
+
+function expectCutToColumn(string $stored, string $reported, int $maxBytes): void
+{
+    expect(strlen($stored))->toBeLessThanOrEqual($maxBytes)
+        ->and(mb_check_encoding($stored, 'UTF-8'))->toBeTrue()
+        ->and($reported)->toStartWith($stored);
+}
+
+describe('Provider reports', function (): void {
+    it('cuts an oversize payment failure to the storage columns', function (): void {
+        // Arrange
+        $payment = buildPayment(PaymentStatus::Pending);
+        $reference = buildOversizeReference();
+        $rawMessage = buildOversizeRawMessage();
+
+        // Act
+        $payment->fail(fake()->randomElement(PaymentFailureReason::cases()), $rawMessage, new DateTimeImmutable(), $reference);
+
+        // Assert
+        expectCutToColumn((string) $payment->getProviderReference(), $reference, ProviderText::REFERENCE_MAX_BYTES);
+        expectCutToColumn($payment->getRawMessage(), $rawMessage, ProviderText::RAW_MESSAGE_MAX_BYTES);
+    });
+
+    it('confirms a payment again under the same oversize reference without a conflict', function (): void {
+        // Arrange
+        $payment = buildPayment(PaymentStatus::Pending);
+        $reference = buildOversizeReference();
+        $payment->confirm($reference, new DateTimeImmutable());
+
+        // Act
+        $payment->confirm($reference, new DateTimeImmutable());
+
+        // Assert
+        expect($payment->getStatus())->toBe(PaymentStatus::Succeeded);
+        expectCutToColumn((string) $payment->getProviderReference(), $reference, ProviderText::REFERENCE_MAX_BYTES);
+    });
+
+    it('cuts an oversize refund failure to the storage columns', function (): void {
+        // Arrange
+        $refund = buildRefundOf(buildPayment(), 1_000, RefundStatus::Pending);
+        $reference = buildOversizeReference();
+        $rawMessage = buildOversizeRawMessage();
+
+        // Act
+        $refund->fail(fake()->randomElement(RefundFailureReason::cases()), $rawMessage, new DateTimeImmutable(), $reference);
+
+        // Assert
+        expectCutToColumn((string) $refund->getProviderReference(), $reference, ProviderText::REFERENCE_MAX_BYTES);
+        expectCutToColumn($refund->getRawMessage(), $rawMessage, ProviderText::RAW_MESSAGE_MAX_BYTES);
+    });
+
+    it('confirms a refund again under the same oversize reference without a conflict', function (): void {
+        // Arrange
+        $refund = buildRefundOf(buildPayment(), 1_000, RefundStatus::Pending);
+        $reference = buildOversizeReference();
+        $refund->confirm($reference, new DateTimeImmutable());
+
+        // Act
+        $refund->confirm($reference, new DateTimeImmutable());
+
+        // Assert
+        expect($refund->getStatus())->toBe(RefundStatus::Succeeded);
+        expectCutToColumn((string) $refund->getProviderReference(), $reference, ProviderText::REFERENCE_MAX_BYTES);
+    });
 });

@@ -1,6 +1,6 @@
 # Transitions
 
-States are enums: `LucasLaurens\EventBooking\Domain\Statuses\EventStatus`, `LucasLaurens\EventBooking\Domain\Statuses\BookingStatus` and `LucasLaurens\EventBooking\Domain\Statuses\PaymentStatus`. Any other move raises `InvalidTransition`.
+States are enums: `LucasLaurens\EventBooking\Domain\Statuses\EventStatus`, `LucasLaurens\EventBooking\Domain\Statuses\BookingStatus`, `LucasLaurens\EventBooking\Domain\Statuses\PaymentStatus` and `LucasLaurens\EventBooking\Domain\Statuses\RefundStatus`. Any other move raises `InvalidTransition`.
 
 ## Event
 

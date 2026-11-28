@@ -6,7 +6,7 @@ use LucasLaurens\EventBooking\Tests\TestCase;
 use LucasLaurens\EventBooking\Domain\Entities\{Booking, Event};
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
 use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus};
-use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, EventDetails, Money};
+use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, EventDetails, Money, ProviderText};
 
 pest()->extend(TestCase::class)
     ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
@@ -69,9 +69,15 @@ function buildEvent(
     );
 }
 
+// Owners and strangers draw from ranges apart from each other and from the fixed ids below, so they never collide.
+function fakeOwnerId(): int
+{
+    return fake()->numberBetween(1_001, 2_000);
+}
+
 function buildStranger(): UserActor
 {
-    return UserActor::ofUser(fake()->numberBetween(2, 1_000));
+    return UserActor::ofUser(fake()->numberBetween(2_001, 3_000));
 }
 
 const PARTICIPANT_ID = 7;
@@ -90,4 +96,17 @@ function buildBooking(BookingStatus $status, int $paid = 5_000, string $createdA
         refundDue: Money::zero(),
         createdAt: new DateTimeImmutable($createdAt),
     );
+}
+
+/**
+ * Two bytes per 'é': cutting in the middle of one would leave invalid UTF-8.
+ */
+function buildOversizeReference(): string
+{
+    return str_repeat(fake()->randomLetter() . 'é', ProviderText::REFERENCE_MAX_BYTES);
+}
+
+function buildOversizeRawMessage(): string
+{
+    return str_repeat(fake()->randomLetter() . 'é', ProviderText::RAW_MESSAGE_MAX_BYTES);
 }

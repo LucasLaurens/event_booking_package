@@ -15,4 +15,9 @@ final class InvalidCapacity extends EventBookingException
     {
         return new self(sprintf('An event offers at least one spot, %d given.', $spots));
     }
+
+    public static function becauseAboveMaximum(int $spots, int $max): self
+    {
+        return new self(sprintf('An event offers at most %d spots, %d given.', $max, $spots));
+    }
 }

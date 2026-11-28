@@ -12,10 +12,8 @@ use LucasLaurens\EventBooking\Domain\Statuses\BookingStatus;
 use LucasLaurens\EventBooking\Database\Factories\{BookingFactory};
 
 /**
- * Storage row, internal to the package: read events through EventQueries and present them from
- * the responses. A host may still extend it through `event-booking.models` to add behaviour.
- *
- * @internal
+ * Storage row. Read events through EventQueries and present them from the responses; a host may
+ * extend it through `event-booking.models` to add behaviour, and the policies receive it.
  *
  * @property int $total
  * @property int $remaining

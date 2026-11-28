@@ -13,10 +13,8 @@ use LucasLaurens\EventBooking\Database\Factories\EventFactory;
 use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
 
 /**
- * Storage row, internal to the package: read events through EventQueries and present them from
- * the responses. A host may still extend it through `event-booking.models` to add behaviour.
- *
- * @internal
+ * Storage row. Read events through EventQueries and present them from the responses; a host may
+ * extend it through `event-booking.models` to add behaviour, and the policies receive it.
  *
  * @property string $name
  * @property string $description
@@ -48,17 +46,7 @@ class EventRecord extends Model
     ];
 
     /** @var list<string> */
-    protected $fillable = [
-        'name',
-        'description',
-        'location',
-        'scheduled_at',
-        'price',
-        'deposit',
-        'threshold',
-        'cancellation_window_hours',
-        'pending_expiry_hours',
-    ];
+    protected $fillable = [];
 
     /**
      * @return BelongsTo<Model, $this>

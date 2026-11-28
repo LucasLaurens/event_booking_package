@@ -25,4 +25,14 @@ final class InvalidEventDetails extends EventBookingException
     {
         return new self(sprintf('A cancellation window cannot be negative, %d given.', $hours));
     }
+
+    public static function becauseWindowTooLong(int $hours, int $max): self
+    {
+        return new self(sprintf('A cancellation window lasts at most %d hours, %d given.', $max, $hours));
+    }
+
+    public static function becausePendingExpiryTooLong(int $hours, int $max): self
+    {
+        return new self(sprintf('An unpaid booking stays pending at most %d hours, %d given.', $max, $hours));
+    }
 }
