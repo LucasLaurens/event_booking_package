@@ -52,7 +52,7 @@ try {
 return response()->noContent();
 ```
 
-- **A success** marks the payment `succeeded`, even after a reported failure, and activates the booking while it is still pending. `PaymentSucceeded` is announced, then `BookingActivated`.
+- **A success** marks the payment `succeeded`, even after a reported failure, and activates the booking while it is still pending. `PaymentSucceeded` is announced, then `BookingActivated`. On a booking already active or cancelled, the payment is refunded in full instead (see [Refunds of a late success](#refunds-of-a-late-success)).
 - **A failure** marks a pending payment `failed` with the reason you mapped from your provider's answer, its raw message and, when it assigned one, its reference. `PaymentFailed` is announced. The booking stays pending: the participant may start a new payment until its pending expiry runs out.
 - **Repeated and late reports** are safe: confirming again with the same reference changes nothing, and a failure reported after a success, or twice, is ignored. Neither announces anything.
 - **`PaymentNotFound`** means the package started no payment with that id: acknowledge the webhook. **`ConflictingProviderReference`** means the provider already gave this payment another reference: nothing is changed, alert a human.
@@ -83,6 +83,16 @@ The work grows with the bookings of the event, one provider call per paid bookin
 Follow the progress with the refund domain events, or read where the refunds of an event stand with `EventQueries::summarizeRefundsOf()` (see [Querying](querying.md#refunds-of-an-event)).
 
 With the manual adapter nothing is sent: confirm each refund yourself with `ConfirmRefundAction` once the money left, each transfer under its own reference.
+
+## Refunds of a late success
+
+A participant may pay twice (a second attempt while the first was still pending), or a payment may succeed after its booking was cancelled or expired. When `ConfirmPaymentAction` receives a success for a booking already active or cancelled, the package hands that money back itself:
+
+1. In the transaction of the confirmation, the payment is marked `succeeded` and a `pending` refund of its whole amount is stored under a new UUIDv7, with the cause `payment_not_needed`. The booking keeps its status, its amount paid and its refund due.
+2. Once committed, your provider's `requestRefund()` is called with that id, and the refund is marked requested when it returns.
+3. `PaymentSucceeded` is announced, then `RefundRequested`.
+
+A provider error leaves the refund not requested, for the package to ask again later with the same id; the confirmation still stands. Reporting the same success again refunds nothing more.
 
 ## Reporting a refund's outcome
 
