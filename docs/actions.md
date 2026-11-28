@@ -22,7 +22,7 @@ Refuses: `NotEventOwner`, `EventFrozen` (closed or done), `PriceFrozen`, `Invali
 
 ### `LucasLaurens\EventBooking\Application\UseCases\Event\CloseEventAction`
 
-`handle(UserActor $owner, int $eventId, string $reason = ''): void` closes a published event and cancels its pending and active bookings in the same transaction, refunded in full. Refuses: `NotEventOwner`, `InvalidTransition` (a draft cannot be closed, a closed event is final).
+`handle(UserActor $owner, int $eventId, string $reason = ''): void` closes a published event, cancels its pending and active bookings and stores the refund of every paid one in the same transaction, then requests the refunds from your provider one by one (see [Payments](payments.md#refunds-when-an-event-closes)). Refuses: `NotEventOwner`, `InvalidTransition` (a draft cannot be closed, a closed event is final).
 
 ### `LucasLaurens\EventBooking\Application\UseCases\Event\FinishEventAction`
 

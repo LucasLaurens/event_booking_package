@@ -15,7 +15,7 @@ Event::listen(function (RefundRequested $requested): void {
 |---|---|---|
 | `EventPublished` | `eventId` | an event became visible and bookable |
 | `EventRescheduled` | `eventId` | a published event moved to a new date: tell its participants |
-| `EventClosed` | `eventId` | the owner closed an event; one `BookingCancelled` follows per cancelled booking |
+| `EventClosed` | `eventId` | the owner closed an event; one `BookingCancelled` follows per cancelled booking, then one `RefundRequested` per refund |
 | `EventDone` | `eventId` | an event's day is over |
 | `BookingCreated` | `bookingId`, `eventId`, `userId` | someone booked a spot |
 | `BookingActivated` | `bookingId`, `eventId` | a payment of the deposit succeeded, or the event asks none |

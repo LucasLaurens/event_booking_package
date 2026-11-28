@@ -9,7 +9,7 @@ use LucasLaurens\EventBooking\Domain\DomainEvents\BookingCancelled;
 use LucasLaurens\EventBooking\Application\UseCases\Event\CloseEventAction;
 use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Domain\Exceptions\{InvalidTransition, NotEventOwner};
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord, PaymentRecord};
 
 describe('Close an event', function (): void {
     it('closes the event with its reason and cancels its open bookings, refunded in full', function (): void {
@@ -17,6 +17,7 @@ describe('Close an event', function (): void {
         EventBus::fake([BookingCancelled::class]);
         $event = EventRecord::factory()->create(['state' => EventStatus::Published, 'scheduled_at' => now()->addDay()]);
         $active = BookingRecord::factory()->for($event, 'event')->create(['state' => BookingStatus::Active, 'total' => 5_000]);
+        PaymentRecord::factory()->succeeded()->create(['booking_id' => $active->id, 'amount' => 5_000]);
         $pending = BookingRecord::factory()->for($event, 'event')->create(['state' => BookingStatus::Pending, 'total' => 0]);
         $alreadyCancelled = BookingRecord::factory()->for($event, 'event')->create(['state' => BookingStatus::Cancelled, 'total' => 5_000, 'refund_due' => 0]);
         $reason = fake()->sentence();

@@ -13,6 +13,15 @@ $mine = app(EventQueries::class)->listOwnedBy($request->user()->id);
 
 `LucasLaurens\EventBooking\Application\Queries\EventPage` carries one page.
 
+## Refunds of an event
+
+```php
+$refunds = app(EventQueries::class)->summarizeRefundsOf($eventId);
+// $refunds->pending, $refunds->succeeded, $refunds->failed: each a count and an amountCents
+```
+
+`LucasLaurens\EventBooking\Application\Queries\EventRefunds` holds one `LucasLaurens\EventBooking\Application\Queries\RefundTally` per status, zero when the event has none. It is one grouped query over the refunds of the event, linear in their number. Check that the reader owns the event first: the query does not.
+
 ## Presenting
 
 ```php
