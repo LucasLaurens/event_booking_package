@@ -7,8 +7,11 @@
 
 ## Install
 
+The package is not on Packagist: declare its GitHub repository, then require it.
+
 ```bash
-composer require lucaslaurens/event_booking_package
+composer config repositories.event-booking vcs https://github.com/LucasLaurens/event_booking_package
+composer require lucaslaurens/event_booking_package:^1.1
 ```
 
 The service provider is discovered automatically.

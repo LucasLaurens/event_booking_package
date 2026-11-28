@@ -4,8 +4,11 @@ Event publishing and booking for Laravel applications: owners publish events, pa
 
 The package holds the rules, payments included; your application keeps its users, routes, controllers and the adapter to its payment provider.
 
+The package is installed from GitHub, not Packagist:
+
 ```bash
-composer require lucaslaurens/event_booking_package
+composer config repositories.event-booking vcs https://github.com/LucasLaurens/event_booking_package
+composer require lucaslaurens/event_booking_package:^1.1
 php artisan vendor:publish --tag=event-booking-config --tag=event-booking-migrations
 php artisan migrate
 ```
