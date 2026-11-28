@@ -45,8 +45,8 @@ final readonly class ForgetUserAction implements UserMustBeForgotten
         }
 
         $this->transactionRunner->run(function () use ($userId): void {
-            $this->bookingGateway->anonymiseBookingsOf($userId);
-            $this->eventGateway->anonymiseEventsOwnedBy($userId);
+            $this->bookingGateway->unlinkBookingsOf($userId);
+            $this->eventGateway->unlinkEventsOwnedBy($userId);
         });
     }
 

@@ -11,6 +11,6 @@ All notable changes to this package are documented here. The format follows [Kee
 - Explicit actors on every action (`UserActor`, `SystemActor`) and policies applying the same rules.
 - Domain events for every transition, announced after the transaction commits.
 - `event-booking:sweep` command finishing events and expiring unpaid bookings.
-- GDPR: forget a user (cancel, close, delete drafts, anonymise) and export their data.
+- GDPR: forget a user (cancel, close, delete drafts, unlink and keep the remaining records pseudonymised) and export their data.
 - Publishable configuration and migrations, replaceable models and table names, public validation rules.
 - Policies and the event resources are open to extension, so a host adds its own rules and fields.

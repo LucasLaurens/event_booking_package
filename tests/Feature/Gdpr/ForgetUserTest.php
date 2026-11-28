@@ -43,7 +43,7 @@ describe('Forget a participant', function (): void {
         $this->assertDatabaseHas('events', ['id' => $early->event_id, 'remaining' => 10]);
     });
 
-    it('anonymises their past bookings and empties the reasons they wrote', function (): void {
+    it('unlinks them from their past bookings and empties the reasons they wrote', function (): void {
         // Arrange
         $participant = User::factory()->create();
         $past = createBookingOf($participant, ['state' => EventStatus::Done, 'scheduled_at' => now()->subMonth()], ['state' => BookingStatus::Done]);
@@ -59,7 +59,7 @@ describe('Forget a participant', function (): void {
 });
 
 describe('Forget an owner', function (): void {
-    it('deletes their drafts, closes their upcoming events and anonymises the finished ones', function (): void {
+    it('deletes their drafts, closes their upcoming events and unlinks them from the finished ones', function (): void {
         // Arrange
         $owner = User::factory()->create();
         $draft = EventRecord::factory()->for($owner, 'owner')->create(['state' => EventStatus::Draft]);
