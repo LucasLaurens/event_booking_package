@@ -7,7 +7,8 @@ namespace LucasLaurens\EventBooking\Application\UseCases\Booking;
 use Throwable;
 use LucasLaurens\EventBooking\Application\Ports\Clock;
 use LucasLaurens\EventBooking\Domain\Actors\UserActor;
-use LucasLaurens\EventBooking\Domain\Entities\Booking;
+use LucasLaurens\EventBooking\Domain\Entities\{Booking, Refund};
+use LucasLaurens\EventBooking\Application\UseCases\Payment\BookingRefunds;
 use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway};
 use LucasLaurens\EventBooking\Application\Ports\{DomainEventDispatcher, TransactionRunner};
 
@@ -19,13 +20,15 @@ final readonly class CancelBookingAction implements BookingMustBeCancellable
         private TransactionRunner $transactionRunner,
         private DomainEventDispatcher $domainEventDispatcher,
         private Clock $clock,
+        private BookingRefunds $bookingRefunds,
     ) {
     }
 
     /** @throws Throwable */
     public function handle(UserActor $actor, int $bookingId, string $reason = ''): void
     {
-        $booking = $this->transactionRunner->run(function () use ($actor, $bookingId, $reason): Booking {
+        /** @var array{Booking, list<Refund>} $cancelled */
+        $cancelled = $this->transactionRunner->run(function () use ($actor, $bookingId, $reason): array {
             $booking = $this->bookingGateway->findForUpdate($bookingId);
             $event = $this->eventGateway->findForUpdate($booking->eventId);
 
@@ -34,9 +37,17 @@ final readonly class CancelBookingAction implements BookingMustBeCancellable
             $this->bookingGateway->save($booking);
             $this->eventGateway->save($event);
 
-            return $booking;
+            return [$booking, $this->bookingRefunds->storeRefundDueOf($booking)];
         });
+        [$booking, $refunds] = $cancelled;
 
-        $this->domainEventDispatcher->dispatch(...$booking->releaseEvents());
+        $events = $booking->releaseEvents();
+
+        foreach ($refunds as $refund) {
+            $this->bookingRefunds->requestFromProvider($refund);
+            $events = [...$events, ...$refund->releaseEvents()];
+        }
+
+        $this->domainEventDispatcher->dispatch(...$events);
     }
 }

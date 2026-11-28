@@ -1,6 +1,6 @@
 # Event Booking
 
-Event publishing and booking for Laravel applications: owners publish events, participants book a spot, pay a deposit, cancel within clear rules, and every refund the host owes is recorded for it.
+Event publishing and booking for Laravel applications: owners publish events, participants book a spot, pay a deposit, cancel within clear rules, and every refund due is handed back through the host's payment provider.
 
 The package holds the rules, payments included; your application keeps its users, routes, controllers and the adapter to its payment provider.
 

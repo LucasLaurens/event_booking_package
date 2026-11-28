@@ -33,8 +33,8 @@ $started = app(StartDepositPaymentAction::class)->handle($participant, $booking-
 // 5. Your provider reports the money arrived (a webhook, say): only your application may confirm it.
 app(ConfirmPaymentAction::class)->handle(new SystemActor(), $started->paymentId, $providerReference);
 
-// 6. The participant cancels: refunded before the cancellation window, deposit kept inside it.
+// 6. The participant cancels: refunded through your provider before the cancellation window, deposit kept inside it.
 app(CancelBookingAction::class)->handle($participant, $booking->id, 'Cannot make it');
 ```
 
-Step 5 activates the booking. See [Payments](payments.md) for the provider adapter and the failure report. Listen to `BookingCancelled` to refund what it says (see [Events](events.md)). Let the scheduled `event-booking:sweep` finish the event once its day is over.
+Step 5 activates the booking. See [Payments](payments.md) for the provider adapter and the failure report. Step 6 stores the refund and asks your provider for it; listen to `RefundRequested` to tell the participant (see [Events](events.md)). Let the scheduled `event-booking:sweep` finish the event once its day is over.

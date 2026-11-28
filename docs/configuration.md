@@ -10,6 +10,7 @@ Published to `config/event-booking.php`.
 | `table_names.events` | `events` | Change before migrating if the name is taken. |
 | `table_names.bookings` | `bookings` | Same. |
 | `table_names.payments` | `payments` | Same (see [Storage](storage.md)). |
+| `table_names.refunds` | `refunds` | Same. |
 | `currency` | `EUR` | Every amount is an integer in minor units (cents) of this currency. Each payment keeps the currency it was started in. |
 | `payment_provider` | the manual payment provider | Your class implementing the `PaymentProvider` port, resolved from the container so it may receive its API keys by injection (see [Payments](payments.md)). |
 | `cancellation_window_hours` | `48` | Default window before an event during which a participant who cancels is not refunded. Each event may set its own. |
