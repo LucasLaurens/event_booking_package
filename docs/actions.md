@@ -88,6 +88,14 @@ Refuses: `RefundNotFound`.
 
 Refuses: `RefundNotFound`, `RefundNotRetryable` (the refund is pending or succeeded), `RefundExceedsPayment` (the payment's pending and succeeded refunds would exceed it).
 
+### `LucasLaurens\EventBooking\Application\UseCases\Payment\AbandonStalePaymentsAction`
+
+`handle(SystemActor $system): int` marks `failed`, with the reason `abandoned` and an empty raw message, every pending payment whose booking is no longer pending, each in its own transaction under a row lock, and returns how many. The provider reference is kept when there is one; your provider is not called. `PaymentFailed` is announced for each. The sweep command calls it for you.
+
+### `LucasLaurens\EventBooking\Application\UseCases\Payment\RequestUnsentRefundsAction`
+
+`handle(SystemActor $system): int` asks your provider again, under the same id, for every pending refund it has not accepted yet, and returns how many it accepted. A provider error leaves that refund for the next run. The sweep command calls it for you.
+
 ## Personal data (GDPR)
 
 ### `LucasLaurens\EventBooking\Application\UseCases\Gdpr\ForgetUserAction`
