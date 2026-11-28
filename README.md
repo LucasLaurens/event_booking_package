@@ -20,9 +20,11 @@ Then schedule `event-booking:sweep` hourly (see [Installation](docs/installation
 - [Get started](docs/get_started.md): create, publish, book, pay, cancel
 - [Transitions](docs/transitions.md): the event and booking state machines
 - [Actions](docs/actions.md): every action, who may call it, what it returns, what it refuses
+- [Payments](docs/payments.md): starting payments, writing a payment provider adapter
 - [Events](docs/events.md): the domain events to listen to
 - [Authorization](docs/authorization.md): actors and policies
 - [Querying](docs/querying.md): reading events, responses and resources
+- [Storage](docs/storage.md): the tables, their columns and indexes
 
 Vocabulary: [GLOSSARY.md](GLOSSARY.md). Architecture decisions: [docs/adr](docs/adr).
 

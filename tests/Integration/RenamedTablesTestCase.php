@@ -16,6 +16,8 @@ abstract class RenamedTablesTestCase extends TestCase
 
     public const BOOKINGS_TABLE = 'reservations';
 
+    public const PAYMENTS_TABLE = 'settlements';
+
     /**
      * @param Application $app
      */
@@ -25,5 +27,6 @@ abstract class RenamedTablesTestCase extends TestCase
 
         $app['config']->set('event-booking.table_names.events', self::EVENTS_TABLE);
         $app['config']->set('event-booking.table_names.bookings', self::BOOKINGS_TABLE);
+        $app['config']->set('event-booking.table_names.payments', self::PAYMENTS_TABLE);
     }
 }
