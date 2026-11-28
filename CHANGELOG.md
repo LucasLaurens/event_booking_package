@@ -6,7 +6,7 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ### Added
 
-- Indexes on `events` (`state`, `scheduled_at`) and (`owner_id`, `scheduled_at`) and on `bookings` (`event_id`, `state`), (`user_id`, `state`) and (`state`), in a new migration: the published listing, the sweep and the per-event and per-user lookups no longer scan whole tables. Publish the migrations again to get it.
+- Indexes on `events` (`state`, `scheduled_at`) and (`owner_id`, `scheduled_at`) and on `bookings` (`event_id`, `state`), (`user_id`, `state`) and (`state`), in a new migration: the published listing, the sweep and the per-event and per-user lookups no longer scan whole tables. Hosts that already published the migrations copy only `2026_11_28_300000_add_query_indexes_to_events_and_bookings.php` into their migrations (see [Storage](docs/storage.md)): publishing again would duplicate every migration.
 
 ### Changed
 

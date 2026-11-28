@@ -14,7 +14,12 @@ Their indexes serve the queries the package runs on every request or sweep:
 | `bookings` (`user_id`, `state`) | a participant's open bookings, forgetting and exporting a user |
 | `bookings` (`state`) | the pending bookings the sweep expires |
 
-Hosts that published the migrations before 1.1.0 publish them again to get `add_query_indexes_to_events_and_bookings`.
+Hosts that published the migrations before these indexes existed copy that one migration, then migrate. Running `vendor:publish` again would copy every package migration a second time under new dates.
+
+```bash
+cp vendor/lucaslaurens/event_booking_package/database/migrations/2026_11_28_300000_add_query_indexes_to_events_and_bookings.php database/migrations/
+php artisan migrate
+```
 
 ## `payments`
 
