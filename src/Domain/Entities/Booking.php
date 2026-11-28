@@ -9,7 +9,7 @@ use LucasLaurens\EventBooking\Domain\Actors\Actor;
 use LucasLaurens\EventBooking\Domain\ValueObjects\Money;
 use LucasLaurens\EventBooking\Domain\Statuses\BookingStatus;
 use LucasLaurens\EventBooking\Domain\DomainEvents\{BookingActivated, BookingCancelled, BookingDone};
-use LucasLaurens\EventBooking\Domain\Exceptions\{EventNotYetPassed, InvalidTransition, NotBookingParty};
+use LucasLaurens\EventBooking\Domain\Exceptions\{EventNotYetPassed, InvalidTransition, NotBookingParticipant, NotBookingParty, PaymentNotStartable};
 
 /**
  * One participant's reservation on one event.
@@ -110,6 +110,28 @@ final class Booking
     {
         return BookingStatus::Pending === $this->status
             && $now >= $event->computePendingDeadlineFor($this->createdAt);
+    }
+
+    /**
+     * Only the participant pays, while the booking still waits for the deposit its event asks.
+     */
+    public function ensureDepositPayableBy(Actor $by, Event $event, DateTimeImmutable $now): void
+    {
+        if (! $by->isUser($this->userId)) {
+            throw NotBookingParticipant::forBooking($this->id);
+        }
+
+        if (BookingStatus::Pending !== $this->status) {
+            throw PaymentNotStartable::becauseBookingNotPending($this->id, $this->status->value);
+        }
+
+        if ($this->isOverdue($event, $now)) {
+            throw PaymentNotStartable::becauseBookingExpired($this->id);
+        }
+
+        if (! $event->asksDeposit()) {
+            throw PaymentNotStartable::becauseNoDepositAsked($event->id);
+        }
     }
 
     /**

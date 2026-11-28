@@ -23,7 +23,8 @@ php artisan vendor:publish --tag=event-booking-migrations
 Before migrating, open `config/event-booking.php`:
 
 - point `user_model` at your user model;
-- if your application already has an `events` or `bookings` table, rename them under `table_names`.
+- if your application already has an `events`, `bookings` or `payments` table, rename them under `table_names`;
+- point `payment_provider` at your adapter, or keep the manual one (see [Payments](payments.md)).
 
 Then:
 

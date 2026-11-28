@@ -14,3 +14,4 @@ All notable changes to this package are documented here. The format follows [Kee
 - GDPR: forget a user (cancel, close, delete drafts, unlink and keep the remaining records pseudonymised) and export their data.
 - Publishable configuration and migrations, replaceable models and table names, public validation rules.
 - Policies and the event resources are open to extension, so a host adds its own rules and fields.
+- Deposit payments through a `PaymentProvider` port the host implements, plugged in with `payment_provider`; a manual provider is the default. `StartDepositPaymentAction` stores the payment under a UUIDv7, then asks the provider, and announces `PaymentStarted` (or `PaymentFailed` when the provider is unavailable).
