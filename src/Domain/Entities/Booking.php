@@ -55,7 +55,7 @@ final class Booking
     }
 
     /**
-     * What the host owes the participant once the booking is cancelled.
+     * What the participant gets back once the booking is cancelled.
      */
     public function getRefundDue(): Money
     {

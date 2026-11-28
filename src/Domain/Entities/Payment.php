@@ -7,9 +7,9 @@ namespace LucasLaurens\EventBooking\Domain\Entities;
 use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Actors\Actor;
 use LucasLaurens\EventBooking\Domain\Statuses\PaymentStatus;
-use LucasLaurens\EventBooking\Domain\ValueObjects\{Money, PaymentFailureReason};
-use LucasLaurens\EventBooking\Domain\Exceptions\{ConflictingProviderReference, InvalidTransition};
+use LucasLaurens\EventBooking\Domain\ValueObjects\{Money, PaymentFailureReason, RefundCause};
 use LucasLaurens\EventBooking\Domain\DomainEvents\{PaymentFailed, PaymentStarted, PaymentSucceeded};
+use LucasLaurens\EventBooking\Domain\Exceptions\{ConflictingProviderReference, InvalidTransition, RefundExceedsPayment};
 
 /**
  * Money a participant pays for a booking, until the payment provider reports it succeeded or failed.
@@ -132,6 +132,52 @@ final class Payment
             provider: $this->provider,
             providerReference: $providerReference,
         ));
+    }
+
+    /**
+     * Hands part or all of the money back. Only a succeeded payment brought money, and its pending and
+     * succeeded refunds never exceed it.
+     *
+     * @param list<Refund> $refundsSoFar every refund of this payment, whatever its status
+     *
+     * @throws RefundExceedsPayment
+     */
+    public function refund(string $refundId, Money $amount, RefundCause $cause, array $refundsSoFar): Refund
+    {
+        $refundable = $this->computeRefundableCents($refundsSoFar);
+
+        if ($amount->cents > $refundable) {
+            throw RefundExceedsPayment::forPayment($this->id, $amount->cents, $refundable);
+        }
+
+        return Refund::requested(
+            id: $refundId,
+            paymentId: $this->id,
+            paymentReference: (string) $this->providerReference,
+            bookingId: $this->bookingId,
+            eventId: $this->eventId,
+            amount: $amount,
+            currency: $this->currency,
+            provider: $this->provider,
+            cause: $cause,
+        );
+    }
+
+    /**
+     * @param list<Refund> $refundsSoFar
+     */
+    private function computeRefundableCents(array $refundsSoFar): int
+    {
+        if (PaymentStatus::Succeeded !== $this->status) {
+            return 0;
+        }
+
+        $held = array_sum(array_map(
+            fn (Refund $refund): int => $refund->holdsPayment() ? $refund->amount->cents : 0,
+            $refundsSoFar,
+        ));
+
+        return $this->amount->cents - $held;
     }
 
     private function transitionTo(PaymentStatus $target): void

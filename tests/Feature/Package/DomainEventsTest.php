@@ -83,6 +83,7 @@ describe('Public domain events', function (): void {
         // Arrange
         EventBus::fake([BookingCancelled::class]);
         $booking = BookingRecord::factory()->create(['state' => BookingStatus::Active]);
+        PaymentRecord::factory()->succeeded()->create(['booking_id' => $booking->id, 'amount' => $booking->total]);
 
         // Act
         app(CancelBookingAction::class)->handle(UserActor::ofUser($booking->user_id), $booking->id);

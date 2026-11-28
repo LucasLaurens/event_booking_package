@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Domain\DomainEvents;
 
 /**
- * A booking will not be honoured; the host refunds refundDueCents to the participant.
+ * A booking will not be honoured. A positive refundDueCents is refunded by the package through the payment
+ * provider and announced right after with RefundRequested.
  */
 final readonly class BookingCancelled implements DomainEvent
 {

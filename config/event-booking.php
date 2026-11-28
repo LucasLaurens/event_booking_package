@@ -23,6 +23,7 @@ return [
         'events' => 'events',
         'bookings' => 'bookings',
         'payments' => 'payments',
+        'refunds' => 'refunds',
     ],
 
     /*
