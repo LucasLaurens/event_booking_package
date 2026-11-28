@@ -4,6 +4,10 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Indexes on `events` (`state`, `scheduled_at`) and (`owner_id`, `scheduled_at`) and on `bookings` (`event_id`, `state`), (`user_id`, `state`) and (`state`), in a new migration: the published listing, the sweep and the per-event and per-user lookups no longer scan whole tables. Publish the migrations again to get it.
+
 ### Changed
 
 - The package binds its ports and action interfaces in `register()` instead of `boot()`, so a binding your own service provider makes in its `register()` (a `PaymentProvider`, say) is no longer overridden.

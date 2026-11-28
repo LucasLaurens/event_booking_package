@@ -63,6 +63,37 @@ describe('Migrations', function (): void {
         ]);
     });
 
+    it('indexes the events table for the published listing, the due events and the owner listing', function (): void {
+        // Act
+        $indexes = array_values(array_map(
+            fn (array $index): array => ['columns' => $index['columns'], 'unique' => $index['unique']],
+            Schema::getIndexes('events'),
+        ));
+
+        // Assert
+        expect($indexes)->toEqualCanonicalizing([
+            ['columns' => ['id'], 'unique' => true],
+            ['columns' => ['state', 'scheduled_at'], 'unique' => false],
+            ['columns' => ['owner_id', 'scheduled_at'], 'unique' => false],
+        ]);
+    });
+
+    it('indexes the bookings table for the open bookings of an event or a user and the pending expiry', function (): void {
+        // Act
+        $indexes = array_values(array_map(
+            fn (array $index): array => ['columns' => $index['columns'], 'unique' => $index['unique']],
+            Schema::getIndexes('bookings'),
+        ));
+
+        // Assert
+        expect($indexes)->toEqualCanonicalizing([
+            ['columns' => ['id'], 'unique' => true],
+            ['columns' => ['event_id', 'state'], 'unique' => false],
+            ['columns' => ['user_id', 'state'], 'unique' => false],
+            ['columns' => ['state'], 'unique' => false],
+        ]);
+    });
+
     it('refuses to delete a payment that has a refund', function (): void {
         // Arrange
         $refund = RefundRecord::factory()->create();
