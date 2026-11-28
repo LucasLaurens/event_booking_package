@@ -69,9 +69,15 @@ function buildEvent(
     );
 }
 
+// Owners and strangers draw from ranges apart from each other and from the fixed ids below, so they never collide.
+function fakeOwnerId(): int
+{
+    return fake()->numberBetween(1_001, 2_000);
+}
+
 function buildStranger(): UserActor
 {
-    return UserActor::ofUser(fake()->numberBetween(2, 1_000));
+    return UserActor::ofUser(fake()->numberBetween(2_001, 3_000));
 }
 
 const PARTICIPANT_ID = 7;

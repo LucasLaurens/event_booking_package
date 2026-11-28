@@ -10,10 +10,11 @@ use LucasLaurens\EventBooking\Domain\DomainEvents\{BookingActivated, BookingCanc
 describe('Recorded domain events', function (): void {
     it('records what happened to an event, once', function (): void {
         // Arrange
-        $event = buildEvent(EventStatus::Draft, ownerId: 1);
+        $ownerId = fakeOwnerId();
+        $event = buildEvent(EventStatus::Draft, ownerId: $ownerId);
 
         // Act
-        $event->publish(UserActor::ofUser(1), new DateTimeImmutable());
+        $event->publish(UserActor::ofUser($ownerId), new DateTimeImmutable());
         $first = $event->releaseEvents();
         $second = $event->releaseEvents();
 
@@ -24,11 +25,12 @@ describe('Recorded domain events', function (): void {
 
     it('records closing and finishing', function (): void {
         // Arrange
-        $closed = buildEvent(EventStatus::Published, ownerId: 1);
+        $ownerId = fakeOwnerId();
+        $closed = buildEvent(EventStatus::Published, ownerId: $ownerId);
         $finished = buildEvent(EventStatus::Published, scheduledAt: '-2 days');
 
         // Act
-        $closed->close(UserActor::ofUser(1), '');
+        $closed->close(UserActor::ofUser($ownerId), '');
         $finished->finish(new SystemActor(), new DateTimeImmutable());
 
         // Assert
@@ -38,13 +40,14 @@ describe('Recorded domain events', function (): void {
 
     it('records a new date of a published event, not of a draft', function (): void {
         // Arrange
-        $published = buildEvent(EventStatus::Published, ownerId: 1);
-        $draft = buildEvent(EventStatus::Draft, ownerId: 1);
+        $ownerId = fakeOwnerId();
+        $published = buildEvent(EventStatus::Published, ownerId: $ownerId);
+        $draft = buildEvent(EventStatus::Draft, ownerId: $ownerId);
         $moved = buildDetails(['scheduledAt' => new DateTimeImmutable('+2 months')]);
 
         // Act
-        $revisedPublished = $published->revise(UserActor::ofUser(1), $moved, new DateTimeImmutable());
-        $revisedDraft = $draft->revise(UserActor::ofUser(1), $moved, new DateTimeImmutable());
+        $revisedPublished = $published->revise(UserActor::ofUser($ownerId), $moved, new DateTimeImmutable());
+        $revisedDraft = $draft->revise(UserActor::ofUser($ownerId), $moved, new DateTimeImmutable());
 
         // Assert
         expect($revisedPublished->releaseEvents())->toEqual([new EventRescheduled($published->id)])

@@ -6,7 +6,6 @@ namespace LucasLaurens\EventBooking\Application\UseCases\Gdpr;
 
 use Throwable;
 use LucasLaurens\EventBooking\Domain\Entities\Event;
-use LucasLaurens\EventBooking\Domain\Statuses\EventStatus;
 use LucasLaurens\EventBooking\Domain\Actors\{SystemActor, UserActor};
 use LucasLaurens\EventBooking\Application\Ports\{Clock, TransactionRunner};
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventMustBeClosable;
@@ -61,13 +60,13 @@ final readonly class ForgetUserAction implements UserMustBeForgotten
      */
     private function retireOwnedEvent(UserActor $leavingUser, Event $event): void
     {
-        if (EventStatus::Draft === $event->getStatus()) {
+        if ($event->isDraft()) {
             $this->eventGateway->delete($event->id);
 
             return;
         }
 
-        if (EventStatus::Published === $event->getStatus() && ! $event->isDayOver($this->clock->now())) {
+        if ($event->isUpcoming($this->clock->now())) {
             $this->closeEvent->handle($leavingUser, $event->id);
         }
     }

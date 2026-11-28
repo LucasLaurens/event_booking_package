@@ -4,6 +4,12 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- The package binds its ports and action interfaces in `register()` instead of `boot()`, so a binding your own service provider makes in its `register()` (a `PaymentProvider`, say) is no longer overridden.
+- `CreateEventInput` and `UpdateEventInput` accept any `DateTimeInterface` as `scheduledAt`; Carbon instances keep working.
+- `EventRecord` and `BookingRecord` are no longer marked `@internal`: hosts extend them through `event-booking.models` and the policies receive them.
+
 ## [1.0.0] - 2026-11-28
 
 First stable release.

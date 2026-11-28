@@ -32,11 +32,12 @@ describe('Event details', function (): void {
 describe('Revising an event', function (): void {
     it('lets the owner change everything on a draft and derives the remaining spots', function (): void {
         // Arrange
-        $event = buildEvent(EventStatus::Draft, remaining: 10, ownerId: 1);
+        $ownerId = fakeOwnerId();
+        $event = buildEvent(EventStatus::Draft, remaining: 10, ownerId: $ownerId);
         $revision = buildDetails(['price' => Money::ofCents(30_000), 'capacity' => Capacity::ofSpots(15)]);
 
         // Act
-        $revised = $event->revise(UserActor::ofUser(1), $revision, new DateTimeImmutable());
+        $revised = $event->revise(UserActor::ofUser($ownerId), $revision, new DateTimeImmutable());
 
         // Assert
         expect($revised->details->price->cents)->toBe(30_000)
@@ -46,41 +47,49 @@ describe('Revising an event', function (): void {
 
     it('keeps the taken spots when the capacity of a booked event grows', function (): void {
         // Arrange
-        $event = buildEvent(EventStatus::Published, remaining: 7, ownerId: 1);
+        $ownerId = fakeOwnerId();
+        $event = buildEvent(EventStatus::Published, remaining: 7, ownerId: $ownerId);
 
         // Act
-        $revised = $event->revise(UserActor::ofUser(1), buildDetails(['capacity' => Capacity::ofSpots(12)]), new DateTimeImmutable());
+        $revised = $event->revise(UserActor::ofUser($ownerId), buildDetails(['capacity' => Capacity::ofSpots(12)]), new DateTimeImmutable());
 
         // Assert
         expect($revised->getRemainingSpots())->toBe(9);
     });
 
     it('refuses a revision', function (Closure $buildEvent, EventDetails $revision, string $expectedException): void {
+        // Arrange
+        $ownerId = fakeOwnerId();
+
         // Act & Assert
-        expect(fn () => $buildEvent()->revise(UserActor::ofUser(1), $revision, new DateTimeImmutable()))->toThrow($expectedException);
+        expect(fn () => $buildEvent($ownerId)->revise(UserActor::ofUser($ownerId), $revision, new DateTimeImmutable()))->toThrow($expectedException);
     })->with([
-        'closed event' => [fn () => buildEvent(EventStatus::Closed, ownerId: 1), fn () => buildDetails(), EventFrozen::class],
-        'done event' => [fn () => buildEvent(EventStatus::Done, ownerId: 1), fn () => buildDetails(), EventFrozen::class],
-        'date in the past' => [fn () => buildEvent(EventStatus::Draft, ownerId: 1), fn () => buildDetails(['scheduledAt' => new DateTimeImmutable('-1 hour')]), ScheduleInPast::class],
-        'price of a booked event' => [fn () => buildEvent(EventStatus::Published, remaining: 9, ownerId: 1), fn () => buildDetails(['price' => Money::ofCents(30_000)]), PriceFrozen::class],
-        'deposit of a booked event' => [fn () => buildEvent(EventStatus::Published, remaining: 9, ownerId: 1), fn () => buildDetails(['deposit' => Money::ofCents(1_000)]), PriceFrozen::class],
-        'capacity below the bookings' => [fn () => buildEvent(EventStatus::Published, remaining: 4, ownerId: 1), fn () => buildDetails(['capacity' => Capacity::ofSpots(5)]), InvalidCapacity::class],
+        'closed event' => [fn (int $ownerId) => buildEvent(EventStatus::Closed, ownerId: $ownerId), fn () => buildDetails(), EventFrozen::class],
+        'done event' => [fn (int $ownerId) => buildEvent(EventStatus::Done, ownerId: $ownerId), fn () => buildDetails(), EventFrozen::class],
+        'date in the past' => [fn (int $ownerId) => buildEvent(EventStatus::Draft, ownerId: $ownerId), fn () => buildDetails(['scheduledAt' => new DateTimeImmutable('-1 hour')]), ScheduleInPast::class],
+        'price of a booked event' => [fn (int $ownerId) => buildEvent(EventStatus::Published, remaining: 9, ownerId: $ownerId), fn () => buildDetails(['price' => Money::ofCents(30_000)]), PriceFrozen::class],
+        'deposit of a booked event' => [fn (int $ownerId) => buildEvent(EventStatus::Published, remaining: 9, ownerId: $ownerId), fn () => buildDetails(['deposit' => Money::ofCents(1_000)]), PriceFrozen::class],
+        'capacity below the bookings' => [fn (int $ownerId) => buildEvent(EventStatus::Published, remaining: 4, ownerId: $ownerId), fn () => buildDetails(['capacity' => Capacity::ofSpots(5)]), InvalidCapacity::class],
     ]);
 
     it('lets the price of a published event change while nobody booked it', function (): void {
         // Arrange
-        $event = buildEvent(EventStatus::Published, remaining: 10, ownerId: 1);
+        $ownerId = fakeOwnerId();
+        $event = buildEvent(EventStatus::Published, remaining: 10, ownerId: $ownerId);
 
         // Act
-        $revised = $event->revise(UserActor::ofUser(1), buildDetails(['price' => Money::ofCents(30_000)]), new DateTimeImmutable());
+        $revised = $event->revise(UserActor::ofUser($ownerId), buildDetails(['price' => Money::ofCents(30_000)]), new DateTimeImmutable());
 
         // Assert
         expect($revised->details->price->cents)->toBe(30_000);
     });
 
     it('refuses a revision from someone else than the owner', function (): void {
+        // Arrange
+        $ownerId = fakeOwnerId();
+
         // Act & Assert
-        expect(fn () => buildEvent(EventStatus::Draft, ownerId: 1)->revise(buildStranger(), buildDetails(), new DateTimeImmutable()))
+        expect(fn () => buildEvent(EventStatus::Draft, ownerId: $ownerId)->revise(buildStranger(), buildDetails(), new DateTimeImmutable()))
             ->toThrow(NotEventOwner::class);
     });
 });
@@ -88,10 +97,11 @@ describe('Revising an event', function (): void {
 describe('Publishing an event', function (): void {
     it('refuses to publish a draft whose date has passed', function (): void {
         // Arrange
-        $event = buildEvent(EventStatus::Draft, scheduledAt: '-1 day', ownerId: 1);
+        $ownerId = fakeOwnerId();
+        $event = buildEvent(EventStatus::Draft, scheduledAt: '-1 day', ownerId: $ownerId);
 
         // Act & Assert
-        expect(fn () => $event->publish(UserActor::ofUser(1), new DateTimeImmutable()))
+        expect(fn () => $event->publish(UserActor::ofUser($ownerId), new DateTimeImmutable()))
             ->toThrow(PastEventNotPublishable::class, 'already passed');
     });
 });
