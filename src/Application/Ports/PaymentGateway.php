@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LucasLaurens\EventBooking\Application\Ports;
 
 use LucasLaurens\EventBooking\Domain\Entities\Payment;
+use LucasLaurens\EventBooking\Domain\Exceptions\PaymentNotFound;
 
 /**
  * @internal
@@ -12,6 +13,18 @@ use LucasLaurens\EventBooking\Domain\Entities\Payment;
 interface PaymentGateway
 {
     public function add(Payment $payment): void;
+
+    /**
+     * @throws PaymentNotFound
+     */
+    public function find(string $paymentId): Payment;
+
+    /**
+     * Loads the payment and keeps it locked until the surrounding transaction ends.
+     *
+     * @throws PaymentNotFound
+     */
+    public function findForUpdate(string $paymentId): Payment;
 
     public function save(Payment $payment): void;
 }

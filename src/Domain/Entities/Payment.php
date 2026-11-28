@@ -7,9 +7,9 @@ namespace LucasLaurens\EventBooking\Domain\Entities;
 use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Actors\Actor;
 use LucasLaurens\EventBooking\Domain\Statuses\PaymentStatus;
-use LucasLaurens\EventBooking\Domain\Exceptions\InvalidTransition;
 use LucasLaurens\EventBooking\Domain\ValueObjects\{Money, PaymentFailureReason};
-use LucasLaurens\EventBooking\Domain\DomainEvents\{PaymentFailed, PaymentStarted};
+use LucasLaurens\EventBooking\Domain\Exceptions\{ConflictingProviderReference, InvalidTransition};
+use LucasLaurens\EventBooking\Domain\DomainEvents\{PaymentFailed, PaymentStarted, PaymentSucceeded};
 
 /**
  * Money a participant pays for a booking, until the payment provider reports it succeeded or failed.
@@ -77,11 +77,47 @@ final class Payment
     }
 
     /**
-     * The provider reports the payment will not bring money.
+     * The provider reports the money arrived, even after it reported a failure. Reporting the same
+     * reference again changes nothing.
      */
-    public function fail(PaymentFailureReason $reason, string $rawMessage, DateTimeImmutable $now): void
+    public function confirm(string $providerReference, DateTimeImmutable $now): void
     {
+        if (null !== $this->providerReference && $this->providerReference !== $providerReference) {
+            throw ConflictingProviderReference::forPayment($this->id, $this->providerReference, $providerReference);
+        }
+
+        if (PaymentStatus::Succeeded === $this->status) {
+            return;
+        }
+
+        $this->transitionTo(PaymentStatus::Succeeded);
+        $this->providerReference = $providerReference;
+        $this->failureReason = null;
+        $this->rawMessage = '';
+        $this->settledAt = $now;
+        $this->recordEvent(new PaymentSucceeded(
+            paymentId: $this->id,
+            bookingId: $this->bookingId,
+            eventId: $this->eventId,
+            amountCents: $this->amount->cents,
+            currency: $this->currency,
+            provider: $this->provider,
+            providerReference: $providerReference,
+        ));
+    }
+
+    /**
+     * The provider reports the payment will not bring money. Only a pending payment takes it:
+     * a failure reported once the outcome is known is a late or repeated report, ignored.
+     */
+    public function fail(PaymentFailureReason $reason, string $rawMessage, DateTimeImmutable $now, ?string $providerReference = null): void
+    {
+        if (PaymentStatus::Pending !== $this->status) {
+            return;
+        }
+
         $this->transitionTo(PaymentStatus::Failed);
+        $this->providerReference = $providerReference;
         $this->failureReason = $reason;
         $this->rawMessage = $rawMessage;
         $this->settledAt = $now;
@@ -94,7 +130,7 @@ final class Payment
             reason: $reason,
             rawMessage: $rawMessage,
             provider: $this->provider,
-            providerReference: $this->providerReference,
+            providerReference: $providerReference,
         ));
     }
 

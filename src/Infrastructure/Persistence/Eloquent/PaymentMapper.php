@@ -6,12 +6,34 @@ namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent;
 
 use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Entities\Payment;
+use LucasLaurens\EventBooking\Domain\ValueObjects\{Money, PaymentFailureReason};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\PaymentRecord;
 
 /**
- * Data Mapper from the payment entity to its row.
+ * Data Mapper between the payment entity and its row.
  */
 final readonly class PaymentMapper
 {
+    /**
+     * Expects the event id of the booking selected alongside the row.
+     */
+    public function toEntity(PaymentRecord $record): Payment
+    {
+        return new Payment(
+            id: $record->id,
+            bookingId: $record->booking_id,
+            eventId: $record->event_id,
+            amount: Money::ofCents($record->amount),
+            currency: $record->currency,
+            provider: $record->provider,
+            status: $record->state,
+            providerReference: $record->provider_reference,
+            failureReason: PaymentFailureReason::tryFrom($record->failure_reason),
+            rawMessage: $record->raw_message,
+            settledAt: $record->settled_at,
+        );
+    }
+
     /**
      * @return array<string, int|string|DateTimeImmutable|null>
      */
