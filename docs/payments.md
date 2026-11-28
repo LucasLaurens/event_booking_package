@@ -52,12 +52,18 @@ try {
 return response()->noContent();
 ```
 
-- **A success** marks the payment `succeeded`, even after a reported failure, and activates the booking while it is still pending. `PaymentSucceeded` is announced, then `BookingActivated`.
+- **A success** marks the payment `succeeded`, even after a reported failure, and activates the booking while it is still pending. `PaymentSucceeded` is announced, then `BookingActivated`. On a booking already active or cancelled, the payment is refunded in full instead (see [Refunds of a late success](#refunds-of-a-late-success)).
 - **A failure** marks a pending payment `failed` with the reason you mapped from your provider's answer, its raw message and, when it assigned one, its reference. `PaymentFailed` is announced. The booking stays pending: the participant may start a new payment until its pending expiry runs out.
 - **Repeated and late reports** are safe: confirming again with the same reference changes nothing, and a failure reported after a success, or twice, is ignored. Neither announces anything.
 - **`PaymentNotFound`** means the package started no payment with that id: acknowledge the webhook. **`ConflictingProviderReference`** means the provider already gave this payment another reference: nothing is changed, alert a human.
 
 With a hosted checkout, a declined card is not the end: the participant may try another one on the same page, and only the expiry of the checkout ends the payment. Report the failure then, with `expired` or the last decline reason.
+
+## Abandoned payments
+
+A payment the provider never answers stays `pending`. Once its booking no longer waits for it (the pending expiry ran out, the booking was cancelled, another payment activated it, or the event took place), `event-booking:sweep` gives up on it: the payment is marked `failed` with the reason `abandoned`, an empty raw message and the provider reference it had, and `PaymentFailed` is announced. Your provider is not called. `abandoned` is the package's decision, never your provider's, so do not notify the participant for it.
+
+If your provider reports a success later, it still applies: the payment becomes `succeeded`, the booking keeps its status and the money is refunded in full (see [Refunds of a late success](#refunds-of-a-late-success)).
 
 ## Refunds on cancellation
 
@@ -67,7 +73,7 @@ When `CancelBookingAction` leaves a positive refund due (the participant cancell
 2. Once committed, your provider's `requestRefund()` is called with that id. When it returns, the refund is marked requested (`requested_at`).
 3. `BookingCancelled` is announced, then `RefundRequested`.
 
-If your provider throws, the cancellation still stands and the refund stays not requested: the refunds table is the outbox, and the package asks again later with the same id. Your provider reports how the refund ended.
+If your provider throws, the cancellation still stands and the refund stays not requested: the refunds table is the outbox, and `event-booking:sweep` asks again with the same id. Your provider reports how the refund ended.
 
 ## Refunds when an event closes
 
@@ -76,13 +82,23 @@ If your provider throws, the cancellation still stands and the refund stays not 
 1. One transaction closes the event, cancels its open bookings and stores a `pending` refund for each paid one, with the cause `booking_cancelled`. Either the event is closed with all its refunds recorded, or nothing changes: a refund that would exceed its payment throws `RefundExceedsPayment` and the event stays published.
 2. Once committed, `EventClosed` and every `BookingCancelled` are announced, then each refund is requested from your provider and announced with `RefundRequested`, one by one.
 
-A provider error on one refund leaves it not requested, for the package to ask again later with the same id; the loop goes on with the others and the action does not throw. A timeout or a crash in the middle of the loop is just as safe. Forgetting an owner (`ForgetUserAction`) closes their upcoming events the same way.
+A provider error on one refund leaves it not requested, for `event-booking:sweep` to ask again with the same id; the loop goes on with the others and the action does not throw. A timeout or a crash in the middle of the loop is just as safe. Forgetting an owner (`ForgetUserAction`) closes their upcoming events the same way.
 
 The work grows with the bookings of the event, one provider call per paid booking. For large events, call the action from a queued job of your application rather than from the request, so a slow provider never holds the owner's page. The package ships no job.
 
 Follow the progress with the refund domain events, or read where the refunds of an event stand with `EventQueries::summarizeRefundsOf()` (see [Querying](querying.md#refunds-of-an-event)).
 
 With the manual adapter nothing is sent: confirm each refund yourself with `ConfirmRefundAction` once the money left, each transfer under its own reference.
+
+## Refunds of a late success
+
+A participant may pay twice (a second attempt while the first was still pending), or a payment may succeed after its booking was cancelled or expired. When `ConfirmPaymentAction` receives a success for a booking already active or cancelled, the package hands that money back itself:
+
+1. In the transaction of the confirmation, the payment is marked `succeeded` and a `pending` refund of its whole amount is stored under a new UUIDv7, with the cause `payment_not_needed`. The booking keeps its status, its amount paid and its refund due.
+2. Once committed, your provider's `requestRefund()` is called with that id, and the refund is marked requested when it returns.
+3. `PaymentSucceeded` is announced, then `RefundRequested`.
+
+A provider error leaves the refund not requested, for the package to ask again later with the same id; the confirmation still stands. Reporting the same success again refunds nothing more.
 
 ## Reporting a refund's outcome
 

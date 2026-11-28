@@ -6,7 +6,7 @@ namespace LucasLaurens\EventBooking\Domain\ValueObjects;
 
 /**
  * Why a payment failed, as the host maps its provider's answer. The raw provider message is kept
- * beside it.
+ * beside it. Abandoned is the package's own decision, never the provider's.
  */
 enum PaymentFailureReason: string
 {
@@ -19,5 +19,6 @@ enum PaymentFailureReason: string
     case CanceledByPayer = 'canceled_by_payer';
     case Expired = 'expired';
     case ProviderError = 'provider_error';
+    case Abandoned = 'abandoned';
     case Unknown = 'unknown';
 }
