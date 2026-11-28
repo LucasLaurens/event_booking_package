@@ -50,20 +50,21 @@ final readonly class RefundMapper
             'currency' => $refund->currency,
             'provider' => $refund->provider,
             'cause' => $refund->cause->value,
+            'requested_at' => $refund->getRequestedAt(),
             ...$this->toChangedAttributes($refund),
         ];
     }
 
     /**
-     * The columns the lifecycle of a refund may change.
+     * The columns the lifecycle of a refund may change. Leaves out requested_at, which only
+     * RefundGateway::markRequested() writes, so saving a refund never undoes it.
      *
-     * @return array{state: string, requested_at: DateTimeImmutable|null, provider_reference: string|null, failure_reason: string, raw_message: string, settled_at: DateTimeImmutable|null}
+     * @return array{state: string, provider_reference: string|null, failure_reason: string, raw_message: string, settled_at: DateTimeImmutable|null}
      */
     public function toChangedAttributes(Refund $refund): array
     {
         return [
             'state' => $refund->getStatus()->value,
-            'requested_at' => $refund->getRequestedAt(),
             'provider_reference' => $refund->getProviderReference(),
             'failure_reason' => $refund->getFailureReason()->value ?? '',
             'raw_message' => $refund->getRawMessage(),

@@ -4,6 +4,15 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- A refund your provider confirmed or failed before `requestRefund()` returned (a synchronous provider or a fast webhook) no longer goes back to `pending` for good: only `requested_at` is written once the provider accepts, and only on a refund still pending and not yet marked.
+- `StartDepositPaymentAction` no longer overwrites a payment your provider confirmed before throwing: the failure is recorded under a row lock, on the payment as it is now.
+- `CancelBookingAction` and `ExpirePendingBookingsAction` lock the event before the booking, like closing and finishing an event, so they cannot deadlock each other. Every action locks the event, then the booking, then the payment, then the refund, and a transaction picked as a deadlock victim runs again, up to three times in all.
+- `PurgePaymentRecordsAction` keeps every payment of a booking still pending or active, whatever the date, so cancelling it later still finds the payment to refund.
+- `Payment::refund()` refuses a payment that has not succeeded with the new `PaymentNotRefundable`, even for a zero amount.
+- `RequestUnsentRefundsAction` asks for at most 100 refunds per run, oldest first, and the documented sweep schedule adds `withoutOverlapping()`.
+
 ## [1.0.0] - 2026-11-28
 
 First stable release.

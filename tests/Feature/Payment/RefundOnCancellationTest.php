@@ -15,7 +15,9 @@ use LucasLaurens\EventBooking\Application\Ports\{IdentityGenerator, PaymentProvi
 use LucasLaurens\EventBooking\Domain\DomainEvents\{BookingCancelled, RefundRequested};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\CancelBookingAction;
 use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus, RefundStatus};
-use LucasLaurens\EventBooking\Tests\Fixtures\{FixedClock, FixedIdentityGenerator, InMemoryPaymentProvider, UnavailablePaymentProvider};
+use LucasLaurens\EventBooking\Domain\ValueObjects\RefundFailureReason;
+use LucasLaurens\EventBooking\Application\UseCases\Payment\{RefundMustBeConfirmed, RefundMustBeFailed, RefundMustBeRetried};
+use LucasLaurens\EventBooking\Tests\Fixtures\{FixedClock, FixedIdentityGenerator, InMemoryPaymentProvider, UnavailablePaymentProvider, WebhookFirstPaymentProvider};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord, PaymentRecord, RefundRecord};
 
 /**
@@ -133,6 +135,45 @@ describe('Refund on cancellation', function (): void {
         // Assert
         $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'state' => BookingStatus::Cancelled->value]);
         $this->assertDatabaseHas('refunds', ['id' => $this->refundId, 'state' => RefundStatus::Pending->value, 'requested_at' => null]);
+    });
+
+    it('keeps the outcome the provider reported before it answered the request', function (Closure $settle, RefundStatus $outcome): void {
+        // Arrange
+        app()->instance(PaymentProvider::class, new WebhookFirstPaymentProvider(fake()->word(), $settle));
+        [$booking] = createPaidBooking('+5 days');
+
+        // Act
+        app(CancelBookingAction::class)->handle(UserActor::ofUser($booking->user_id), $booking->id);
+
+        // Assert
+        $this->assertDatabaseHas('refunds', ['id' => $this->refundId, 'state' => $outcome->value]);
+    })->with([
+        'confirmed' => [
+            fn (RefundRequest $request) => app(RefundMustBeConfirmed::class)->handle(new SystemActor(), $request->refundId, fake()->uuid()),
+            RefundStatus::Succeeded,
+        ],
+        'failed' => [
+            fn (RefundRequest $request) => app(RefundMustBeFailed::class)->handle(new SystemActor(), $request->refundId, RefundFailureReason::ProviderError, fake()->sentence()),
+            RefundStatus::Failed,
+        ],
+    ]);
+
+    it('lets the host retry a refund that failed before the provider answered the request', function (): void {
+        // Arrange
+        $failFirst = fn (RefundRequest $request) => app(RefundMustBeFailed::class)->handle(new SystemActor(), $request->refundId, RefundFailureReason::ProviderError, fake()->sentence());
+        app()->instance(PaymentProvider::class, new WebhookFirstPaymentProvider(fake()->word(), $failFirst));
+        [$booking] = createPaidBooking('+5 days');
+        app(CancelBookingAction::class)->handle(UserActor::ofUser($booking->user_id), $booking->id);
+        $retryId = fake()->uuid();
+        app()->instance(IdentityGenerator::class, new FixedIdentityGenerator($retryId));
+        app()->instance(PaymentProvider::class, $this->provider);
+
+        // Act
+        app(RefundMustBeRetried::class)->handle(new SystemActor(), $this->refundId);
+
+        // Assert
+        $this->assertDatabaseHas('refunds', ['id' => $this->refundId, 'state' => RefundStatus::Failed->value]);
+        $this->assertDatabaseHas('refunds', ['id' => $retryId, 'state' => RefundStatus::Pending->value, 'requested_at' => $this->now->format('Y-m-d H:i:s')]);
     });
 
     it('refuses the cancellation rather than refund more than the payment', function (): void {

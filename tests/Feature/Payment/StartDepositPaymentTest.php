@@ -13,8 +13,9 @@ use LucasLaurens\EventBooking\Application\Ports\{IdentityGenerator, PaymentProvi
 use Illuminate\Support\Facades\Event as EventBus;
 use LucasLaurens\EventBooking\Domain\ValueObjects\PaymentFailureReason;
 use LucasLaurens\EventBooking\Domain\DomainEvents\{PaymentFailed, PaymentStarted};
-use LucasLaurens\EventBooking\Tests\Fixtures\{FixedIdentityGenerator, InMemoryPaymentProvider, UnavailablePaymentProvider};
-use LucasLaurens\EventBooking\Application\UseCases\Payment\StartDepositPaymentAction;
+use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
+use LucasLaurens\EventBooking\Tests\Fixtures\{FixedIdentityGenerator, InMemoryPaymentProvider, UnavailablePaymentProvider, WebhookFirstPaymentProvider};
+use LucasLaurens\EventBooking\Application\UseCases\Payment\{PaymentMustBeConfirmed, StartDepositPaymentAction};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
 
 describe('Start a deposit payment', function (): void {
@@ -128,6 +129,27 @@ describe('Start a deposit payment', function (): void {
             && $failed->rawMessage === $errorMessage
             && $failed->provider === $providerName
             && null === $failed->providerReference);
+    });
+
+    it('keeps a success the provider reported before its error', function (): void {
+        // Arrange
+        $reference = fake()->uuid();
+        $confirmThenFail = function (PaymentRequest $request) use ($reference): never {
+            app(PaymentMustBeConfirmed::class)->handle(new SystemActor(), $request->paymentId, $reference);
+
+            throw new RuntimeException(fake()->sentence());
+        };
+        app()->instance(PaymentProvider::class, new WebhookFirstPaymentProvider(fake()->word(), $confirmThenFail));
+        $event = EventRecord::factory()->create(['state' => EventStatus::Published, 'price' => 25_000, 'deposit' => 5_000]);
+        $booking = BookingRecord::factory()->for($event, 'event')->create(['state' => BookingStatus::Pending, 'total' => 0, 'remaining' => 25_000]);
+
+        // Act
+        $attempt = fn () => app(StartDepositPaymentAction::class)->handle(UserActor::ofUser($booking->user_id), $booking->id);
+
+        // Assert
+        expect($attempt)->toThrow(PaymentProviderUnavailable::class);
+        $this->assertDatabaseHas('payments', ['id' => $this->paymentId, 'state' => PaymentStatus::Succeeded->value, 'provider_reference' => $reference]);
+        $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'state' => BookingStatus::Active->value]);
     });
 
     it('announces the payment once the provider returned its handle', function (): void {

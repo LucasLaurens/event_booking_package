@@ -19,7 +19,7 @@ return redirect()->away($started->handle->values['redirect_url']);
 2. Your provider is asked to collect it.
 3. `PaymentStarted` is announced and the action returns the payment id with the provider's handle.
 
-If your provider throws, the payment is marked `failed` with the reason `provider_error` and the exception message, `PaymentFailed` is announced and the action throws `PaymentProviderUnavailable`. The participant simply starts again: a new attempt is a new payment. A crash between steps 1 and 2 leaves a `pending` payment the provider never heard of; nothing is replayed.
+If your provider throws, the payment is marked `failed` with the reason `provider_error` and the exception message, `PaymentFailed` is announced and the action throws `PaymentProviderUnavailable`. An outcome your provider reported before it threw stays: a payment confirmed meanwhile keeps its success and its booking. The participant simply starts again: a new attempt is a new payment. A crash between steps 1 and 2 leaves a `pending` payment the provider never heard of; nothing is replayed.
 
 ## Reporting the outcome
 
@@ -70,7 +70,7 @@ If your provider reports a success later, it still applies: the payment becomes 
 When `CancelBookingAction` leaves a positive refund due (the participant cancelling before the window, the owner cancelling, a forgotten participant), the package hands it back itself:
 
 1. In the transaction of the cancellation, a `pending` refund of the payment that activated the booking is stored under a new UUIDv7, with the cause `booking_cancelled`. Pending and succeeded refunds of a payment never exceed it: the cancellation throws `RefundExceedsPayment` rather than refund too much.
-2. Once committed, your provider's `requestRefund()` is called with that id. When it returns, the refund is marked requested (`requested_at`).
+2. Once committed, your provider's `requestRefund()` is called with that id. When it returns, the refund is marked requested (`requested_at`), unless it is no longer pending: an outcome your provider reported before it returned, through its webhook or by calling `ConfirmRefundAction` or `FailRefundAction` itself, stays.
 3. `BookingCancelled` is announced, then `RefundRequested`.
 
 If your provider throws, the cancellation still stands and the refund stays not requested: the refunds table is the outbox, and `event-booking:sweep` asks again with the same id. Your provider reports how the refund ended.

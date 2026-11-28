@@ -81,11 +81,6 @@ final class Refund
         return RefundStatus::Failed !== $this->status;
     }
 
-    public function markRequested(DateTimeImmutable $now): void
-    {
-        $this->requestedAt = $now;
-    }
-
     /**
      * The provider reports the money went back. Reporting the same reference again changes nothing.
      * A failed refund stays failed: its retry may already be under way.

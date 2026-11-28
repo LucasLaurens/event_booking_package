@@ -56,10 +56,6 @@ final readonly class CloseEventAction implements EventMustBeClosable
             $this->domainEventDispatcher->dispatch(...$booking->releaseEvents());
         }
 
-        // Each refund is announced as soon as it was asked for: a crash mid-loop leaves the rest to the sweep.
-        foreach ($refunds as $refund) {
-            $this->bookingRefunds->requestFromProvider($refund);
-            $this->domainEventDispatcher->dispatch(...$refund->releaseEvents());
-        }
+        $this->bookingRefunds->requestAndAnnounce($refunds);
     }
 }

@@ -57,7 +57,7 @@ interface PaymentGateway
 
     /**
      * Up to `$limit` ids of payments settled before the date whose refunds all settled before it too,
-     * locked until the surrounding transaction ends.
+     * and whose booking is done or cancelled, locked until the surrounding transaction ends.
      *
      * @return list<string>
      */

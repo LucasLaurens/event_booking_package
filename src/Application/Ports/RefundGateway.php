@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Application\Ports;
 
+use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Entities\Refund;
 use LucasLaurens\EventBooking\Domain\Exceptions\RefundNotFound;
 
@@ -35,11 +36,18 @@ interface RefundGateway
     public function findOfPayment(string $paymentId): array;
 
     /**
-     * Pending refunds the provider has not accepted yet: its call failed, or never came.
+     * Up to `$limit` pending refunds the provider has not accepted yet, its call failed or never came,
+     * oldest first.
      *
      * @return list<Refund>
      */
-    public function findUnsent(): array;
+    public function findUnsent(int $limit): array;
+
+    /**
+     * Records that the provider accepted the refund, only while it is pending and not yet marked: an
+     * outcome the provider reported before it answered stays as it is.
+     */
+    public function markRequested(string $refundId, DateTimeImmutable $requestedAt): void;
 
     /**
      * Every refund of the payments of the bookings the user made, whatever its status.
