@@ -18,10 +18,10 @@ use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\EloquentEventQ
 use LucasLaurens\EventBooking\Infrastructure\Authorization\{BookingPolicy, EventPolicy};
 use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway, PaymentGateway};
 use LucasLaurens\EventBooking\Application\Ports\{Clock, DomainEventDispatcher, HostSettings, TransactionRunner};
-use LucasLaurens\EventBooking\Application\UseCases\Payment\{DepositPaymentMustBeStartable, StartDepositPaymentAction};
 use LucasLaurens\EventBooking\Application\UseCases\Gdpr\{ExportUserDataAction, ForgetUserAction, UserDataMustBeExported, UserMustBeForgotten};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\{DatabaseTransactionRunner, EloquentBookingGateway, EloquentEventGateway, EloquentPaymentGateway};
-use LucasLaurens\EventBooking\Application\UseCases\Booking\{BookEventAction, BookingMustBeCancellable, BookingResponse, CancelBookingAction, DepositPaymentMustBeRecordable, EventMustBeBookable, ExpirePendingBookingsAction, PendingBookingsMustExpire, RecordDepositPaymentAction};
+use LucasLaurens\EventBooking\Application\UseCases\Payment\{ConfirmPaymentAction, DepositPaymentMustBeStartable, FailPaymentAction, PaymentMustBeConfirmed, PaymentMustBeFailed, StartDepositPaymentAction};
+use LucasLaurens\EventBooking\Application\UseCases\Booking\{BookEventAction, BookingMustBeCancellable, BookingResponse, CancelBookingAction, EventMustBeBookable, ExpirePendingBookingsAction, PendingBookingsMustExpire};
 use LucasLaurens\EventBooking\Application\UseCases\Event\{CloseEventAction, CreateEventAction, DueEventsMustFinish, EventMustBeClosable, EventMustBeCreatable, EventMustBeFinishable, EventMustBePublishable, EventMustBeUpdatable, EventResponse, FinishDueEventsAction, FinishEventAction, PublishEventAction, UpdateEventAction};
 
 final class EventBookingServiceProvider extends ServiceProvider
@@ -78,9 +78,10 @@ final class EventBookingServiceProvider extends ServiceProvider
         $this->app->bind(DueEventsMustFinish::class, FinishDueEventsAction::class);
         $this->app->bind(EventMustBeBookable::class, BookEventAction::class);
         $this->app->bind(BookingMustBeCancellable::class, CancelBookingAction::class);
-        $this->app->bind(DepositPaymentMustBeRecordable::class, RecordDepositPaymentAction::class);
         $this->app->bind(PendingBookingsMustExpire::class, ExpirePendingBookingsAction::class);
         $this->app->bind(DepositPaymentMustBeStartable::class, StartDepositPaymentAction::class);
+        $this->app->bind(PaymentMustBeConfirmed::class, ConfirmPaymentAction::class);
+        $this->app->bind(PaymentMustBeFailed::class, FailPaymentAction::class);
         $this->app->bind(UserMustBeForgotten::class, ForgetUserAction::class);
         $this->app->bind(UserDataMustBeExported::class, ExportUserDataAction::class);
     }

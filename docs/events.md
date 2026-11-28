@@ -20,12 +20,15 @@ Event::listen(function (BookingCancelled $cancelled): void {
 | `EventClosed` | `eventId` | the owner closed an event; one `BookingCancelled` follows per cancelled booking |
 | `EventDone` | `eventId` | an event's day is over |
 | `BookingCreated` | `bookingId`, `eventId`, `userId` | someone booked a spot |
-| `BookingActivated` | `bookingId`, `eventId` | the deposit was recorded, or the event asks none |
+| `BookingActivated` | `bookingId`, `eventId` | a payment of the deposit succeeded, or the event asks none |
 | `BookingCancelled` | `bookingId`, `eventId`, `userId`, `refundDueCents`, `reason` | a booking will not be honoured: refund what it says |
 | `BookingDone` | `bookingId`, `eventId` | the booking's event took place |
 | `PaymentStarted` | `paymentId`, `bookingId`, `eventId`, `amountCents`, `currency` | the provider took a payment request; never the handle, which may hold a secret |
+| `PaymentSucceeded` | `paymentId`, `bookingId`, `eventId`, `amountCents`, `currency`, `provider`, `providerReference` | the provider reported the money arrived; `BookingActivated` follows when the booking waited for it |
 | `PaymentFailed` | `paymentId`, `bookingId`, `eventId`, `amountCents`, `currency`, `reason`, `rawMessage`, `provider`, `providerReference` | a payment will bring no money; `providerReference` is null when the provider assigned none |
 
 `BookingCancelled::userId` is null only when the participant was already forgotten.
+
+Events raised by one action are announced together, in the order the facts happened: `PaymentSucceeded` comes before the `BookingActivated` it causes. A repeated or late report announces nothing.
 
 When the provider cannot even start a payment, `PaymentFailed` (reason `provider_error`) is raised during the participant's own request, while the action throws `PaymentProviderUnavailable` to them: notify on one, not both.

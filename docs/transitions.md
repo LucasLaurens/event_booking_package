@@ -1,6 +1,6 @@
 # Transitions
 
-States are enums: `LucasLaurens\EventBooking\Domain\Statuses\EventStatus` and `LucasLaurens\EventBooking\Domain\Statuses\BookingStatus`. Any other move raises `InvalidTransition`.
+States are enums: `LucasLaurens\EventBooking\Domain\Statuses\EventStatus`, `LucasLaurens\EventBooking\Domain\Statuses\BookingStatus` and `LucasLaurens\EventBooking\Domain\Statuses\PaymentStatus`. Any other move raises `InvalidTransition`.
 
 ## Event
 
@@ -16,10 +16,20 @@ Closed and done are final: the event can no longer be updated.
 
 | From | To | Through |
 |---|---|---|
-| pending | active | `RecordDepositPaymentAction` with the exact deposit, or straight away when the deposit is 0 |
+| pending | active | `ConfirmPaymentAction`, once a payment of the deposit succeeded, or straight away when the deposit is 0 |
 | pending | cancelled | `CancelBookingAction` (participant or owner), the pending expiry, or the end of the event |
 | active | cancelled | `CancelBookingAction`, or closing the event |
 | active | done | the end of the event |
+
+## Payment
+
+| From | To | Through |
+|---|---|---|
+| pending | succeeded | `ConfirmPaymentAction`; activates the booking while it is pending |
+| pending | failed | `FailPaymentAction`, or `StartDepositPaymentAction` when the provider is unavailable |
+| failed | succeeded | `ConfirmPaymentAction`: money that arrives after a reported failure still counts |
+
+Succeeded is final. A failure reported once the outcome is known is ignored rather than refused, and so is a confirmation repeating the same provider reference.
 
 ## Refund due on cancellation
 

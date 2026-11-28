@@ -9,9 +9,9 @@ use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\BookEventAction;
 use LucasLaurens\EventBooking\Application\UseCases\Event\CloseEventAction;
 use LucasLaurens\EventBooking\Application\UseCases\Event\PublishEventAction;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord, PaymentRecord};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\CancelBookingAction;
-use LucasLaurens\EventBooking\Application\UseCases\Booking\RecordDepositPaymentAction;
+use LucasLaurens\EventBooking\Application\UseCases\Payment\ConfirmPaymentAction;
 use LucasLaurens\EventBooking\Domain\DomainEvents\{BookingActivated, BookingCancelled, BookingCreated, EventClosed, EventPublished};
 
 describe('Public domain events', function (): void {
@@ -65,14 +65,15 @@ describe('Public domain events', function (): void {
         EventBus::assertNotDispatched(BookingActivated::class);
     });
 
-    it('announces an activation once the host records the deposit', function (): void {
+    it('announces an activation once the host confirms the deposit payment', function (): void {
         // Arrange
         EventBus::fake([BookingActivated::class]);
         $event = EventRecord::factory()->create(['state' => EventStatus::Published]);
         $booking = BookingRecord::factory()->for($event, 'event')->create(['state' => BookingStatus::Pending]);
+        $payment = PaymentRecord::factory()->create(['booking_id' => $booking->id, 'amount' => $event->deposit]);
 
         // Act
-        app(RecordDepositPaymentAction::class)->handle(new SystemActor(), $booking->id, $event->deposit);
+        app(ConfirmPaymentAction::class)->handle(new SystemActor(), $payment->id, fake()->uuid());
 
         // Assert
         EventBus::assertDispatched(BookingActivated::class, fn (BookingActivated $activated): bool => $activated->bookingId === $booking->id);

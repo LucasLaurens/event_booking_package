@@ -5,9 +5,9 @@
 Every action receives who performs it, explicitly: never read from the session, so actions behave the same in a controller, a queued job or a command.
 
 - `UserActor::ofUser($id)`: one of your users. Owner and participant ids always come from it, never from an input.
-- `new SystemActor()`: your application itself, for scheduled work and confirmed payments.
+- `new SystemActor()`: your application itself, for scheduled work and the outcome of payments.
 
-The type of the first parameter already encodes part of the rights: only a `SystemActor` can record a deposit payment, so an end user cannot declare money was received.
+The type of the first parameter already encodes part of the rights: only a `SystemActor` can confirm or fail a payment, so an end user cannot declare money was received.
 
 ## Rights
 
@@ -17,11 +17,12 @@ The type of the first parameter already encodes part of the rights: only a `Syst
 | update, publish, close an event | its owner |
 | book | anyone but the owner |
 | cancel a booking | its participant (subject to the cancellation window) or the event owner |
-| record a deposit payment | your application (`SystemActor`), after your payment gateway confirmed it |
+| start a deposit payment | the booking's participant |
+| confirm or fail a payment | your application (`SystemActor`), once your payment provider reported the outcome |
 | finish an event | the system or the owner |
 | see a draft | its owner |
 
-A refusal raises `NotEventOwner`, `OwnerCannotBook` or `NotBookingParty`.
+A refusal raises `NotEventOwner`, `OwnerCannotBook`, `NotBookingParty` or `NotBookingParticipant`.
 
 ## Policies
 

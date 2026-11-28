@@ -5,7 +5,8 @@ Every action takes **who acts** first: a `UserActor` for one of your users, a `S
 ```php
 use LucasLaurens\EventBooking\Domain\Actors\{SystemActor, UserActor};
 use LucasLaurens\EventBooking\Application\UseCases\Event\{CreateEventAction, CreateEventInput, PublishEventAction};
-use LucasLaurens\EventBooking\Application\UseCases\Booking\{BookEventAction, CancelBookingAction, RecordDepositPaymentAction};
+use LucasLaurens\EventBooking\Application\UseCases\Booking\{BookEventAction, CancelBookingAction};
+use LucasLaurens\EventBooking\Application\UseCases\Payment\{ConfirmPaymentAction, StartDepositPaymentAction};
 
 $owner = UserActor::ofUser($request->user()->id);
 
@@ -26,11 +27,14 @@ app(PublishEventAction::class)->handle($owner, $event->id);
 $participant = UserActor::ofUser($otherUser->id);
 $booking = app(BookEventAction::class)->handle($participant, $event->id);
 
-// 4. Your payment flow confirmed the deposit: only your application may record it.
-app(RecordDepositPaymentAction::class)->handle(new SystemActor(), $booking->id, 5_000);
+// 4. The participant pays the deposit through your payment provider.
+$started = app(StartDepositPaymentAction::class)->handle($participant, $booking->id);
 
-// 5. The participant cancels: refunded before the cancellation window, deposit kept inside it.
+// 5. Your provider reports the money arrived (a webhook, say): only your application may confirm it.
+app(ConfirmPaymentAction::class)->handle(new SystemActor(), $started->paymentId, $providerReference);
+
+// 6. The participant cancels: refunded before the cancellation window, deposit kept inside it.
 app(CancelBookingAction::class)->handle($participant, $booking->id, 'Cannot make it');
 ```
 
-Listen to `BookingCancelled` to refund what it says (see [Events](events.md)). Let the scheduled `event-booking:sweep` finish the event once its day is over.
+Step 5 activates the booking. See [Payments](payments.md) for the provider adapter and the failure report. Listen to `BookingCancelled` to refund what it says (see [Events](events.md)). Let the scheduled `event-booking:sweep` finish the event once its day is over.
