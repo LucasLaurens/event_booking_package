@@ -60,7 +60,7 @@ Refuses: `NotBookingParticipant` (only the participant pays, not the owner), `Pa
 
 ### `LucasLaurens\EventBooking\Application\UseCases\Payment\ConfirmPaymentAction`
 
-`handle(SystemActor $host, string $paymentId, string $providerReference): void` records that **your provider reported the money arrived**, from `pending` or after a reported failure, and activates the booking when it is still pending. A booking already active or cancelled keeps its status. Never expose it to end users: only the system actor may call it. Confirming again with the same reference changes nothing, so a repeated webhook is harmless.
+`handle(SystemActor $host, string $paymentId, string $providerReference): void` records that **your provider reported the money arrived**, from `pending` or after a reported failure, and activates the booking when it is still pending. A booking already active or cancelled keeps its status, and the payment is refunded in full with the cause `payment_not_needed`. Never expose it to end users: only the system actor may call it. Confirming again with the same reference changes nothing, so a repeated webhook is harmless.
 
 Refuses: `PaymentNotFound` (the package started no payment with that id: acknowledge the webhook, it is not ours), `ConflictingProviderReference` (the provider already gave this payment another reference: nothing is changed, alert a human), `DepositMismatch` (the payment is not the event deposit).
 
