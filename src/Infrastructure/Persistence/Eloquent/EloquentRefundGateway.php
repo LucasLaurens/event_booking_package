@@ -7,6 +7,7 @@ namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent;
 use Illuminate\Database\Eloquent\Builder;
 use LucasLaurens\EventBooking\Domain\Entities\Refund;
 use LucasLaurens\EventBooking\Application\Ports\RefundGateway;
+use LucasLaurens\EventBooking\Domain\Exceptions\RefundNotFound;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{PaymentRecord, RefundRecord};
 
 final readonly class EloquentRefundGateway implements RefundGateway
@@ -20,6 +21,16 @@ final readonly class EloquentRefundGateway implements RefundGateway
     public function add(Refund $refund): void
     {
         (new RefundRecord())->forceFill($this->mapper->toNewAttributes($refund))->save();
+    }
+
+    public function find(string $refundId): Refund
+    {
+        return $this->mapper->toEntity($this->queryWithPaymentDetails()->find($refundId) ?? throw RefundNotFound::withId($refundId));
+    }
+
+    public function findForUpdate(string $refundId): Refund
+    {
+        return $this->mapper->toEntity($this->queryWithPaymentDetails()->lockForUpdate()->find($refundId) ?? throw RefundNotFound::withId($refundId));
     }
 
     public function findOfPayment(string $paymentId): array
