@@ -62,7 +62,7 @@ final readonly class EloquentEventGateway implements EventGateway
         $this->models->queryEvents()->whereKey($eventId)->delete();
     }
 
-    public function anonymiseEventsOwnedBy(int $ownerId): void
+    public function unlinkEventsOwnedBy(int $ownerId): void
     {
         $this->models->queryEvents()->whereOwnedBy($ownerId)->update(['owner_id' => null, 'closing_reason' => '']);
     }

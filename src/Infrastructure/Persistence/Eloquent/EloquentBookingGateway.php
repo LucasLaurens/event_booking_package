@@ -91,7 +91,7 @@ final readonly class EloquentBookingGateway implements BookingGateway
             ->all());
     }
 
-    public function anonymiseBookingsOf(int $userId): void
+    public function unlinkBookingsOf(int $userId): void
     {
         $this->models->queryBookings()->where('user_id', $userId)->update(['user_id' => null, 'cancellation_reason' => '']);
     }
