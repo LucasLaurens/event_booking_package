@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use LucasLaurens\EventBooking\Domain\Entities\Payment;
 use LucasLaurens\EventBooking\Application\Ports\PaymentGateway;
 use LucasLaurens\EventBooking\Domain\Exceptions\PaymentNotFound;
-use LucasLaurens\EventBooking\Domain\Statuses\{PaymentStatus, RefundStatus};
+use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, PaymentStatus, RefundStatus};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{PaymentRecord, RefundRecord};
 
 final readonly class EloquentPaymentGateway implements PaymentGateway
@@ -46,6 +46,19 @@ final readonly class EloquentPaymentGateway implements PaymentGateway
             ->first();
 
         return $this->mapper->toEntity($record ?? throw PaymentNotFound::paidDepositOfBooking($bookingId));
+    }
+
+    public function findPendingPaymentIdsNoLongerAwaited(): array
+    {
+        $bookings = $this->models->queryBookings();
+
+        return array_values(PaymentRecord::query()
+            ->where('state', PaymentStatus::Pending)
+            ->whereIn('booking_id', $bookings->select($bookings->qualifyColumn('id'))->where('state', '!=', BookingStatus::Pending))
+            ->orderBy('id')
+            ->get(['id'])
+            ->map(fn (PaymentRecord $record): string => $record->id)
+            ->all());
     }
 
     public function findOfUser(int $userId): array

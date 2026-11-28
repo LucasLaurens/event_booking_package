@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Event as EventBus;
 use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
+use LucasLaurens\EventBooking\Domain\ValueObjects\{PaymentFailureReason, RefundCause};
 use LucasLaurens\EventBooking\Application\UseCases\Gdpr\PurgePaymentRecordsAction;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, PaymentRecord, RefundRecord};
 
@@ -32,6 +33,21 @@ describe('Purge payment records', function (): void {
         $this->assertDatabaseEmpty('refunds');
         $this->assertDatabaseHas('bookings', ['id' => $forgottenBooking->id]);
         EventBus::assertNothingDispatched();
+    });
+
+    it('deletes a late success with the refund that handed it back, and an abandoned payment', function (): void {
+        // Arrange
+        $lateSuccess = PaymentRecord::factory()->succeeded()->create(['settled_at' => $this->longAgo]);
+        PaymentRecord::factory()->failed()->create(['failure_reason' => PaymentFailureReason::Abandoned->value, 'raw_message' => '', 'settled_at' => $this->longAgo]);
+        RefundRecord::factory()->succeeded()->create(['payment_id' => $lateSuccess->id, 'cause' => RefundCause::PaymentNotNeeded, 'settled_at' => $this->longAgo]);
+
+        // Act
+        $deleted = app(PurgePaymentRecordsAction::class)->handle(new SystemActor(), $this->settledBefore);
+
+        // Assert
+        expect($deleted)->toBe(3);
+        $this->assertDatabaseEmpty('payments');
+        $this->assertDatabaseEmpty('refunds');
     });
 
     it('keeps a payment that still has a pending refund', function (): void {

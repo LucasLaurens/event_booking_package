@@ -36,6 +36,13 @@ interface PaymentGateway
     public function findPaidDepositForUpdate(int $bookingId): Payment;
 
     /**
+     * Ids of the pending payments whose booking is no longer pending, which never becomes pending again.
+     *
+     * @return list<string>
+     */
+    public function findPendingPaymentIdsNoLongerAwaited(): array;
+
+    /**
      * Every payment of the bookings the user made, whatever its status.
      *
      * @return list<Payment>

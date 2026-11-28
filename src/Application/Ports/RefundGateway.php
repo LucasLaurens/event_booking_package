@@ -35,6 +35,13 @@ interface RefundGateway
     public function findOfPayment(string $paymentId): array;
 
     /**
+     * Pending refunds the provider has not accepted yet: its call failed, or never came.
+     *
+     * @return list<Refund>
+     */
+    public function findUnsent(): array;
+
+    /**
      * Every refund of the payments of the bookings the user made, whatever its status.
      *
      * @return list<Refund>
