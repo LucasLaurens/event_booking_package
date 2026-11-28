@@ -60,7 +60,7 @@ Refuses: `NotBookingParty`, `InvalidTransition`.
 
 ### `LucasLaurens\EventBooking\Application\UseCases\Gdpr\ForgetUserAction`
 
-`handle(SystemActor $host, int $userId): void`. Call it **before deleting the user** in your application. It cancels their open bookings as if they cancelled them, closes their upcoming events, deletes their drafts, and unlinks them from every remaining record (see [ADR 0003](adr/0003-anonymised-records-keep-a-null-user.md)). Safe to run again.
+`handle(SystemActor $host, int $userId): void`. Call it **before deleting the user** in your application. It cancels their open bookings as if they cancelled them, closes their upcoming events, deletes their drafts, and unlinks them from every remaining record, which stays pseudonymised (see [ADR 0003](adr/0003-anonymised-records-keep-a-null-user.md)). Safe to run again.
 
 ### `LucasLaurens\EventBooking\Application\UseCases\Gdpr\ExportUserDataAction`
 
