@@ -56,6 +56,14 @@ Refuses: `NotBookingParty`, `InvalidTransition`.
 
 `handle(SystemActor $system): int` cancels every unpaid booking whose pending expiry ran out (never beyond the event start) and returns how many. The sweep command calls it for you.
 
+## Payments
+
+### `LucasLaurens\EventBooking\Application\UseCases\Payment\StartDepositPaymentAction`
+
+`handle(UserActor $participant, int $bookingId): StartedPaymentResponse` starts paying the deposit of a pending booking through your payment provider (see [Payments](payments.md)). The amount is the event deposit, the currency the configured one. The payment is committed before the provider is asked; the response carries the payment id and the provider's handle, which the package never stores. A new call starts a new payment, even while another is pending.
+
+Refuses: `NotBookingParticipant` (only the participant pays, not the owner), `PaymentNotStartable` (the booking is not pending, its pending expiry ran out, or the event asks no deposit), `PaymentProviderUnavailable` (the provider threw; the payment is marked failed with `provider_error`, start a new one).
+
 ## Personal data (GDPR)
 
 ### `LucasLaurens\EventBooking\Application\UseCases\Gdpr\ForgetUserAction`

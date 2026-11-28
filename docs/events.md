@@ -23,5 +23,9 @@ Event::listen(function (BookingCancelled $cancelled): void {
 | `BookingActivated` | `bookingId`, `eventId` | the deposit was recorded, or the event asks none |
 | `BookingCancelled` | `bookingId`, `eventId`, `userId`, `refundDueCents`, `reason` | a booking will not be honoured: refund what it says |
 | `BookingDone` | `bookingId`, `eventId` | the booking's event took place |
+| `PaymentStarted` | `paymentId`, `bookingId`, `eventId`, `amountCents`, `currency` | the provider took a payment request; never the handle, which may hold a secret |
+| `PaymentFailed` | `paymentId`, `bookingId`, `eventId`, `amountCents`, `currency`, `reason`, `rawMessage`, `provider`, `providerReference` | a payment will bring no money; `providerReference` is null when the provider assigned none |
 
 `BookingCancelled::userId` is null only when the participant was already forgotten.
+
+When the provider cannot even start a payment, `PaymentFailed` (reason `provider_error`) is raised during the participant's own request, while the action throws `PaymentProviderUnavailable` to them: notify on one, not both.

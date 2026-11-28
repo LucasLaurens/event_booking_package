@@ -25,6 +25,7 @@ describe('Publishing', function (): void {
         $findPublishedMigrations = fn (): array => [
             ...File::glob(database_path('migrations/*_create_events_table.php')),
             ...File::glob(database_path('migrations/*_create_bookings_table.php')),
+            ...File::glob(database_path('migrations/*_create_payments_table.php')),
         ];
         File::delete($findPublishedMigrations());
 
@@ -33,7 +34,7 @@ describe('Publishing', function (): void {
 
         // Assert
         expect($exitCode)->toBe(0)
-            ->and($findPublishedMigrations())->toHaveCount(2);
+            ->and($findPublishedMigrations())->toHaveCount(3);
 
         File::delete($findPublishedMigrations());
     });

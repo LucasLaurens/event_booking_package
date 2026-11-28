@@ -29,4 +29,12 @@ final readonly class ConfigHostSettings implements HostSettings
 
         return $hours;
     }
+
+    public function resolveCurrency(): string
+    {
+        /** @var string $currency */
+        $currency = $this->config->get('event-booking.currency');
+
+        return $currency;
+    }
 }
