@@ -6,13 +6,14 @@ namespace LucasLaurens\EventBooking\Application\UseCases\Payment;
 
 use Throwable;
 use LucasLaurens\EventBooking\Domain\ValueObjects\RefundCause;
-use LucasLaurens\EventBooking\Domain\Entities\{Booking, Refund};
 use LucasLaurens\EventBooking\Application\Payments\RefundRequest;
+use LucasLaurens\EventBooking\Domain\Entities\{Booking, Payment, Refund};
 use LucasLaurens\EventBooking\Application\Ports\{Clock, IdentityGenerator, PaymentGateway, PaymentProvider, RefundGateway};
 
 /**
- * Hands the refund due of a cancelled booking back through the provider. The refund is stored with the
- * cancellation, then requested once committed: the refunds table is the outbox (ADR 0005).
+ * Hands money back through the provider: the refund due of a cancelled booking, or a payment the booking
+ * no longer needed. The refund is stored in the transaction that decided it, then requested once
+ * committed: the refunds table is the outbox (ADR 0005).
  */
 final readonly class BookingRefunds
 {
@@ -46,6 +47,23 @@ final readonly class BookingRefunds
         $this->refundGateway->add($refund);
 
         return [$refund];
+    }
+
+    /**
+     * The whole payment goes back: it succeeded on a booking already paid or cancelled. Call it inside the
+     * transaction that confirmed the payment, which already locks it.
+     */
+    public function storeRefundOfUnneeded(Payment $payment): Refund
+    {
+        $refund = $payment->refund(
+            $this->identityGenerator->generate(),
+            $payment->amount,
+            RefundCause::PaymentNotNeeded,
+            $this->refundGateway->findOfPayment($payment->id),
+        );
+        $this->refundGateway->add($refund);
+
+        return $refund;
     }
 
     /**
