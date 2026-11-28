@@ -13,4 +13,9 @@ final class PaymentNotFound extends EventBookingException
     {
         return new self(sprintf('No payment %s.', $paymentId));
     }
+
+    public static function paidDepositOfBooking(int $bookingId): self
+    {
+        return new self(sprintf('No succeeded payment for booking #%d.', $bookingId));
+    }
 }

@@ -6,7 +6,7 @@ use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
 use LucasLaurens\EventBooking\Application\UseCases\Gdpr\ForgetUserAction;
 use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus};
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord, PaymentRecord};
 
 /**
  * @param array<string, mixed> $eventAttributes
@@ -24,7 +24,13 @@ function createBookingOf(User $participant, array $eventAttributes, array $booki
         ...$eventAttributes,
     ]);
 
-    return BookingRecord::factory()->for($event, 'event')->for($participant, 'user')->create($bookingAttributes);
+    $booking = BookingRecord::factory()->for($event, 'event')->for($participant, 'user')->create($bookingAttributes);
+
+    if (BookingStatus::Active === $booking->state) {
+        PaymentRecord::factory()->succeeded()->create(['booking_id' => $booking->id, 'amount' => $booking->total]);
+    }
+
+    return $booking;
 }
 
 describe('Forget a participant', function (): void {

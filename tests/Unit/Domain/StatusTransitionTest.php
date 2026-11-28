@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus, PaymentStatus};
+use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus, PaymentStatus, RefundStatus};
 
 describe('Event status transitions', function (): void {
     it('allows only the agreed event transitions', function (EventStatus $from, EventStatus $to, bool $allowed): void {
@@ -56,6 +56,29 @@ describe('Payment status transitions', function (): void {
         'pending' => [PaymentStatus::Pending, false],
         'failed' => [PaymentStatus::Failed, false],
         'succeeded' => [PaymentStatus::Succeeded, true],
+    ]);
+});
+
+describe('Refund status transitions', function (): void {
+    it('allows only the agreed refund transitions', function (RefundStatus $from, RefundStatus $to, bool $allowed): void {
+        // Act & Assert
+        expect($from->canTransitionTo($to))->toBe($allowed);
+    })->with([
+        'pending to succeeded' => [RefundStatus::Pending, RefundStatus::Succeeded, true],
+        'pending to failed' => [RefundStatus::Pending, RefundStatus::Failed, true],
+        'failed to succeeded' => [RefundStatus::Failed, RefundStatus::Succeeded, false],
+        'failed to pending' => [RefundStatus::Failed, RefundStatus::Pending, false],
+        'succeeded to failed' => [RefundStatus::Succeeded, RefundStatus::Failed, false],
+        'pending to pending' => [RefundStatus::Pending, RefundStatus::Pending, false],
+    ]);
+
+    it('makes succeeded and failed refunds final', function (RefundStatus $status, bool $final): void {
+        // Act & Assert
+        expect($status->isFinal())->toBe($final);
+    })->with([
+        'pending' => [RefundStatus::Pending, false],
+        'succeeded' => [RefundStatus::Succeeded, true],
+        'failed' => [RefundStatus::Failed, true],
     ]);
 });
 

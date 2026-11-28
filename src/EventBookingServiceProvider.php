@@ -16,10 +16,10 @@ use LucasLaurens\EventBooking\Infrastructure\Events\LaravelDomainEventDispatcher
 use LucasLaurens\EventBooking\Application\Ports\{IdentityGenerator, PaymentProvider};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\EloquentEventQueries;
 use LucasLaurens\EventBooking\Infrastructure\Authorization\{BookingPolicy, EventPolicy};
-use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway, PaymentGateway};
+use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway, PaymentGateway, RefundGateway};
 use LucasLaurens\EventBooking\Application\Ports\{Clock, DomainEventDispatcher, HostSettings, TransactionRunner};
 use LucasLaurens\EventBooking\Application\UseCases\Gdpr\{ExportUserDataAction, ForgetUserAction, UserDataMustBeExported, UserMustBeForgotten};
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\{DatabaseTransactionRunner, EloquentBookingGateway, EloquentEventGateway, EloquentPaymentGateway};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\{DatabaseTransactionRunner, EloquentBookingGateway, EloquentEventGateway, EloquentPaymentGateway, EloquentRefundGateway};
 use LucasLaurens\EventBooking\Application\UseCases\Payment\{ConfirmPaymentAction, DepositPaymentMustBeStartable, FailPaymentAction, PaymentMustBeConfirmed, PaymentMustBeFailed, StartDepositPaymentAction};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\{BookEventAction, BookingMustBeCancellable, BookingResponse, CancelBookingAction, EventMustBeBookable, ExpirePendingBookingsAction, PendingBookingsMustExpire};
 use LucasLaurens\EventBooking\Application\UseCases\Event\{CloseEventAction, CreateEventAction, DueEventsMustFinish, EventMustBeClosable, EventMustBeCreatable, EventMustBeFinishable, EventMustBePublishable, EventMustBeUpdatable, EventResponse, FinishDueEventsAction, FinishEventAction, PublishEventAction, UpdateEventAction};
@@ -47,6 +47,7 @@ final class EventBookingServiceProvider extends ServiceProvider
         $this->app->bind(EventGateway::class, EloquentEventGateway::class);
         $this->app->bind(BookingGateway::class, EloquentBookingGateway::class);
         $this->app->bind(PaymentGateway::class, EloquentPaymentGateway::class);
+        $this->app->bind(RefundGateway::class, EloquentRefundGateway::class);
         $this->app->bind(IdentityGenerator::class, UuidIdentityGenerator::class);
         $this->app->bind(function (): PaymentProvider {
             $provider = $this->app->make(config()->string('event-booking.payment_provider'));

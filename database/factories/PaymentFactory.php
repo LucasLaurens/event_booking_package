@@ -32,4 +32,16 @@ final class PaymentFactory extends Factory
             'settled_at' => null,
         ];
     }
+
+    /**
+     * The provider reported the money arrived.
+     */
+    public function succeeded(): self
+    {
+        return $this->state(fn (): array => [
+            'state' => PaymentStatus::Succeeded,
+            'provider_reference' => fake()->uuid(),
+            'settled_at' => now(),
+        ]);
+    }
 }

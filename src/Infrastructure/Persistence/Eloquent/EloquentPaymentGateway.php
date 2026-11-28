@@ -6,6 +6,7 @@ namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent;
 
 use Illuminate\Database\Eloquent\Builder;
 use LucasLaurens\EventBooking\Domain\Entities\Payment;
+use LucasLaurens\EventBooking\Domain\Statuses\PaymentStatus;
 use LucasLaurens\EventBooking\Application\Ports\PaymentGateway;
 use LucasLaurens\EventBooking\Domain\Exceptions\PaymentNotFound;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\PaymentRecord;
@@ -31,6 +32,19 @@ final readonly class EloquentPaymentGateway implements PaymentGateway
     public function findForUpdate(string $paymentId): Payment
     {
         return $this->mapper->toEntity($this->queryWithEventId()->lockForUpdate()->find($paymentId) ?? throw PaymentNotFound::withId($paymentId));
+    }
+
+    public function findPaidDepositForUpdate(int $bookingId): Payment
+    {
+        $record = $this->queryWithEventId()
+            ->where('booking_id', $bookingId)
+            ->where('state', PaymentStatus::Succeeded)
+            ->orderBy('settled_at')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->first();
+
+        return $this->mapper->toEntity($record ?? throw PaymentNotFound::paidDepositOfBooking($bookingId));
     }
 
     public function save(Payment $payment): void

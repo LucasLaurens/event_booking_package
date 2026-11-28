@@ -23,6 +23,9 @@ final class InMemoryPaymentProvider implements PaymentProvider
     /** @var list<RefundRequest> */
     public array $refundRequests = [];
 
+    /** @var list<int> */
+    public array $transactionLevelsAtRefund = [];
+
     public function __construct(
         private readonly string $name,
         private readonly PaymentHandle $handle,
@@ -45,5 +48,6 @@ final class InMemoryPaymentProvider implements PaymentProvider
     public function requestRefund(RefundRequest $request): void
     {
         $this->refundRequests[] = $request;
+        $this->transactionLevelsAtRefund[] = DB::transactionLevel();
     }
 }

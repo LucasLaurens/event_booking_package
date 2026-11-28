@@ -9,7 +9,7 @@ use LucasLaurens\EventBooking\Domain\DomainEvents\BookingCancelled;
 use LucasLaurens\EventBooking\Application\UseCases\Booking\CancelBookingAction;
 use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Domain\Exceptions\{InvalidTransition, NotBookingParty};
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord, PaymentRecord};
 
 function createBookedEvent(string $startsIn, BookingStatus $state = BookingStatus::Active): BookingRecord
 {
@@ -23,11 +23,17 @@ function createBookedEvent(string $startsIn, BookingStatus $state = BookingStatu
         'remaining' => 9,
     ]);
 
-    return BookingRecord::factory()->for($event, 'event')->create([
+    $booking = BookingRecord::factory()->for($event, 'event')->create([
         'state' => $state,
         'total' => BookingStatus::Active === $state ? 5_000 : 0,
         'remaining' => BookingStatus::Active === $state ? 20_000 : 25_000,
     ]);
+
+    if (BookingStatus::Active === $state) {
+        PaymentRecord::factory()->succeeded()->create(['booking_id' => $booking->id, 'amount' => 5_000]);
+    }
+
+    return $booking;
 }
 
 describe('Cancel an event booking', function (): void {

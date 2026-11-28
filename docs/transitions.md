@@ -31,6 +31,15 @@ Closed and done are final: the event can no longer be updated.
 
 Succeeded is final. A failure reported once the outcome is known is ignored rather than refused, and so is a confirmation repeating the same provider reference.
 
+## Refund
+
+| From | To | |
+|---|---|---|
+| pending | succeeded | the provider handed the money back |
+| pending | failed | the provider could not |
+
+Both are final.
+
 ## Refund due on cancellation
 
 | Who cancels | When | Refund due |
@@ -39,3 +48,5 @@ Succeeded is final. A failure reported once the outcome is known is ignored rath
 | the participant | inside the cancellation window | nothing, the deposit is kept |
 | the owner (or closing the event) | any time | everything paid |
 | expiry or end of event (unpaid booking) | any time | nothing was paid |
+
+A positive refund due is handed back through your payment provider as a refund (see [Payments](payments.md)).

@@ -26,5 +26,13 @@ interface PaymentGateway
      */
     public function findForUpdate(string $paymentId): Payment;
 
+    /**
+     * The first succeeded payment of the booking, the one that activated it, locked until the
+     * surrounding transaction ends.
+     *
+     * @throws PaymentNotFound
+     */
+    public function findPaidDepositForUpdate(int $bookingId): Payment;
+
     public function save(Payment $payment): void;
 }

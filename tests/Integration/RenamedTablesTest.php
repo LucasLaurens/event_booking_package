@@ -9,8 +9,9 @@ use LucasLaurens\EventBooking\Tests\Integration\RenamedTablesTestCase;
 use LucasLaurens\EventBooking\Application\UseCases\Event\CreateEventInput;
 use LucasLaurens\EventBooking\Application\UseCases\Event\CreateEventAction;
 use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus};
+use LucasLaurens\EventBooking\Application\UseCases\Booking\CancelBookingAction;
 use LucasLaurens\EventBooking\Application\UseCases\Payment\StartDepositPaymentAction;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord, PaymentRecord};
 
 uses(RenamedTablesTestCase::class, RefreshDatabase::class);
 
@@ -42,4 +43,17 @@ it('stores payments in the table the host configured', function (): void {
 
     // Assert
     $this->assertDatabaseHas(RenamedTablesTestCase::PAYMENTS_TABLE, ['id' => $response->paymentId, 'booking_id' => $booking->id]);
+});
+
+it('stores refunds in the table the host configured', function (): void {
+    // Arrange
+    $event = EventRecord::factory()->create(['state' => EventStatus::Published, 'scheduled_at' => now()->addMonth()]);
+    $booking = BookingRecord::factory()->for($event, 'event')->create(['state' => BookingStatus::Active, 'total' => $event->deposit]);
+    $payment = PaymentRecord::factory()->succeeded()->create(['booking_id' => $booking->id, 'amount' => $event->deposit]);
+
+    // Act
+    app(CancelBookingAction::class)->handle(UserActor::ofUser($booking->user_id), $booking->id);
+
+    // Assert
+    $this->assertDatabaseHas(RenamedTablesTestCase::REFUNDS_TABLE, ['payment_id' => $payment->id, 'amount' => $event->deposit]);
 });
