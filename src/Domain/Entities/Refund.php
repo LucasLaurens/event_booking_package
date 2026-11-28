@@ -6,8 +6,9 @@ namespace LucasLaurens\EventBooking\Domain\Entities;
 
 use DateTimeImmutable;
 use LucasLaurens\EventBooking\Domain\Statuses\RefundStatus;
-use LucasLaurens\EventBooking\Domain\DomainEvents\RefundRequested;
-use LucasLaurens\EventBooking\Domain\ValueObjects\{Money, RefundCause};
+use LucasLaurens\EventBooking\Domain\ValueObjects\{Money, RefundCause, RefundFailureReason};
+use LucasLaurens\EventBooking\Domain\Exceptions\{ConflictingProviderReference, InvalidTransition};
+use LucasLaurens\EventBooking\Domain\DomainEvents\{RefundFailed, RefundRequested, RefundSucceeded};
 
 /**
  * Money handed back from one succeeded payment, until the provider reports it succeeded or failed.
@@ -32,6 +33,13 @@ final class Refund
         private RefundStatus $status,
         /** Null until the provider accepted the request: the sweep asks again for those. */
         private ?DateTimeImmutable $requestedAt,
+        /** Null until the provider assigns one. */
+        private ?string $providerReference,
+        /** Null while no failure was reported. */
+        private ?RefundFailureReason $failureReason,
+        private string $rawMessage,
+        /** Null while pending. */
+        private ?DateTimeImmutable $settledAt,
     ) {
     }
 
@@ -43,6 +51,26 @@ final class Refund
     public function getRequestedAt(): ?DateTimeImmutable
     {
         return $this->requestedAt;
+    }
+
+    public function getProviderReference(): ?string
+    {
+        return $this->providerReference;
+    }
+
+    public function getFailureReason(): ?RefundFailureReason
+    {
+        return $this->failureReason;
+    }
+
+    public function getRawMessage(): string
+    {
+        return $this->rawMessage;
+    }
+
+    public function getSettledAt(): ?DateTimeImmutable
+    {
+        return $this->settledAt;
     }
 
     /**
@@ -59,6 +87,75 @@ final class Refund
     }
 
     /**
+     * The provider reports the money went back. Reporting the same reference again changes nothing.
+     * A failed refund stays failed: its retry may already be under way.
+     *
+     * @throws ConflictingProviderReference|InvalidTransition
+     */
+    public function confirm(string $providerReference, DateTimeImmutable $now): void
+    {
+        if (null !== $this->providerReference && $this->providerReference !== $providerReference) {
+            throw ConflictingProviderReference::forRefund($this->id, $this->providerReference, $providerReference);
+        }
+
+        if (RefundStatus::Succeeded === $this->status) {
+            return;
+        }
+
+        $this->transitionTo(RefundStatus::Succeeded);
+        $this->providerReference = $providerReference;
+        $this->settledAt = $now;
+        $this->recordEvent(new RefundSucceeded(
+            refundId: $this->id,
+            bookingId: $this->bookingId,
+            eventId: $this->eventId,
+            amountCents: $this->amount->cents,
+            currency: $this->currency,
+            cause: $this->cause,
+            provider: $this->provider,
+            providerReference: $providerReference,
+        ));
+    }
+
+    /**
+     * The provider reports the refund gave nothing back. Only a pending refund takes it: a failure
+     * reported once the outcome is known is a late or repeated report, ignored.
+     */
+    public function fail(RefundFailureReason $reason, string $rawMessage, DateTimeImmutable $now, ?string $providerReference = null): void
+    {
+        if (RefundStatus::Pending !== $this->status) {
+            return;
+        }
+
+        $this->transitionTo(RefundStatus::Failed);
+        $this->providerReference = $providerReference;
+        $this->failureReason = $reason;
+        $this->rawMessage = $rawMessage;
+        $this->settledAt = $now;
+        $this->recordEvent(new RefundFailed(
+            refundId: $this->id,
+            bookingId: $this->bookingId,
+            eventId: $this->eventId,
+            amountCents: $this->amount->cents,
+            currency: $this->currency,
+            cause: $this->cause,
+            reason: $reason,
+            rawMessage: $rawMessage,
+            provider: $this->provider,
+            providerReference: $providerReference,
+        ));
+    }
+
+    private function transitionTo(RefundStatus $target): void
+    {
+        if (! $this->status->canTransitionTo($target)) {
+            throw InvalidTransition::forRefund($this->id, $this->status->value, $target->value);
+        }
+
+        $this->status = $target;
+    }
+
+    /**
      * A new refund, stored before the provider is asked for it.
      */
     public static function requested(
@@ -72,7 +169,23 @@ final class Refund
         string $provider,
         RefundCause $cause,
     ): self {
-        $refund = new self($id, $paymentId, $paymentReference, $bookingId, $eventId, $amount, $currency, $provider, $cause, RefundStatus::Pending, null);
+        $refund = new self(
+            id: $id,
+            paymentId: $paymentId,
+            paymentReference: $paymentReference,
+            bookingId: $bookingId,
+            eventId: $eventId,
+            amount: $amount,
+            currency: $currency,
+            provider: $provider,
+            cause: $cause,
+            status: RefundStatus::Pending,
+            requestedAt: null,
+            providerReference: null,
+            failureReason: null,
+            rawMessage: '',
+            settledAt: null,
+        );
         $refund->recordEvent(new RefundRequested(
             refundId: $id,
             bookingId: $bookingId,

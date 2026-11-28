@@ -25,6 +25,8 @@ Event::listen(function (RefundRequested $requested): void {
 | `PaymentSucceeded` | `paymentId`, `bookingId`, `eventId`, `amountCents`, `currency`, `provider`, `providerReference` | the provider reported the money arrived; `BookingActivated` follows when the booking waited for it |
 | `PaymentFailed` | `paymentId`, `bookingId`, `eventId`, `amountCents`, `currency`, `reason`, `rawMessage`, `provider`, `providerReference` | a payment will bring no money; `providerReference` is null when the provider assigned none |
 | `RefundRequested` | `refundId`, `bookingId`, `eventId`, `amountCents`, `currency`, `cause` | the package stored a refund and asks your provider for it: show it in progress; `cause` is a `RefundCause` (`booking_cancelled`, `payment_not_needed`, `retry`) |
+| `RefundSucceeded` | `refundId`, `bookingId`, `eventId`, `amountCents`, `currency`, `cause`, `provider`, `providerReference` | the provider reported the money went back |
+| `RefundFailed` | `refundId`, `bookingId`, `eventId`, `amountCents`, `currency`, `cause`, `reason`, `rawMessage`, `provider`, `providerReference` | a refund gave nothing back: retry it with `RetryRefundAction`; `reason` is a `RefundFailureReason`, `providerReference` is null when the provider assigned none |
 
 `BookingCancelled::userId` is null only when the participant was already forgotten.
 
