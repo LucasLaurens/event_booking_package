@@ -6,7 +6,7 @@ use LucasLaurens\EventBooking\Tests\Fixtures\User;
 use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
 use LucasLaurens\EventBooking\Application\UseCases\Gdpr\ForgetUserAction;
 use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus};
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord, PaymentRecord};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord, PaymentRecord, RefundRecord};
 
 /**
  * @param array<string, mixed> $eventAttributes
@@ -61,6 +61,24 @@ describe('Forget a participant', function (): void {
         // Assert
         $this->assertDatabaseHas('bookings', ['id' => $past->id, 'state' => BookingStatus::Done->value, 'user_id' => null]);
         $this->assertDatabaseHas('bookings', ['id' => $cancelled->id, 'user_id' => null, 'cancellation_reason' => '']);
+    });
+
+    it('empties the raw provider message of their payments and refunds and keeps the failure reason', function (): void {
+        // Arrange
+        $participant = User::factory()->create();
+        $booking = createBookingOf($participant, ['state' => EventStatus::Done, 'scheduled_at' => now()->subMonth()], ['state' => BookingStatus::Done]);
+        $failedPayment = PaymentRecord::factory()->failed()->create(['booking_id' => $booking->id]);
+        $paid = PaymentRecord::factory()->succeeded()->create(['booking_id' => $booking->id]);
+        $failedRefund = RefundRecord::factory()->failed()->create(['payment_id' => $paid->id]);
+        $someoneElsesPayment = PaymentRecord::factory()->failed()->create();
+
+        // Act
+        app(ForgetUserAction::class)->handle(new SystemActor(), $participant->id);
+
+        // Assert
+        $this->assertDatabaseHas('payments', ['id' => $failedPayment->id, 'raw_message' => '', 'failure_reason' => $failedPayment->failure_reason]);
+        $this->assertDatabaseHas('refunds', ['id' => $failedRefund->id, 'raw_message' => '', 'failure_reason' => $failedRefund->failure_reason]);
+        $this->assertDatabaseHas('payments', ['id' => $someoneElsesPayment->id, 'raw_message' => $someoneElsesPayment->raw_message]);
     });
 });
 

@@ -54,9 +54,36 @@ final readonly class EloquentRefundGateway implements RefundGateway
             ->all());
     }
 
+    public function findOfUser(int $userId): array
+    {
+        return array_values($this->queryWithPaymentDetails()
+            ->whereIn('payment_id', $this->queryPaymentIdsOfUser($userId))
+            ->get()
+            ->map(fn (RefundRecord $record): Refund => $this->mapper->toEntity($record))
+            ->all());
+    }
+
+    public function emptyRawMessagesOfUser(int $userId): void
+    {
+        RefundRecord::query()->whereIn('payment_id', $this->queryPaymentIdsOfUser($userId))->update(['raw_message' => '']);
+    }
+
+    public function deleteOfPayments(array $paymentIds): int
+    {
+        return RefundRecord::query()->whereIn('payment_id', $paymentIds)->toBase()->delete();
+    }
+
     public function save(Refund $refund): void
     {
         RefundRecord::query()->whereKey($refund->id)->update($this->mapper->toChangedAttributes($refund));
+    }
+
+    /**
+     * @return Builder<PaymentRecord>
+     */
+    private function queryPaymentIdsOfUser(int $userId): Builder
+    {
+        return PaymentRecord::query()->select('id')->whereIn('booking_id', $this->models->queryBookingIdsOf($userId));
     }
 
     /**

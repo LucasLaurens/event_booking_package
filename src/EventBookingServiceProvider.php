@@ -18,10 +18,10 @@ use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\EloquentEventQ
 use LucasLaurens\EventBooking\Infrastructure\Authorization\{BookingPolicy, EventPolicy};
 use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway, PaymentGateway, RefundGateway};
 use LucasLaurens\EventBooking\Application\Ports\{Clock, DomainEventDispatcher, HostSettings, TransactionRunner};
-use LucasLaurens\EventBooking\Application\UseCases\Gdpr\{ExportUserDataAction, ForgetUserAction, UserDataMustBeExported, UserMustBeForgotten};
 use LucasLaurens\EventBooking\Application\UseCases\Payment\{AbandonStalePaymentsAction, RequestUnsentRefundsAction, StalePaymentsMustBeAbandoned, UnsentRefundsMustBeRequested};
 use LucasLaurens\EventBooking\Application\UseCases\Payment\{ConfirmRefundAction, FailRefundAction, RefundMustBeConfirmed, RefundMustBeFailed, RefundMustBeRetried, RetryRefundAction};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\{DatabaseTransactionRunner, EloquentBookingGateway, EloquentEventGateway, EloquentPaymentGateway, EloquentRefundGateway};
+use LucasLaurens\EventBooking\Application\UseCases\Gdpr\{ExportUserDataAction, ForgetUserAction, PaymentRecordsMustBePurged, PurgePaymentRecordsAction, UserDataMustBeExported, UserMustBeForgotten};
 use LucasLaurens\EventBooking\Application\UseCases\Payment\{ConfirmPaymentAction, DepositPaymentMustBeStartable, FailPaymentAction, PaymentMustBeConfirmed, PaymentMustBeFailed, StartDepositPaymentAction};
 use LucasLaurens\EventBooking\Application\UseCases\Booking\{BookEventAction, BookingMustBeCancellable, BookingResponse, CancelBookingAction, EventMustBeBookable, ExpirePendingBookingsAction, PendingBookingsMustExpire};
 use LucasLaurens\EventBooking\Application\UseCases\Event\{CloseEventAction, CreateEventAction, DueEventsMustFinish, EventMustBeClosable, EventMustBeCreatable, EventMustBeFinishable, EventMustBePublishable, EventMustBeUpdatable, EventResponse, FinishDueEventsAction, FinishEventAction, PublishEventAction, UpdateEventAction};
@@ -92,6 +92,7 @@ final class EventBookingServiceProvider extends ServiceProvider
         $this->app->bind(UnsentRefundsMustBeRequested::class, RequestUnsentRefundsAction::class);
         $this->app->bind(UserMustBeForgotten::class, ForgetUserAction::class);
         $this->app->bind(UserDataMustBeExported::class, ExportUserDataAction::class);
+        $this->app->bind(PaymentRecordsMustBePurged::class, PurgePaymentRecordsAction::class);
     }
 
     private function configurePolicies(): void

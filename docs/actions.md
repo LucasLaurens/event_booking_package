@@ -100,8 +100,29 @@ Refuses: `RefundNotFound`, `RefundNotRetryable` (the refund is pending or succee
 
 ### `LucasLaurens\EventBooking\Application\UseCases\Gdpr\ForgetUserAction`
 
-`handle(SystemActor $host, int $userId): void`. Call it **before deleting the user** in your application. It cancels their open bookings as if they cancelled them, closes their upcoming events, deletes their drafts, and unlinks them from every remaining record, which stays pseudonymised (see [ADR 0003](adr/0003-anonymised-records-keep-a-null-user.md)). Safe to run again.
+`handle(SystemActor $host, int $userId): void`. Call it **before deleting the user** in your application. It cancels their open bookings as if they cancelled them, closes their upcoming events, deletes their drafts, and unlinks them from every remaining record, which stays pseudonymised (see [ADR 0003](adr/0003-anonymised-records-keep-a-null-user.md)). Their payments and refunds are kept for the legal retention, with the provider's raw message emptied and the failure reason kept (see [ADR 0004](adr/0004-payment-records-are-kept-pseudonymised-and-purged-by-the-host.md)). Safe to run again.
 
 ### `LucasLaurens\EventBooking\Application\UseCases\Gdpr\ExportUserDataAction`
 
-`handle(SystemActor $host, int $userId): UserDataExport` returns the user's bookings and owned events as response models, for an access or portability request.
+`handle(SystemActor $host, int $userId): UserDataExport` returns the user's bookings, owned events, and the payments and refunds of their bookings as response models, for an access or portability request. Payments and refunds carry their amount, currency, status, dates and provider name, never the provider's reference or raw message.
+
+### `LucasLaurens\EventBooking\Application\UseCases\Gdpr\PurgePaymentRecordsAction`
+
+`handle(SystemActor $host, DateTimeImmutable $settledBefore): int` ends the legal retention of payment records: it deletes every payment, of any user, forgotten or not, that settled before `$settledBefore`, together with its refunds once all of them settled before that date too, and returns how many payments and refunds it deleted. A payment with a pending refund stays. It announces no domain event. The package holds no retention period: you pick the date, since the period depends on your jurisdiction and activity (see [ADR 0004](adr/0004-payment-records-are-kept-pseudonymised-and-purged-by-the-host.md)).
+
+Bookings are never purged: a forgotten user's booking stays pseudonymised while its payments exist, and your own records (invoices, logs) may still identify the person.
+
+Call it from your scheduler, for example in `routes/console.php` with a ten-year retention:
+
+```php
+use Illuminate\Support\Facades\Schedule;
+use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
+use LucasLaurens\EventBooking\Application\UseCases\Gdpr\PaymentRecordsMustBePurged;
+
+Schedule::call(fn () => app(PaymentRecordsMustBePurged::class)->handle(
+    new SystemActor(),
+    now()->subYears(10)->toDateTimeImmutable(),
+))->monthly();
+```
+
+It works in batches of `PurgePaymentRecordsAction::BATCH_SIZE` payments, each one transaction, so a run that stops halfway leaves whole payments and is simply run again.

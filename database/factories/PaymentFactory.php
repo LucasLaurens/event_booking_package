@@ -6,6 +6,7 @@ namespace LucasLaurens\EventBooking\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use LucasLaurens\EventBooking\Domain\Statuses\PaymentStatus;
+use LucasLaurens\EventBooking\Domain\ValueObjects\PaymentFailureReason;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, PaymentRecord};
 
 /**
@@ -41,6 +42,19 @@ final class PaymentFactory extends Factory
         return $this->state(fn (): array => [
             'state' => PaymentStatus::Succeeded,
             'provider_reference' => fake()->uuid(),
+            'settled_at' => now(),
+        ]);
+    }
+
+    /**
+     * The provider reported the payment will bring no money, with its own message.
+     */
+    public function failed(): self
+    {
+        return $this->state(fn (): array => [
+            'state' => PaymentStatus::Failed,
+            'failure_reason' => fake()->randomElement(PaymentFailureReason::cases())->value,
+            'raw_message' => fake()->sentence(),
             'settled_at' => now(),
         ]);
     }

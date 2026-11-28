@@ -30,4 +30,14 @@ final readonly class ConfiguredModels
 
         return $bookingClass::query();
     }
+
+    /**
+     * The ids of the bookings the user made, as a subquery.
+     *
+     * @return Builder<BookingRecord>
+     */
+    public function queryBookingIdsOf(int $userId): Builder
+    {
+        return $this->queryBookings()->select('id')->where('user_id', $userId);
+    }
 }
