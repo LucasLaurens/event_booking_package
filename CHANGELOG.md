@@ -4,6 +4,10 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-28
+
+Hardening after the first audit: payment integrity under concurrency, input bounds, indexes and two behaviour changes listed under Changed.
+
 ### Added
 
 - Indexes on `events` (`state`, `scheduled_at`) and (`owner_id`, `scheduled_at`) and on `bookings` (`event_id`, `state`), (`user_id`, `state`) and (`state`), in a new migration: the published listing, the sweep and the per-event and per-user lookups no longer scan whole tables. Hosts that already published the migrations copy only `2026_11_28_300000_add_query_indexes_to_events_and_bookings.php` into their migrations (see [Storage](docs/storage.md)): publishing again would duplicate every migration.
@@ -52,5 +56,6 @@ First stable release.
 - Abandoned payments: `AbandonStalePaymentsAction` marks failed, with the new reason `PaymentFailureReason::Abandoned`, every pending payment whose booking is no longer pending, and announces `PaymentFailed`; a later success still applies and is refunded in full. `RequestUnsentRefundsAction` asks the provider again, under the same id, for every refund it has not accepted yet. The sweep runs both after expiring bookings and finishing events.
 - Payment records and GDPR: forgetting a user empties the provider's raw message on their payments and refunds and keeps the failure reason; `ExportUserDataAction` includes the payments and refunds of their bookings, without provider reference or raw message; `PurgePaymentRecordsAction` deletes, for every user, a payment and its refunds once all of them settled before the date the host passes, never with a pending refund, and returns how many it deleted.
 
-[Unreleased]: https://github.com/LucasLaurens/event_booking_package/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/LucasLaurens/event_booking_package/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/LucasLaurens/event_booking_package/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/LucasLaurens/event_booking_package/releases/tag/v1.0.0
