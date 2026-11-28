@@ -59,6 +59,12 @@ return response()->noContent();
 
 With a hosted checkout, a declined card is not the end: the participant may try another one on the same page, and only the expiry of the checkout ends the payment. Report the failure then, with `expired` or the last decline reason.
 
+## Abandoned payments
+
+A payment the provider never answers stays `pending`. Once its booking no longer waits for it (the pending expiry ran out, the booking was cancelled, another payment activated it, or the event took place), `event-booking:sweep` gives up on it: the payment is marked `failed` with the reason `abandoned`, an empty raw message and the provider reference it had, and `PaymentFailed` is announced. Your provider is not called. `abandoned` is the package's decision, never your provider's, so do not notify the participant for it.
+
+If your provider reports a success later, it still applies: the payment becomes `succeeded` and the booking keeps its status.
+
 ## Refunds on cancellation
 
 When `CancelBookingAction` leaves a positive refund due (the participant cancelling before the window, the owner cancelling, a forgotten participant), the package hands it back itself:
@@ -67,7 +73,7 @@ When `CancelBookingAction` leaves a positive refund due (the participant cancell
 2. Once committed, your provider's `requestRefund()` is called with that id. When it returns, the refund is marked requested (`requested_at`).
 3. `BookingCancelled` is announced, then `RefundRequested`.
 
-If your provider throws, the cancellation still stands and the refund stays not requested: the refunds table is the outbox, and the package asks again later with the same id. Your provider reports how the refund ended.
+If your provider throws, the cancellation still stands and the refund stays not requested: the refunds table is the outbox, and `event-booking:sweep` asks again with the same id. Your provider reports how the refund ended.
 
 ## Refunds when an event closes
 
@@ -76,7 +82,7 @@ If your provider throws, the cancellation still stands and the refund stays not 
 1. One transaction closes the event, cancels its open bookings and stores a `pending` refund for each paid one, with the cause `booking_cancelled`. Either the event is closed with all its refunds recorded, or nothing changes: a refund that would exceed its payment throws `RefundExceedsPayment` and the event stays published.
 2. Once committed, `EventClosed` and every `BookingCancelled` are announced, then each refund is requested from your provider and announced with `RefundRequested`, one by one.
 
-A provider error on one refund leaves it not requested, for the package to ask again later with the same id; the loop goes on with the others and the action does not throw. A timeout or a crash in the middle of the loop is just as safe. Forgetting an owner (`ForgetUserAction`) closes their upcoming events the same way.
+A provider error on one refund leaves it not requested, for `event-booking:sweep` to ask again with the same id; the loop goes on with the others and the action does not throw. A timeout or a crash in the middle of the loop is just as safe. Forgetting an owner (`ForgetUserAction`) closes their upcoming events the same way.
 
 The work grows with the bookings of the event, one provider call per paid booking. For large events, call the action from a queued job of your application rather than from the request, so a slow provider never holds the owner's page. The package ships no job.
 

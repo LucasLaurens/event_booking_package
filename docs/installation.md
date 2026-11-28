@@ -36,7 +36,14 @@ The migrations reference your users table with `RESTRICT` foreign keys: a user w
 
 ## Schedule the sweep
 
-Events are finished at the end of their day and unpaid bookings expire through one command. Schedule it in `routes/console.php`:
+One command keeps bookings, events, payments and refunds moving without anyone calling an action. Each run, in this order:
+
+1. expires the pending bookings whose deposit was not paid in time;
+2. finishes the published events whose day is over;
+3. abandons the pending payments whose booking no longer waits for them (expired, cancelled, activated by another payment, done): they are marked `failed` with the reason `abandoned` and `PaymentFailed` is announced. Do not tell the participant about this reason: they left, or already paid. A success your provider reports later still applies (see [Payments](payments.md#abandoned-payments));
+4. requests again, under the same id, every refund your provider has not accepted yet.
+
+It prints how many of each it handled. Schedule it in `routes/console.php`:
 
 ```php
 use Illuminate\Support\Facades\Schedule;
@@ -44,4 +51,4 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('event-booking:sweep')->hourly();
 ```
 
-It catches up on every run it missed and changes nothing when run twice.
+It catches up on every run it missed and changes nothing when run twice. The pending expiry of a booking bounds how long a payment waits before it is abandoned: there is no separate setting.

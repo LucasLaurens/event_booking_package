@@ -10,7 +10,7 @@ All notable changes to this package are documented here. The format follows [Kee
 - Bookings: one open booking per participant and event, activated once its deposit payment succeeded, cancellation with the refund due recorded and refunded, expiry of unpaid bookings.
 - Explicit actors on every action (`UserActor`, `SystemActor`) and policies applying the same rules.
 - Domain events for every transition, announced after the transaction commits.
-- `event-booking:sweep` command finishing events and expiring unpaid bookings.
+- `event-booking:sweep` command expiring unpaid bookings, finishing events, abandoning payments no booking waits for and requesting refunds not sent yet.
 - GDPR: forget a user (cancel, close, delete drafts, unlink and keep the remaining records pseudonymised) and export their data.
 - Publishable configuration and migrations, replaceable models and table names, public validation rules.
 - Policies and the event resources are open to extension, so a host adds its own rules and fields.
@@ -19,3 +19,4 @@ All notable changes to this package are documented here. The format follows [Kee
 - Refund on cancellation: a positive refund due is stored as a pending refund of the succeeded payment in the cancellation's transaction (new `refunds` table, `table_names.refunds`), then requested from the provider after the commit and announced with `RefundRequested` and its `RefundCause`. A provider error leaves the refund not requested without failing the cancellation; refunds never exceed their payment (`RefundExceedsPayment`). Hosts no longer refund `BookingCancelled` by hand.
 - The host reports a refund's outcome with `ConfirmRefundAction` and `FailRefundAction` (with a `RefundFailureReason`), under the same rules as payments; an unknown refund throws `RefundNotFound`. `RetryRefundAction` tries a failed refund again as a new refund with a new id. `RefundSucceeded` and `RefundFailed` are announced after the commit.
 - Refunds when an event closes: `CloseEventAction` stores the refund of every paid booking in the transaction that closes the event, then requests them one by one; a provider error leaves that refund for a later request without failing the closing. `EventQueries::summarizeRefundsOf()` returns the count and amount of the pending, succeeded and failed refunds of one event.
+- Abandoned payments: `AbandonStalePaymentsAction` marks failed, with the new reason `PaymentFailureReason::Abandoned`, every pending payment whose booking is no longer pending, and announces `PaymentFailed`; a later success still applies. `RequestUnsentRefundsAction` asks the provider again, under the same id, for every refund it has not accepted yet. The sweep runs both after expiring bookings and finishing events.
