@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Tests\Fixtures\User;
-use LucasLaurens\EventBooking\Domain\Statuses\EventStatus;
-use LucasLaurens\EventBooking\Application\Queries\{EventPage, EventQueries};
+use LucasLaurens\EventBooking\Domain\Statuses\{EventStatus, RefundStatus};
 use LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse;
-use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\EventRecord;
+use LucasLaurens\EventBooking\Application\Queries\{EventPage, EventQueries, EventRefunds, RefundTally};
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord, PaymentRecord, RefundRecord};
 
 describe('Event queries', function (): void {
     it('pages through the published events, soonest first', function (): void {
@@ -38,5 +38,29 @@ describe('Event queries', function (): void {
 
         // Assert
         expect(array_map(fn (EventResponse $event): int => $event->id, $events))->toEqualCanonicalizing($owned->pluck('id')->all());
+    });
+
+    it('counts and sums the refunds of one event by status', function (): void {
+        // Arrange
+        $event = EventRecord::factory()->create();
+        $refundOf = fn (EventRecord $of, RefundStatus $status, int $amount): RefundRecord => RefundRecord::factory()->create([
+            'payment_id' => PaymentRecord::factory()->succeeded()->create(['booking_id' => BookingRecord::factory()->for($of, 'event')]),
+            'state' => $status,
+            'amount' => $amount,
+        ]);
+        $refundOf($event, RefundStatus::Pending, 1_000);
+        $refundOf($event, RefundStatus::Pending, 2_500);
+        $refundOf($event, RefundStatus::Succeeded, 4_000);
+        $refundOf(EventRecord::factory()->create(), RefundStatus::Failed, fake()->numberBetween(1, 9_999));
+
+        // Act
+        $refunds = app(EventQueries::class)->summarizeRefundsOf($event->id);
+
+        // Assert
+        expect($refunds)->toEqual(new EventRefunds(
+            pending: new RefundTally(count: 2, amountCents: 3_500),
+            succeeded: new RefundTally(count: 1, amountCents: 4_000),
+            failed: new RefundTally(count: 0, amountCents: 0),
+        ));
     });
 });

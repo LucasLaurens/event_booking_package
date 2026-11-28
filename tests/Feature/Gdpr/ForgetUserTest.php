@@ -65,12 +65,13 @@ describe('Forget a participant', function (): void {
 });
 
 describe('Forget an owner', function (): void {
-    it('deletes their drafts, closes their upcoming events and unlinks them from the finished ones', function (): void {
+    it('deletes their drafts, closes their upcoming events with refunds and unlinks them from the finished ones', function (): void {
         // Arrange
         $owner = User::factory()->create();
         $draft = EventRecord::factory()->for($owner, 'owner')->create(['state' => EventStatus::Draft]);
         $upcoming = EventRecord::factory()->for($owner, 'owner')->create(['state' => EventStatus::Published, 'scheduled_at' => now()->addWeek()]);
         $booked = BookingRecord::factory()->for($upcoming, 'event')->create(['state' => BookingStatus::Active, 'total' => 5_000]);
+        $payment = PaymentRecord::factory()->succeeded()->create(['booking_id' => $booked->id, 'amount' => 5_000]);
         $finished = EventRecord::factory()->for($owner, 'owner')->create(['state' => EventStatus::Done, 'scheduled_at' => now()->subMonth(), 'closing_reason' => fake()->sentence()]);
 
         // Act
@@ -80,6 +81,7 @@ describe('Forget an owner', function (): void {
         $this->assertDatabaseMissing('events', ['id' => $draft->id]);
         $this->assertDatabaseHas('events', ['id' => $upcoming->id, 'state' => EventStatus::Closed->value, 'owner_id' => null]);
         $this->assertDatabaseHas('bookings', ['id' => $booked->id, 'state' => BookingStatus::Cancelled->value, 'refund_due' => 5_000]);
+        $this->assertDatabaseHas('refunds', ['payment_id' => $payment->id, 'amount' => 5_000]);
         $this->assertDatabaseHas('events', ['id' => $finished->id, 'state' => EventStatus::Done->value, 'owner_id' => null, 'closing_reason' => '']);
     });
 });
