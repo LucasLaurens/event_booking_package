@@ -22,6 +22,12 @@ describe('Money', function (): void {
         expect(fn () => Money::ofCents(-fake()->numberBetween(1, 100_000)))->toThrow(InvalidAmount::class);
     });
 
+    it('holds up to the largest amount the storage columns accept', function (): void {
+        // Act & Assert
+        expect(Money::ofCents(Money::MAX_CENTS)->cents)->toBe(Money::MAX_CENTS)
+            ->and(fn () => Money::ofCents(Money::MAX_CENTS + fake()->numberBetween(1, 100_000)))->toThrow(InvalidAmount::class);
+    });
+
     it('subtracts an amount', function (): void {
         // Act & Assert
         expect(Money::ofCents(25_000)->subtract(Money::ofCents(5_000))->cents)->toBe(20_000);
@@ -51,4 +57,10 @@ describe('Capacity', function (): void {
         // Act & Assert
         expect(fn () => Capacity::ofSpots($spots))->toThrow(InvalidCapacity::class);
     })->with(['zero' => 0, 'negative' => -1]);
+
+    it('holds up to its maximum of spots', function (): void {
+        // Act & Assert
+        expect(Capacity::ofSpots(Capacity::MAX_SPOTS)->spots)->toBe(Capacity::MAX_SPOTS)
+            ->and(fn () => Capacity::ofSpots(Capacity::MAX_SPOTS + fake()->numberBetween(1, 100_000)))->toThrow(InvalidCapacity::class);
+    });
 });

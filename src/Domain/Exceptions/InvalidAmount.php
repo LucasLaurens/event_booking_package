@@ -16,4 +16,8 @@ final class InvalidAmount extends EventBookingException
         return new self(sprintf('An amount cannot be negative, %d given.', $cents));
     }
 
+    public static function becauseAboveMaximum(int $cents, int $max): self
+    {
+        return new self(sprintf('An amount holds at most %d, %d given.', $max, $cents));
+    }
 }

@@ -10,7 +10,7 @@ use LucasLaurens\EventBooking\Domain\Actors\Actor;
 use LucasLaurens\EventBooking\Domain\ValueObjects\{EventDetails, Money};
 use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus};
 use LucasLaurens\EventBooking\Domain\DomainEvents\{EventClosed, EventDone, EventPublished, EventRescheduled};
-use LucasLaurens\EventBooking\Domain\Exceptions\{DepositMismatch, EventAlreadyPassed, EventFrozen, EventFullyBooked, EventNotBookable, EventNotYetPassed, InvalidCapacity, InvalidTransition, NotEventOwner, OwnerCannotBook, PastEventNotPublishable, PriceFrozen};
+use LucasLaurens\EventBooking\Domain\Exceptions\{CancellationWindowFrozen, DepositMismatch, EventAlreadyPassed, EventFrozen, EventFullyBooked, EventNotBookable, EventNotYetPassed, InvalidCapacity, InvalidTransition, NotEventOwner, OwnerCannotBook, PastEventNotPublishable, PriceFrozen};
 
 /**
  * Something scheduled at a date that people can book a place on.
@@ -265,6 +265,10 @@ final class Event
 
         if ($takenSpots > 0 && $changesPrice) {
             throw PriceFrozen::forEvent($this->id);
+        }
+
+        if ($takenSpots > 0 && $details->cancellationWindowHours !== $this->details->cancellationWindowHours) {
+            throw CancellationWindowFrozen::forEvent($this->id);
         }
 
         if ($details->capacity->spots < $takenSpots) {

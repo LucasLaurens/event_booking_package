@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Event as EventBus;
 use LucasLaurens\EventBooking\Tests\Fixtures\FixedClock;
 use LucasLaurens\EventBooking\Domain\Statuses\RefundStatus;
 use LucasLaurens\EventBooking\Domain\DomainEvents\RefundSucceeded;
-use LucasLaurens\EventBooking\Domain\ValueObjects\{RefundCause, RefundFailureReason};
+use LucasLaurens\EventBooking\Domain\ValueObjects\{ProviderText, RefundCause, RefundFailureReason};
 use LucasLaurens\EventBooking\Application\UseCases\Payment\ConfirmRefundAction;
 use LucasLaurens\EventBooking\Domain\Exceptions\{ConflictingProviderReference, InvalidTransition, RefundNotFound};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, PaymentRecord, RefundRecord};
@@ -128,5 +128,20 @@ describe('Confirm a refund', function (): void {
             ),
             'transactionLevel' => $transactionLevelOutsideTheAction,
         ]]);
+    });
+
+    it('stores an oversize reference cut to its column and takes the repeated webhook without a conflict', function (): void {
+        // Arrange
+        $refund = RefundRecord::factory()->create(['payment_id' => $this->payment->id, 'requested_at' => now()]);
+        $reference = buildOversizeReference();
+        app(ConfirmRefundAction::class)->handle(new SystemActor(), $refund->id, $reference);
+
+        // Act
+        app(ConfirmRefundAction::class)->handle(new SystemActor(), $refund->id, $reference);
+
+        // Assert
+        $stored = RefundRecord::query()->findOrFail($refund->id);
+        expect(strlen((string) $stored->provider_reference))->toBeLessThanOrEqual(ProviderText::REFERENCE_MAX_BYTES)
+            ->and($stored->state)->toBe(RefundStatus::Succeeded);
     });
 });

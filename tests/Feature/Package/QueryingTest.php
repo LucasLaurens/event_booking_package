@@ -36,18 +36,11 @@ describe('Querying events', function (): void {
 });
 
 describe('Mass assignment', function (): void {
-    it('never lets an array set the state, the owner or the remaining spots of an event', function (): void {
-        // Act
-        $event = new EventRecord([
-            'state' => EventStatus::Published->value,
-            'owner_id' => fake()->numberBetween(1, 1_000),
-            'remaining' => fake()->numberBetween(1, 1_000),
-        ]);
-
-        // Assert
-        expect($event->getAttributes())->not->toHaveKeys(['owner_id', 'remaining'])
-            ->and($event->state)->toBe(EventStatus::Draft);
-    });
+    it('refuses to fill an event from an array: price, deposit, capacity and windows only change through the actions', function (string $attribute): void {
+        // Act & Assert
+        expect(fn () => new EventRecord([$attribute => fake()->numberBetween(1, 1_000)]))
+            ->toThrow(MassAssignmentException::class);
+    })->with(['price', 'deposit', 'threshold', 'cancellation_window_hours', 'pending_expiry_hours', 'owner_id', 'remaining']);
 
     it('refuses to fill a booking from an array: state, participant and amounts only change through the actions', function (): void {
         // Act & Assert

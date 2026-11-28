@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Event as EventBus;
 use LucasLaurens\EventBooking\Tests\Fixtures\FixedClock;
 use LucasLaurens\EventBooking\Domain\DomainEvents\PaymentFailed;
 use LucasLaurens\EventBooking\Domain\Exceptions\PaymentNotFound;
-use LucasLaurens\EventBooking\Domain\ValueObjects\PaymentFailureReason;
+use LucasLaurens\EventBooking\Domain\ValueObjects\{PaymentFailureReason, ProviderText};
 use LucasLaurens\EventBooking\Domain\Statuses\{BookingStatus, EventStatus, PaymentStatus};
 use LucasLaurens\EventBooking\Application\UseCases\Payment\FailPaymentAction;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, EventRecord, PaymentRecord};
@@ -109,5 +109,21 @@ describe('Fail a payment', function (): void {
             ),
             'transactionLevel' => $transactionLevelOutsideTheAction,
         ]]);
+    });
+
+    it('stores an oversize report cut to the columns, so a strict database accepts it', function (): void {
+        // Arrange
+        $payment = PaymentRecord::factory()->create(['booking_id' => $this->booking->id]);
+        $reference = buildOversizeReference();
+        $rawMessage = buildOversizeRawMessage();
+
+        // Act
+        app(FailPaymentAction::class)->handle(new SystemActor(), $payment->id, $this->reason, $rawMessage, $reference);
+
+        // Assert
+        $stored = PaymentRecord::query()->findOrFail($payment->id);
+        expect(strlen((string) $stored->provider_reference))->toBeLessThanOrEqual(ProviderText::REFERENCE_MAX_BYTES)
+            ->and(strlen($stored->raw_message))->toBeLessThanOrEqual(ProviderText::RAW_MESSAGE_MAX_BYTES)
+            ->and($stored->state)->toBe(PaymentStatus::Failed);
     });
 });
