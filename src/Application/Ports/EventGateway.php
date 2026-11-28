@@ -39,7 +39,7 @@ interface EventGateway
     /**
      * Unlinks the owner from every event they created and empties the reasons they wrote (ADR 0003).
      */
-    public function anonymiseEventsOwnedBy(int $ownerId): void;
+    public function unlinkEventsOwnedBy(int $ownerId): void;
 
     public function save(Event $event): void;
 }
