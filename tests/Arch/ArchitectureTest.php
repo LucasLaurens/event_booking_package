@@ -48,13 +48,25 @@ arch('the Infrastructure layer only implements contracts, it declares none')
     ->expect('LucasLaurens\EventBooking\Infrastructure')
     ->not->toBeInterfaces();
 
-arch('the Application layer depends on no Infrastructure nor database facade')
+arch('the Application layer depends on no Infrastructure nor framework')
     ->expect('LucasLaurens\EventBooking\Application')
     ->not->toUse([
         'LucasLaurens\EventBooking\Infrastructure',
         'LucasLaurens\EventBooking\Http',
         'LucasLaurens\EventBooking\Console',
-        'Illuminate\Support\Facades\DB',
+        'Illuminate',
+        'Carbon',
+    ])
+    // EventResponse::$scheduledAt is a public CarbonImmutable since 1.0; it becomes a DateTimeImmutable in 2.0 (ADR 0002).
+    ->ignoring('LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse');
+
+arch('the one Application class allowed to use Carbon depends on nothing else from the framework')
+    ->expect('LucasLaurens\EventBooking\Application\UseCases\Event\EventResponse')
+    ->not->toUse([
+        'LucasLaurens\EventBooking\Infrastructure',
+        'LucasLaurens\EventBooking\Http',
+        'LucasLaurens\EventBooking\Console',
+        'Illuminate',
     ]);
 
 arch('states are enums owning their transition table')

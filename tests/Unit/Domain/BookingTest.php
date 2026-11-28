@@ -59,7 +59,7 @@ describe('Booking', function (): void {
 
     it('refuses a cancellation from someone unrelated', function (): void {
         // Act & Assert
-        expect(fn () => buildBooking(BookingStatus::Active)->cancel(UserActor::ofUser(999), buildEvent(ownerId: OWNER_ID), new DateTimeImmutable(), ''))
+        expect(fn () => buildBooking(BookingStatus::Active)->cancel(buildStranger(), buildEvent(ownerId: OWNER_ID), new DateTimeImmutable(), ''))
             ->toThrow(NotBookingParty::class);
     });
 

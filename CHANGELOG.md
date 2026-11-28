@@ -6,6 +6,9 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ### Changed
 
+- The package binds its ports and action interfaces in `register()` instead of `boot()`, so a binding your own service provider makes in its `register()` (a `PaymentProvider`, say) is no longer overridden.
+- `CreateEventInput` and `UpdateEventInput` accept any `DateTimeInterface` as `scheduledAt`; Carbon instances keep working.
+- `EventRecord` and `BookingRecord` are no longer marked `@internal`: hosts extend them through `event-booking.models` and the policies receive them.
 - Behaviour change: once someone booked an event, `UpdateEventAction` refuses to change its cancellation window and throws the new `CancellationWindowFrozen`, as it already did for the price and deposit. An owner could otherwise widen the window after participants paid, so that their cancellation refunds nothing.
 - Behaviour change: an unknown event or booking id now throws the new `EventNotFound` or `BookingNotFound`, both extending `EventBookingException`, instead of Eloquent's `ModelNotFoundException`. Hosts that relied on Laravel turning `ModelNotFoundException` into a 404 must map the new exceptions themselves.
 - `EventRecord` is now fully guarded (`$fillable = []`) like the other records: filling it from an array throws `MassAssignmentException`. The package itself only writes it through `forceFill`.

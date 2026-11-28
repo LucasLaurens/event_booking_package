@@ -5,7 +5,7 @@ Published to `config/event-booking.php`.
 | Key | Default | Meaning |
 |---|---|---|
 | `user_model` | `App\Models\User` | Your user model. Owners and participants are instances of it. |
-| `models.event` | the package event record | Storage class, internal. Replace it with a class **extending** it only to add storage behaviour (casts, observers). |
+| `models.event` | the package event record | Storage class, open to extension. Replace it with a class **extending** it only to add storage behaviour (casts, observers). |
 | `models.booking` | the package booking record | Same, for bookings. |
 | `table_names.events` | `events` | Change before migrating if the name is taken. |
 | `table_names.bookings` | `bookings` | Same. |

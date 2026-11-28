@@ -1,6 +1,6 @@
 # Actions
 
-Resolve every action from the container. The first argument is always **who acts**: a `LucasLaurens\EventBooking\Domain\Actors\UserActor` (`UserActor::ofUser($id)`) or a `LucasLaurens\EventBooking\Domain\Actors\SystemActor`. Amounts are integers in cents. Every refusal is a subclass of `LucasLaurens\EventBooking\Domain\Exceptions\EventBookingException`; catch that to handle them all. An unknown event or booking id raises `EventNotFound` or `BookingNotFound`, not Eloquent's `ModelNotFoundException`: map them to a 404 in your exception handler if your routes pass ids straight to the actions. The policies raise `UnsupportedUserIdentifier` for a user whose identifier is not an integer (see [Authorization](authorization.md)).
+Resolve every action from the container through the interface it implements (`CreateEventAction` implements `EventMustBeCreatable`, and so on), the contract the package keeps stable. The first argument is always **who acts**: a `LucasLaurens\EventBooking\Domain\Actors\UserActor` (`UserActor::ofUser($id)`) or a `LucasLaurens\EventBooking\Domain\Actors\SystemActor`. Amounts are integers in cents. Every refusal is a subclass of `LucasLaurens\EventBooking\Domain\Exceptions\EventBookingException`; catch that to handle them all. An unknown event or booking id raises `EventNotFound` or `BookingNotFound`, not Eloquent's `ModelNotFoundException`: map them to a 404 in your exception handler if your routes pass ids straight to the actions. The policies raise `UnsupportedUserIdentifier` for a user whose identifier is not an integer (see [Authorization](authorization.md)).
 
 ## Events
 
@@ -22,7 +22,7 @@ Refuses: `NotEventOwner`, `EventFrozen` (closed or done), `PriceFrozen`, `Cancel
 
 ### `LucasLaurens\EventBooking\Application\UseCases\Event\CloseEventAction`
 
-`handle(UserActor $owner, int $eventId, string $reason = ''): void` closes a published event, cancels its pending and active bookings and stores the refund of every paid one in the same transaction, then requests the refunds from your provider one by one (see [Payments](payments.md#refunds-when-an-event-closes)). Refuses: `NotEventOwner`, `InvalidTransition` (a draft cannot be closed, a closed event is final).
+`handle(UserActor $owner, int $eventId, string $reason = ''): void` closes a published event, cancels its pending and active bookings and stores the refund of every paid one in the same transaction, then requests the refunds from your provider one by one (see [Payments](payments.md#refunds-when-an-event-closes)). Refuses: `NotEventOwner`, `InvalidTransition` (a draft cannot be closed, a closed event is final), `PaymentNotFound` (a paid booking has no succeeded payment), `RefundExceedsPayment` (a payment's pending and succeeded refunds would exceed it); on either refusal the event stays published.
 
 ### `LucasLaurens\EventBooking\Application\UseCases\Event\FinishEventAction`
 

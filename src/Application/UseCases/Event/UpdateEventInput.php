@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Application\UseCases\Event;
 
-use Carbon\CarbonInterface;
+use DateTimeImmutable;
+use DateTimeInterface;
 use LucasLaurens\EventBooking\Domain\ValueObjects\{Capacity, EventDetails, Money};
 
 final readonly class UpdateEventInput
@@ -12,7 +13,7 @@ final readonly class UpdateEventInput
     public function __construct(
         public int $id,
         public string $name,
-        public CarbonInterface $scheduledAt,
+        public DateTimeInterface $scheduledAt,
         public int $price,
         public int $deposit,
         public int $capacity,
@@ -29,7 +30,7 @@ final readonly class UpdateEventInput
             name: $this->name,
             description: $this->description,
             location: $this->location,
-            scheduledAt: $this->scheduledAt->toDateTimeImmutable(),
+            scheduledAt: DateTimeImmutable::createFromInterface($this->scheduledAt),
             price: Money::ofCents($this->price),
             deposit: Money::ofCents($this->deposit),
             capacity: Capacity::ofSpots($this->capacity),

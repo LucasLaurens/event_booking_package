@@ -40,9 +40,19 @@ final class Event
         return $this->remainingSpots;
     }
 
+    public function countSpots(): int
+    {
+        return $this->details->countSpots();
+    }
+
     public function getClosingReason(): string
     {
         return $this->closingReason;
+    }
+
+    public function getPrice(): Money
+    {
+        return $this->details->price;
     }
 
     public function getDeposit(): Money
@@ -55,6 +65,11 @@ final class Event
         return ! $this->details->deposit->isZero();
     }
 
+    public function isDraft(): bool
+    {
+        return EventStatus::Draft === $this->status;
+    }
+
     public function isOwnedBy(Actor $actor): bool
     {
         return $actor->isUser($this->ownerId);
@@ -65,7 +80,7 @@ final class Event
      */
     public function isVisibleTo(Actor $actor): bool
     {
-        return EventStatus::Draft !== $this->status || $this->isOwnedBy($actor);
+        return ! $this->isDraft() || $this->isOwnedBy($actor);
     }
 
     public function canBeBookedBy(Actor $actor): bool
@@ -84,6 +99,14 @@ final class Event
     public function isDayOver(DateTimeImmutable $now): bool
     {
         return $now >= $this->details->scheduledAt->setTime(0, 0)->add(new DateInterval('P1D'));
+    }
+
+    /**
+     * Published and its day not over yet: closing it still refunds its participants.
+     */
+    public function isUpcoming(DateTimeImmutable $now): bool
+    {
+        return EventStatus::Published === $this->status && ! $this->isDayOver($now);
     }
 
     /**
@@ -256,7 +279,7 @@ final class Event
 
     private function countTakenSpots(): int
     {
-        return $this->details->capacity->spots - $this->remainingSpots;
+        return $this->countSpots() - $this->remainingSpots;
     }
 
     private function ensureRevisionKeepsBookings(EventDetails $details, int $takenSpots): void
@@ -278,7 +301,7 @@ final class Event
 
     private function releaseSpot(): void
     {
-        $this->remainingSpots = min($this->remainingSpots + 1, $this->details->capacity->spots);
+        $this->remainingSpots = min($this->remainingSpots + 1, $this->countSpots());
     }
 
     private function transitionTo(EventStatus $target): void
@@ -288,5 +311,13 @@ final class Event
         }
 
         $this->status = $target;
+    }
+
+    /**
+     * The same day rule as isDayOver(), as a bound to query by: an event scheduled before it has its day over.
+     */
+    public static function computeDayOverBound(DateTimeImmutable $now): DateTimeImmutable
+    {
+        return $now->setTime(0, 0);
     }
 }

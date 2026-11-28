@@ -33,13 +33,14 @@ final class EventBookingServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(self::CONFIG_FILE, 'event-booking');
+        // Bound here, not in boot(), so a host provider rebinding a port in its own register() wins.
+        $this->configureContractToConcrete();
     }
 
     public function boot(): void
     {
         $this->publishes([self::CONFIG_FILE => config_path('event-booking.php')], 'event-booking-config');
         $this->configureMigration();
-        $this->configureContractToConcrete();
         $this->configurePolicies();
         $this->configureCommands();
     }

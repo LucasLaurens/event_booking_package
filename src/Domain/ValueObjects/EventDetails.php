@@ -73,6 +73,11 @@ final readonly class EventDetails
         }
     }
 
+    public function countSpots(): int
+    {
+        return $this->capacity->spots;
+    }
+
     public function ensureScheduledAfter(DateTimeImmutable $now): void
     {
         if ($this->scheduledAt <= $now) {
