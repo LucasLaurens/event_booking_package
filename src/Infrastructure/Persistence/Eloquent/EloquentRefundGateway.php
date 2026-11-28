@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent;
 
+use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use LucasLaurens\EventBooking\Domain\Entities\Refund;
 use LucasLaurens\EventBooking\Domain\Statuses\RefundStatus;
@@ -43,15 +44,25 @@ final readonly class EloquentRefundGateway implements RefundGateway
             ->all());
     }
 
-    public function findUnsent(): array
+    public function findUnsent(int $limit): array
     {
         return array_values($this->queryWithPaymentDetails()
             ->where('state', RefundStatus::Pending)
             ->whereNull('requested_at')
             ->orderBy('id')
+            ->limit($limit)
             ->get()
             ->map(fn (RefundRecord $record): Refund => $this->mapper->toEntity($record))
             ->all());
+    }
+
+    public function markRequested(string $refundId, DateTimeImmutable $requestedAt): void
+    {
+        RefundRecord::query()
+            ->whereKey($refundId)
+            ->where('state', RefundStatus::Pending)
+            ->whereNull('requested_at')
+            ->update(['requested_at' => $requestedAt]);
     }
 
     public function findOfUser(int $userId): array

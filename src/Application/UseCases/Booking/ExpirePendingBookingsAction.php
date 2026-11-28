@@ -8,7 +8,6 @@ use Throwable;
 use LucasLaurens\EventBooking\Application\Ports\Clock;
 use LucasLaurens\EventBooking\Domain\Entities\Booking;
 use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
-use LucasLaurens\EventBooking\Domain\Statuses\BookingStatus;
 use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway};
 use LucasLaurens\EventBooking\Application\Ports\{DomainEventDispatcher, TransactionRunner};
 
@@ -49,13 +48,9 @@ final readonly class ExpirePendingBookingsAction implements PendingBookingsMustE
      */
     private function expireIfOverdue(int $bookingId): ?Booking
     {
+        // Event before booking, as every action locks them; a booking never moves to another event.
+        $event = $this->eventGateway->findForUpdate($this->bookingGateway->find($bookingId)->eventId);
         $booking = $this->bookingGateway->findForUpdate($bookingId);
-
-        if (BookingStatus::Pending !== $booking->getStatus()) {
-            return null;
-        }
-
-        $event = $this->eventGateway->findForUpdate($booking->eventId);
 
         if (! $booking->isOverdue($event, $this->clock->now())) {
             return null;

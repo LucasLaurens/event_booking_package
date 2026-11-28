@@ -18,6 +18,12 @@ All notable changes to this package are documented here. The format follows [Kee
 - Upper bounds on event details: amounts above `Money::MAX_CENTS` (the 32-bit `integer` columns), capacities above `Capacity::MAX_SPOTS` (1,000,000) and cancellation windows or pending expiries above 8,760 hours (`EventDetails::MAX_CANCELLATION_WINDOW_HOURS`, `MAX_PENDING_EXPIRY_HOURS`) are refused by the domain, and `EventValidationRules` exposes them as `max` rules, instead of failing at the database or in the date arithmetic.
 - The policies refuse a user identifier that is neither an integer nor a string of digits with the new `UnsupportedUserIdentifier`, instead of casting `"12ab"` to user 12.
 - Provider references and raw messages are cut to their columns (255 and 65,535 bytes, `ProviderText`) on whole characters when a payment or refund is confirmed or failed, including the message of a provider error when a payment starts, so an oversize report no longer fails the webhook on strict databases. A repeated report of the same oversize reference still matches the stored one.
+- A refund your provider confirmed or failed before `requestRefund()` returned (a synchronous provider or a fast webhook) no longer goes back to `pending` for good: only `requested_at` is written once the provider accepts, and only on a refund still pending and not yet marked.
+- `StartDepositPaymentAction` no longer overwrites a payment your provider confirmed before throwing: the failure is recorded under a row lock, on the payment as it is now.
+- `CancelBookingAction` and `ExpirePendingBookingsAction` lock the event before the booking, like closing and finishing an event, so they cannot deadlock each other. Every action locks the event, then the booking, then the payment, then the refund, and a transaction picked as a deadlock victim runs again, up to three times in all.
+- `PurgePaymentRecordsAction` keeps every payment of a booking still pending or active, whatever the date, so cancelling it later still finds the payment to refund.
+- `Payment::refund()` refuses a payment that has not succeeded with the new `PaymentNotRefundable`, even for a zero amount.
+- `RequestUnsentRefundsAction` asks for at most 100 refunds per run, oldest first, and the documented sweep schedule adds `withoutOverlapping()`.
 
 ## [1.0.0] - 2026-11-28
 

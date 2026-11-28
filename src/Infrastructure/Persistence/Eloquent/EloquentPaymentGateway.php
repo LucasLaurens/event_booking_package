@@ -82,11 +82,15 @@ final readonly class EloquentPaymentGateway implements PaymentGateway
             ->where(fn (Builder $refunds): Builder => $refunds
                 ->where('state', RefundStatus::Pending)
                 ->orWhere('settled_at', '>=', $settledBefore));
+        // A booking still open may yet be cancelled, which refunds its payment: whatever the date, it stays.
+        $closedBookings = $this->models->queryBookings();
+        $closedBookings->select($closedBookings->qualifyColumn('id'))->whereIn('state', [BookingStatus::Done, BookingStatus::Cancelled]);
 
         /** @var list<string> $ids */
         $ids = PaymentRecord::query()
             ->where('state', '!=', PaymentStatus::Pending)
             ->where('settled_at', '<', $settledBefore)
+            ->whereIn('booking_id', $closedBookings)
             ->whereNotExists($unsettledRefunds)
             ->limit($limit)
             ->lockForUpdate()

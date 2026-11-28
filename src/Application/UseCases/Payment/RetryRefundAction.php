@@ -7,7 +7,7 @@ namespace LucasLaurens\EventBooking\Application\UseCases\Payment;
 use Throwable;
 use LucasLaurens\EventBooking\Domain\Entities\Refund;
 use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
-use LucasLaurens\EventBooking\Application\Ports\{DomainEventDispatcher, IdentityGenerator};
+use LucasLaurens\EventBooking\Application\Ports\IdentityGenerator;
 use LucasLaurens\EventBooking\Application\Ports\{PaymentGateway, RefundGateway, TransactionRunner};
 
 /**
@@ -22,7 +22,6 @@ final readonly class RetryRefundAction implements RefundMustBeRetried
         private TransactionRunner $transactionRunner,
         private IdentityGenerator $identityGenerator,
         private BookingRefunds $bookingRefunds,
-        private DomainEventDispatcher $domainEventDispatcher,
     ) {
     }
 
@@ -44,8 +43,7 @@ final readonly class RetryRefundAction implements RefundMustBeRetried
             return $retry;
         });
 
-        $this->bookingRefunds->requestFromProvider($retry);
-        $this->domainEventDispatcher->dispatch(...$retry->releaseEvents());
+        $this->bookingRefunds->requestAndAnnounce([$retry]);
 
         return $retry->id;
     }

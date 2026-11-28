@@ -62,6 +62,24 @@ describe('Request unsent refunds', function (): void {
         'failed before it was marked requested' => [RefundStatus::Failed, false],
     ]);
 
+    it('asks for one batch of the oldest unsent refunds per run, and leaves the rest to the next', function (): void {
+        // Arrange
+        $ids = RefundRecord::factory()->count(RequestUnsentRefundsAction::BATCH_SIZE + 1)
+            ->create(['payment_id' => $this->payment->id, 'amount' => 1, 'state' => RefundStatus::Pending, 'requested_at' => null])
+            ->pluck('id')
+            ->sort()
+            ->values();
+
+        // Act
+        $requestedCount = app(RequestUnsentRefundsAction::class)->handle(new SystemActor());
+
+        // Assert
+        expect($requestedCount)->toBe(RequestUnsentRefundsAction::BATCH_SIZE)
+            ->and(array_map(fn (RefundRequest $request): string => $request->refundId, $this->provider->refundRequests))
+            ->toBe($ids->take(RequestUnsentRefundsAction::BATCH_SIZE)->all());
+        $this->assertDatabaseHas('refunds', ['id' => $ids->last(), 'requested_at' => null]);
+    });
+
     it('keeps the refund unsent for the next run when the provider is unavailable', function (): void {
         // Arrange
         app()->instance(PaymentProvider::class, new UnavailablePaymentProvider(fake()->word(), fake()->sentence()));
