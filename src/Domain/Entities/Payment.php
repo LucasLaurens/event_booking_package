@@ -135,6 +135,20 @@ final class Payment
     }
 
     /**
+     * The package gives up waiting: the booking no longer waits for this money. A success the
+     * provider reports later still applies.
+     */
+    public function abandon(DateTimeImmutable $now): void
+    {
+        $this->fail(PaymentFailureReason::Abandoned, '', $now, $this->providerReference);
+    }
+
+    public function isPending(): bool
+    {
+        return PaymentStatus::Pending === $this->status;
+    }
+
+    /**
      * Hands part or all of the money back. Only a succeeded payment brought money, and its pending and
      * succeeded refunds never exceed it.
      *

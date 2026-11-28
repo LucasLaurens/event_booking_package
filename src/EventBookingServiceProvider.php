@@ -19,6 +19,7 @@ use LucasLaurens\EventBooking\Infrastructure\Authorization\{BookingPolicy, Event
 use LucasLaurens\EventBooking\Application\Ports\{BookingGateway, EventGateway, PaymentGateway, RefundGateway};
 use LucasLaurens\EventBooking\Application\Ports\{Clock, DomainEventDispatcher, HostSettings, TransactionRunner};
 use LucasLaurens\EventBooking\Application\UseCases\Gdpr\{ExportUserDataAction, ForgetUserAction, UserDataMustBeExported, UserMustBeForgotten};
+use LucasLaurens\EventBooking\Application\UseCases\Payment\{AbandonStalePaymentsAction, RequestUnsentRefundsAction, StalePaymentsMustBeAbandoned, UnsentRefundsMustBeRequested};
 use LucasLaurens\EventBooking\Application\UseCases\Payment\{ConfirmRefundAction, FailRefundAction, RefundMustBeConfirmed, RefundMustBeFailed, RefundMustBeRetried, RetryRefundAction};
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\{DatabaseTransactionRunner, EloquentBookingGateway, EloquentEventGateway, EloquentPaymentGateway, EloquentRefundGateway};
 use LucasLaurens\EventBooking\Application\UseCases\Payment\{ConfirmPaymentAction, DepositPaymentMustBeStartable, FailPaymentAction, PaymentMustBeConfirmed, PaymentMustBeFailed, StartDepositPaymentAction};
@@ -84,9 +85,11 @@ final class EventBookingServiceProvider extends ServiceProvider
         $this->app->bind(DepositPaymentMustBeStartable::class, StartDepositPaymentAction::class);
         $this->app->bind(PaymentMustBeConfirmed::class, ConfirmPaymentAction::class);
         $this->app->bind(PaymentMustBeFailed::class, FailPaymentAction::class);
+        $this->app->bind(StalePaymentsMustBeAbandoned::class, AbandonStalePaymentsAction::class);
         $this->app->bind(RefundMustBeConfirmed::class, ConfirmRefundAction::class);
         $this->app->bind(RefundMustBeFailed::class, FailRefundAction::class);
         $this->app->bind(RefundMustBeRetried::class, RetryRefundAction::class);
+        $this->app->bind(UnsentRefundsMustBeRequested::class, RequestUnsentRefundsAction::class);
         $this->app->bind(UserMustBeForgotten::class, ForgetUserAction::class);
         $this->app->bind(UserDataMustBeExported::class, ExportUserDataAction::class);
     }
