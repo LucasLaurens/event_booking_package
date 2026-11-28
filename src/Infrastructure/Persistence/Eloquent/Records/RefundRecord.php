@@ -31,6 +31,8 @@ use LucasLaurens\EventBooking\Database\Factories\RefundFactory;
  * @property string $payment_reference Selected from the payment, not a column.
  * @property int $booking_id Selected from the payment, not a column.
  * @property int $event_id Selected from the booking, not a column.
+ * @property int $refund_count Aggregated by the refund summary of an event, not a column.
+ * @property int $amount_cents Aggregated by the refund summary of an event, not a column.
  */
 final class RefundRecord extends Model
 {
