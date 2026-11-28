@@ -6,6 +6,7 @@ namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent;
 
 use Illuminate\Database\Eloquent\Builder;
 use LucasLaurens\EventBooking\Domain\Entities\Refund;
+use LucasLaurens\EventBooking\Domain\Statuses\RefundStatus;
 use LucasLaurens\EventBooking\Application\Ports\RefundGateway;
 use LucasLaurens\EventBooking\Domain\Exceptions\RefundNotFound;
 use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{PaymentRecord, RefundRecord};
@@ -37,6 +38,17 @@ final readonly class EloquentRefundGateway implements RefundGateway
     {
         return array_values($this->queryWithPaymentDetails()
             ->where('payment_id', $paymentId)
+            ->get()
+            ->map(fn (RefundRecord $record): Refund => $this->mapper->toEntity($record))
+            ->all());
+    }
+
+    public function findUnsent(): array
+    {
+        return array_values($this->queryWithPaymentDetails()
+            ->where('state', RefundStatus::Pending)
+            ->whereNull('requested_at')
+            ->orderBy('id')
             ->get()
             ->map(fn (RefundRecord $record): Refund => $this->mapper->toEntity($record))
             ->all());
