@@ -40,12 +40,6 @@ Refuses: `NotEventOwner`, `EventFrozen` (closed or done), `PriceFrozen`, `Invali
 
 Refuses: `EventNotBookable` (not published), `EventAlreadyPassed` (already started), `EventFullyBooked`, `OwnerCannotBook`, `AlreadyBooked` (one pending or active booking per participant and event).
 
-### `LucasLaurens\EventBooking\Application\UseCases\Booking\RecordDepositPaymentAction`
-
-`handle(SystemActor $host, int $bookingId, int $amountInCents): BookingResponse` activates a pending booking once **your payment gateway confirmed** the deposit. Never expose it to end users: only the system actor may call it.
-
-Refuses: `DepositMismatch` (not the exact deposit), `InvalidTransition` (not pending).
-
 ### `LucasLaurens\EventBooking\Application\UseCases\Booking\CancelBookingAction`
 
 `handle(UserActor $actor, int $bookingId, string $reason = ''): void`, by the participant or the event owner. The spot goes back to the event and the refund due is recorded (see [Transitions](transitions.md)).
@@ -63,6 +57,18 @@ Refuses: `NotBookingParty`, `InvalidTransition`.
 `handle(UserActor $participant, int $bookingId): StartedPaymentResponse` starts paying the deposit of a pending booking through your payment provider (see [Payments](payments.md)). The amount is the event deposit, the currency the configured one. The payment is committed before the provider is asked; the response carries the payment id and the provider's handle, which the package never stores. A new call starts a new payment, even while another is pending.
 
 Refuses: `NotBookingParticipant` (only the participant pays, not the owner), `PaymentNotStartable` (the booking is not pending, its pending expiry ran out, or the event asks no deposit), `PaymentProviderUnavailable` (the provider threw; the payment is marked failed with `provider_error`, start a new one).
+
+### `LucasLaurens\EventBooking\Application\UseCases\Payment\ConfirmPaymentAction`
+
+`handle(SystemActor $host, string $paymentId, string $providerReference): void` records that **your provider reported the money arrived**, from `pending` or after a reported failure, and activates the booking when it is still pending. A booking already active or cancelled keeps its status. Never expose it to end users: only the system actor may call it. Confirming again with the same reference changes nothing, so a repeated webhook is harmless.
+
+Refuses: `PaymentNotFound` (the package started no payment with that id: acknowledge the webhook, it is not ours), `ConflictingProviderReference` (the provider already gave this payment another reference: nothing is changed, alert a human), `DepositMismatch` (the payment is not the event deposit).
+
+### `LucasLaurens\EventBooking\Application\UseCases\Payment\FailPaymentAction`
+
+`handle(SystemActor $host, string $paymentId, PaymentFailureReason $reason, string $rawMessage, ?string $providerReference = null): void` records that **your provider reported the payment will bring no money**: the reason you mapped from its answer (a `LucasLaurens\EventBooking\Domain\ValueObjects\PaymentFailureReason`), its raw message, and its reference when it assigned one. The booking stays pending, so the participant may start a new payment. Only a pending payment takes a failure: one reported after a success, or reported twice, is ignored.
+
+Refuses: `PaymentNotFound`.
 
 ## Personal data (GDPR)
 

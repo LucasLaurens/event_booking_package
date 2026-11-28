@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use LucasLaurens\EventBooking\Domain\Statuses\PaymentStatus;
+use LucasLaurens\EventBooking\Database\Factories\PaymentFactory;
 
 /**
  * Storage row, internal to the package.
@@ -21,9 +24,14 @@ use LucasLaurens\EventBooking\Domain\Statuses\PaymentStatus;
  * @property string|null $provider_reference
  * @property string $failure_reason
  * @property string $raw_message
+ * @property CarbonImmutable|null $settled_at
+ * @property int $event_id Selected from the booking, not a column.
  */
 final class PaymentRecord extends Model
 {
+    /** @use HasFactory<PaymentFactory> */
+    use HasFactory;
+
     public $incrementing = false;
 
     protected $keyType = 'string';
@@ -43,6 +51,12 @@ final class PaymentRecord extends Model
     {
         return [
             'state' => PaymentStatus::class,
+            'settled_at' => 'immutable_datetime',
         ];
+    }
+
+    protected static function newFactory(): PaymentFactory
+    {
+        return new PaymentFactory();
     }
 }

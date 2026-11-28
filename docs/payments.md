@@ -21,7 +21,43 @@ return redirect()->away($started->handle->values['redirect_url']);
 
 If your provider throws, the payment is marked `failed` with the reason `provider_error` and the exception message, `PaymentFailed` is announced and the action throws `PaymentProviderUnavailable`. The participant simply starts again: a new attempt is a new payment. A crash between steps 1 and 2 leaves a `pending` payment the provider never heard of; nothing is replayed.
 
-Until the package records the outcome of a payment itself, activate the booking with `RecordDepositPaymentAction` once your provider reports the deposit was received.
+## Reporting the outcome
+
+Your provider tells you how a payment ended, usually through a webhook carrying the `paymentId` you sent as metadata. Report it as the system:
+
+```php
+use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
+use LucasLaurens\EventBooking\Domain\ValueObjects\PaymentFailureReason;
+use LucasLaurens\EventBooking\Domain\Exceptions\{ConflictingProviderReference, PaymentNotFound};
+use LucasLaurens\EventBooking\Application\UseCases\Payment\{PaymentMustBeConfirmed, PaymentMustBeFailed};
+
+try {
+    match ($webhook->type) {
+        'payment.succeeded' => app(PaymentMustBeConfirmed::class)->handle(new SystemActor(), $webhook->paymentId, $webhook->reference),
+        'payment.failed' => app(PaymentMustBeFailed::class)->handle(
+            new SystemActor(),
+            $webhook->paymentId,
+            PaymentFailureReason::tryFrom($webhook->code) ?? PaymentFailureReason::Unknown,
+            $webhook->message,
+            $webhook->reference,
+        ),
+        default => null,
+    };
+} catch (PaymentNotFound) {
+    // Not a payment of the package: acknowledge it.
+} catch (ConflictingProviderReference $conflict) {
+    report($conflict); // A human looks; nothing was changed.
+}
+
+return response()->noContent();
+```
+
+- **A success** marks the payment `succeeded`, even after a reported failure, and activates the booking while it is still pending. `PaymentSucceeded` is announced, then `BookingActivated`.
+- **A failure** marks a pending payment `failed` with the reason you mapped from your provider's answer, its raw message and, when it assigned one, its reference. `PaymentFailed` is announced. The booking stays pending: the participant may start a new payment until its pending expiry runs out.
+- **Repeated and late reports** are safe: confirming again with the same reference changes nothing, and a failure reported after a success, or twice, is ignored. Neither announces anything.
+- **`PaymentNotFound`** means the package started no payment with that id: acknowledge the webhook. **`ConflictingProviderReference`** means the provider already gave this payment another reference: nothing is changed, alert a human.
+
+With a hosted checkout, a declined card is not the end: the participant may try another one on the same page, and only the expiry of the checkout ends the payment. Report the failure then, with `expired` or the last decline reason.
 
 ## Writing an adapter
 
@@ -68,4 +104,4 @@ final readonly class AcmePaymentProvider implements PaymentProvider
 
 ## The manual adapter
 
-`LucasLaurens\EventBooking\Infrastructure\Payments\ManualPaymentProvider` is the default. Its name is `manual`, it sends nothing anywhere and returns an empty handle. Use it while you collect deposits offline (cash, bank transfer) and report each payment yourself once the money arrived.
+`LucasLaurens\EventBooking\Infrastructure\Payments\ManualPaymentProvider` is the default. Its name is `manual`, it sends nothing anywhere and returns an empty handle. Use it while you collect deposits offline (cash, bank transfer) and confirm each payment yourself with `ConfirmPaymentAction` once the money arrived, under a reference of your choice (a bank transfer id, a receipt number).
