@@ -63,7 +63,7 @@ With a hosted checkout, a declined card is not the end: the participant may try 
 
 A payment the provider never answers stays `pending`. Once its booking no longer waits for it (the pending expiry ran out, the booking was cancelled, another payment activated it, or the event took place), `event-booking:sweep` gives up on it: the payment is marked `failed` with the reason `abandoned`, an empty raw message and the provider reference it had, and `PaymentFailed` is announced. Your provider is not called. `abandoned` is the package's decision, never your provider's, so do not notify the participant for it.
 
-If your provider reports a success later, it still applies: the payment becomes `succeeded` and the booking keeps its status.
+If your provider reports a success later, it still applies: the payment becomes `succeeded`, the booking keeps its status and the money is refunded in full (see [Refunds of a late success](#refunds-of-a-late-success)).
 
 ## Refunds on cancellation
 
