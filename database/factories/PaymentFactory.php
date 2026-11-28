@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace LucasLaurens\EventBooking\Database\Factories;
+
+use Illuminate\Database\Eloquent\Factories\Factory;
+use LucasLaurens\EventBooking\Domain\Statuses\PaymentStatus;
+use LucasLaurens\EventBooking\Infrastructure\Persistence\Eloquent\Records\{BookingRecord, PaymentRecord};
+
+/**
+ * @extends Factory<PaymentRecord>
+ */
+final class PaymentFactory extends Factory
+{
+    /** @var class-string<PaymentRecord> */
+    protected $model = PaymentRecord::class;
+
+    /** @return array<string, mixed> */
+    public function definition(): array
+    {
+        return [
+            'id' => fake()->uuid(),
+            'booking_id' => BookingRecord::factory(),
+            'amount' => fake()->numberBetween(1_000, 1_500),
+            'currency' => fake()->currencyCode(),
+            'state' => PaymentStatus::Pending,
+            'provider' => fake()->word(),
+            'provider_reference' => null,
+            'failure_reason' => '',
+            'raw_message' => '',
+            'settled_at' => null,
+        ];
+    }
+}

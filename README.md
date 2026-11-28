@@ -2,7 +2,7 @@
 
 Event publishing and booking for Laravel applications: owners publish events, participants book a spot, pay a deposit, cancel within clear rules, and every refund the host owes is recorded for it.
 
-The package holds the rules; your application keeps its users, routes, controllers and payments.
+The package holds the rules, payments included; your application keeps its users, routes, controllers and the adapter to its payment provider.
 
 ```bash
 composer require lucaslaurens/event_booking_package
@@ -20,7 +20,7 @@ Then schedule `event-booking:sweep` hourly (see [Installation](docs/installation
 - [Get started](docs/get_started.md): create, publish, book, pay, cancel
 - [Transitions](docs/transitions.md): the event and booking state machines
 - [Actions](docs/actions.md): every action, who may call it, what it returns, what it refuses
-- [Payments](docs/payments.md): starting payments, writing a payment provider adapter
+- [Payments](docs/payments.md): starting payments, reporting their outcome, writing a payment provider adapter
 - [Events](docs/events.md): the domain events to listen to
 - [Authorization](docs/authorization.md): actors and policies
 - [Querying](docs/querying.md): reading events, responses and resources

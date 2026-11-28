@@ -7,7 +7,7 @@ All notable changes to this package are documented here. The format follows [Kee
 ### Added
 
 - Events with a price, a deposit, a capacity, a location, a cancellation window and a pending expiry; drafts, publishing, closing and finishing.
-- Bookings: one open booking per participant and event, deposit payment recorded by the host, cancellation with the refund due recorded, expiry of unpaid bookings.
+- Bookings: one open booking per participant and event, activated once its deposit payment succeeded, cancellation with the refund due recorded, expiry of unpaid bookings.
 - Explicit actors on every action (`UserActor`, `SystemActor`) and policies applying the same rules.
 - Domain events for every transition, announced after the transaction commits.
 - `event-booking:sweep` command finishing events and expiring unpaid bookings.
@@ -15,3 +15,4 @@ All notable changes to this package are documented here. The format follows [Kee
 - Publishable configuration and migrations, replaceable models and table names, public validation rules.
 - Policies and the event resources are open to extension, so a host adds its own rules and fields.
 - Deposit payments through a `PaymentProvider` port the host implements, plugged in with `payment_provider`; a manual provider is the default. `StartDepositPaymentAction` stores the payment under a UUIDv7, then asks the provider, and announces `PaymentStarted` (or `PaymentFailed` when the provider is unavailable).
+- The host reports a payment's outcome with `ConfirmPaymentAction` (which activates the pending booking) and `FailPaymentAction`. Repeated reports change nothing, a different provider reference throws `ConflictingProviderReference`, an unknown payment throws `PaymentNotFound`. `PaymentSucceeded` and `PaymentFailed` are announced after the commit.
