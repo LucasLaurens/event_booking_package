@@ -1,6 +1,8 @@
 # Actions
 
-Resolve every action from the container through the interface it implements (`CreateEventAction` implements `EventMustBeCreatable`, and so on), the contract the package keeps stable. The first argument is always **who acts**: a `LucasLaurens\EventBooking\Domain\Actors\UserActor` (`UserActor::ofUser($id)`) or a `LucasLaurens\EventBooking\Domain\Actors\SystemActor`. Amounts are integers in cents. Every refusal is a subclass of `LucasLaurens\EventBooking\Domain\Exceptions\EventBookingException`; catch that to handle them all. An unknown event or booking id raises `EventNotFound` or `BookingNotFound`, not Eloquent's `ModelNotFoundException`: map them to a 404 in your exception handler if your routes pass ids straight to the actions. The policies raise `UnsupportedUserIdentifier` for a user whose identifier is not an integer (see [Authorization](authorization.md)).
+Resolve every action from the container through the interface it implements (`CreateEventAction` implements `EventMustBeCreatable`, and so on), the contract the package keeps stable. The first argument is always **who acts**: a `LucasLaurens\EventBooking\Domain\Actors\UserActor` (`UserActor::ofUser($id)`) or a `LucasLaurens\EventBooking\Domain\Actors\SystemActor`. Amounts are integers in cents. Every refusal is a subclass of `LucasLaurens\EventBooking\Domain\Exceptions\EventBookingException`; catch that to handle them all. An unknown event or booking id raises `EventNotFound` or `BookingNotFound`, not Eloquent's `ModelNotFoundException`: map them to a 404 in your exception handler if your routes pass ids straight to the actions. The policies raise `UnsupportedUserIdentifier` for a user whose identifier is not an integer (see [Authorization](authorization.md)). `PaymentNotRefundable` is the only one no action is expected to throw: the package refunds succeeded payments only, and it guards that rule.
+
+Every action locks the rows it changes in one order, the event, then the booking, then the payment, then the refund, so two actions never wait on each other. When the database still picks one as a deadlock victim, its transaction runs again, up to three times in all.
 
 ## Events
 
@@ -56,7 +58,7 @@ Refuses: `NotBookingParty`, `InvalidTransition`, `PaymentNotFound` (a refund is 
 
 `handle(UserActor $participant, int $bookingId): StartedPaymentResponse` starts paying the deposit of a pending booking through your payment provider (see [Payments](payments.md)). The amount is the event deposit, the currency the configured one. The payment is committed before the provider is asked; the response carries the payment id and the provider's handle, which the package never stores. A new call starts a new payment, even while another is pending.
 
-Refuses: `NotBookingParticipant` (only the participant pays, not the owner), `PaymentNotStartable` (the booking is not pending, its pending expiry ran out, or the event asks no deposit), `PaymentProviderUnavailable` (the provider threw; the payment is marked failed with `provider_error`, start a new one).
+Refuses: `NotBookingParticipant` (only the participant pays, not the owner), `PaymentNotStartable` (the booking is not pending, its pending expiry ran out, or the event asks no deposit), `PaymentProviderUnavailable` (the provider threw; the payment is marked failed with `provider_error`, unless your provider already reported its outcome, which stays; start a new one).
 
 ### `LucasLaurens\EventBooking\Application\UseCases\Payment\ConfirmPaymentAction`
 
@@ -94,7 +96,7 @@ Refuses: `RefundNotFound`, `RefundNotRetryable` (the refund is pending or succee
 
 ### `LucasLaurens\EventBooking\Application\UseCases\Payment\RequestUnsentRefundsAction`
 
-`handle(SystemActor $system): int` asks your provider again, under the same id, for every pending refund it has not accepted yet, and returns how many it accepted. A provider error leaves that refund for the next run. The sweep command calls it for you.
+`handle(SystemActor $system): int` asks your provider again, under the same id, for the pending refunds it has not accepted yet, and returns how many it accepted. One run asks for at most `RequestUnsentRefundsAction::BATCH_SIZE` (100) of them, oldest first; the rest wait for the next run, as does a refund the provider refused. The sweep command calls it for you.
 
 ## Personal data (GDPR)
 
@@ -108,7 +110,7 @@ Refuses: `RefundNotFound`, `RefundNotRetryable` (the refund is pending or succee
 
 ### `LucasLaurens\EventBooking\Application\UseCases\Gdpr\PurgePaymentRecordsAction`
 
-`handle(SystemActor $host, DateTimeImmutable $settledBefore): int` ends the legal retention of payment records: it deletes every payment, of any user, forgotten or not, that settled before `$settledBefore`, together with its refunds once all of them settled before that date too, and returns how many payments and refunds it deleted. A payment with a pending refund stays. It announces no domain event. The package holds no retention period: you pick the date, since the period depends on your jurisdiction and activity (see [ADR 0004](adr/0004-payment-records-are-kept-pseudonymised-and-purged-by-the-host.md)).
+`handle(SystemActor $host, DateTimeImmutable $settledBefore): int` ends the legal retention of payment records: it deletes every payment, of any user, forgotten or not, that settled before `$settledBefore`, together with its refunds once all of them settled before that date too, and returns how many payments and refunds it deleted. A payment with a pending refund stays, and so does every payment of a booking still pending or active, whatever the date: cancelling that booking may still refund it. It announces no domain event. The package holds no retention period: you pick the date, since the period depends on your jurisdiction and activity (see [ADR 0004](adr/0004-payment-records-are-kept-pseudonymised-and-purged-by-the-host.md)).
 
 Bookings are never purged: a forgotten user's booking stays pseudonymised while its payments exist, and your own records (invoices, logs) may still identify the person.
 

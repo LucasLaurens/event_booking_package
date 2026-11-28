@@ -73,9 +73,16 @@ final readonly class StartDepositPaymentAction implements DepositPaymentMustBeSt
                 eventId: $payment->eventId,
             ));
         } catch (Throwable $throwable) {
-            $payment->fail(PaymentFailureReason::ProviderError, $throwable->getMessage(), $this->clock->now());
-            $this->paymentGateway->save($payment);
-            $this->domainEventDispatcher->dispatch(...$payment->releaseEvents());
+            // Reloaded under lock: a success the provider reported meanwhile stays, fail() ignores it.
+            $failed = $this->transactionRunner->run(function () use ($payment, $throwable): Payment {
+                $failed = $this->paymentGateway->findForUpdate($payment->id);
+                $failed->fail(PaymentFailureReason::ProviderError, $throwable->getMessage(), $this->clock->now());
+
+                $this->paymentGateway->save($failed);
+
+                return $failed;
+            });
+            $this->domainEventDispatcher->dispatch(...$failed->releaseEvents());
 
             throw PaymentProviderUnavailable::forPayment($payment->id, $throwable);
         }

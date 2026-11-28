@@ -9,7 +9,7 @@ use LucasLaurens\EventBooking\Domain\Actors\Actor;
 use LucasLaurens\EventBooking\Domain\Statuses\{PaymentStatus, RefundStatus};
 use LucasLaurens\EventBooking\Domain\DomainEvents\{PaymentFailed, PaymentStarted, PaymentSucceeded};
 use LucasLaurens\EventBooking\Domain\ValueObjects\{Money, PaymentFailureReason, ProviderText, RefundCause};
-use LucasLaurens\EventBooking\Domain\Exceptions\{ConflictingProviderReference, InvalidTransition, RefundExceedsPayment, RefundNotRetryable};
+use LucasLaurens\EventBooking\Domain\Exceptions\{ConflictingProviderReference, InvalidTransition, PaymentNotRefundable, RefundExceedsPayment, RefundNotRetryable};
 
 /**
  * Money a participant pays for a booking, until the payment provider reports it succeeded or failed.
@@ -159,10 +159,14 @@ final class Payment
      *
      * @param list<Refund> $refundsSoFar every refund of this payment, whatever its status
      *
-     * @throws RefundExceedsPayment
+     * @throws PaymentNotRefundable|RefundExceedsPayment
      */
     public function refund(string $refundId, Money $amount, RefundCause $cause, array $refundsSoFar): Refund
     {
+        if (PaymentStatus::Succeeded !== $this->status) {
+            throw PaymentNotRefundable::withStatus($this->id, $this->status->value);
+        }
+
         $refundable = $this->computeRefundableCents($refundsSoFar);
 
         if ($amount->cents > $refundable) {
@@ -188,7 +192,7 @@ final class Payment
      *
      * @param list<Refund> $refundsSoFar every refund of this payment, whatever its status
      *
-     * @throws RefundNotRetryable|RefundExceedsPayment
+     * @throws RefundNotRetryable|PaymentNotRefundable|RefundExceedsPayment
      */
     public function retryRefund(string $retryId, Refund $failed, array $refundsSoFar): Refund
     {
@@ -204,10 +208,6 @@ final class Payment
      */
     private function computeRefundableCents(array $refundsSoFar): int
     {
-        if (PaymentStatus::Succeeded !== $this->status) {
-            return 0;
-        }
-
         $held = array_sum(array_map(
             fn (Refund $refund): int => $refund->holdsPayment() ? $refund->amount->cents : 0,
             $refundsSoFar,

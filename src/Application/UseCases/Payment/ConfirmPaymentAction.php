@@ -57,11 +57,7 @@ final readonly class ConfirmPaymentAction implements PaymentMustBeConfirmed
         });
         [$events, $refunds] = $confirmed;
 
-        foreach ($refunds as $refund) {
-            $this->bookingRefunds->requestFromProvider($refund);
-            $events = [...$events, ...$refund->releaseEvents()];
-        }
-
         $this->domainEventDispatcher->dispatch(...$events);
+        $this->bookingRefunds->requestAndAnnounce($refunds);
     }
 }

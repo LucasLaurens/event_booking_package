@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace LucasLaurens\EventBooking\Application\UseCases\Payment;
 
-use Throwable;
+use Exception;
 use LucasLaurens\EventBooking\Domain\ValueObjects\RefundCause;
 use LucasLaurens\EventBooking\Application\Payments\RefundRequest;
 use LucasLaurens\EventBooking\Domain\Entities\{Booking, Payment, Refund};
-use LucasLaurens\EventBooking\Application\Ports\{Clock, IdentityGenerator, PaymentGateway, PaymentProvider, RefundGateway};
+use LucasLaurens\EventBooking\Application\Ports\{PaymentGateway, PaymentProvider, RefundGateway};
+use LucasLaurens\EventBooking\Application\Ports\{Clock, DomainEventDispatcher, IdentityGenerator};
 
 /**
  * Hands money back through the provider: the refund due of a cancelled booking, or a payment the booking
  * no longer needed. The refund is stored in the transaction that decided it, then requested once
  * committed: the refunds table is the outbox (ADR 0005).
+ *
+ * @internal
  */
 final readonly class BookingRefunds
 {
@@ -23,6 +26,7 @@ final readonly class BookingRefunds
         private PaymentProvider $paymentProvider,
         private IdentityGenerator $identityGenerator,
         private Clock $clock,
+        private DomainEventDispatcher $domainEventDispatcher,
     ) {
     }
 
@@ -67,10 +71,26 @@ final readonly class BookingRefunds
     }
 
     /**
+     * Call it after the commit. Each refund is announced as soon as it was asked for, so a crash mid-loop
+     * leaves only the rest to the sweep. O(n) provider calls for n refunds.
+     *
+     * @param list<Refund> $refunds
+     */
+    public function requestAndAnnounce(array $refunds): void
+    {
+        foreach ($refunds as $refund) {
+            $this->requestFromProvider($refund);
+            $this->domainEventDispatcher->dispatch(...$refund->releaseEvents());
+        }
+    }
+
+    /**
      * Call it after the commit. A provider error leaves the refund not requested, for the sweep to ask
      * again with the same id; it never undoes what was committed.
+     *
+     * @return bool whether the provider accepted the request
      */
-    public function requestFromProvider(Refund $refund): void
+    public function requestFromProvider(Refund $refund): bool
     {
         try {
             $this->paymentProvider->requestRefund(new RefundRequest(
@@ -79,11 +99,13 @@ final readonly class BookingRefunds
                 amountCents: $refund->amount->cents,
                 currency: $refund->currency,
             ));
-        } catch (Throwable) {
-            return;
+        } catch (Exception) {
+            return false;
         }
 
-        $refund->markRequested($this->clock->now());
-        $this->refundGateway->save($refund);
+        // The provider may have settled the refund before answering: only the outbox flag is written.
+        $this->refundGateway->markRequested($refund->id, $this->clock->now());
+
+        return true;
     }
 }

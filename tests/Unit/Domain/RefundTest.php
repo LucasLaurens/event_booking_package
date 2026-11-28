@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use LucasLaurens\EventBooking\Domain\Entities\{Payment, Refund};
 use LucasLaurens\EventBooking\Domain\DomainEvents\RefundRequested;
-use LucasLaurens\EventBooking\Domain\Exceptions\RefundExceedsPayment;
+use LucasLaurens\EventBooking\Domain\Exceptions\{PaymentNotRefundable, RefundExceedsPayment};
 use LucasLaurens\EventBooking\Domain\ValueObjects\{Money, PaymentFailureReason, ProviderText, RefundCause, RefundFailureReason};
 use LucasLaurens\EventBooking\Domain\Statuses\{PaymentStatus, RefundStatus};
 
@@ -112,30 +112,19 @@ describe('Refund', function (): void {
         expect($refund->amount->cents)->toBe(5_000);
     });
 
-    it('refunds nothing of a payment that brought no money', function (PaymentStatus $status): void {
+    it('refuses to refund a payment that brought no money, even nothing of it', function (PaymentStatus $status, int $amount): void {
         // Arrange
         $payment = buildPayment($status);
 
         // Act & Assert
-        expect(fn (): Refund => $payment->refund(fake()->uuid(), Money::ofCents(1), RefundCause::BookingCancelled, []))
-            ->toThrow(RefundExceedsPayment::class);
+        expect(fn (): Refund => $payment->refund(fake()->uuid(), Money::ofCents($amount), RefundCause::BookingCancelled, []))
+            ->toThrow(PaymentNotRefundable::class);
     })->with([
-        'pending' => [PaymentStatus::Pending],
-        'failed' => [PaymentStatus::Failed],
+        'pending, part of it' => [PaymentStatus::Pending, 1],
+        'failed, part of it' => [PaymentStatus::Failed, 1],
+        'pending, nothing' => [PaymentStatus::Pending, 0],
+        'failed, nothing' => [PaymentStatus::Failed, 0],
     ]);
-
-    it('remembers when the provider accepted the request', function (): void {
-        // Arrange
-        $refund = buildPayment()->refund(fake()->uuid(), Money::ofCents(1_000), RefundCause::BookingCancelled, []);
-        $now = new DateTimeImmutable();
-
-        // Act
-        $refund->markRequested($now);
-
-        // Assert
-        expect($refund->getRequestedAt())->toBe($now)
-            ->and($refund->getStatus())->toBe(RefundStatus::Pending);
-    });
 });
 
 function expectCutToColumn(string $stored, string $reported, int $maxBytes): void

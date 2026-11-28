@@ -27,10 +27,14 @@ final readonly class CancelBookingAction implements BookingMustBeCancellable
     /** @throws Throwable */
     public function handle(UserActor $actor, int $bookingId, string $reason = ''): void
     {
+        // A booking never moves to another event, so its event is read before any lock is taken.
+        $eventId = $this->bookingGateway->find($bookingId)->eventId;
+
         /** @var array{Booking, list<Refund>} $cancelled */
-        $cancelled = $this->transactionRunner->run(function () use ($actor, $bookingId, $reason): array {
+        $cancelled = $this->transactionRunner->run(function () use ($actor, $bookingId, $eventId, $reason): array {
+            // Event, booking, payment, then refund: every action locks in this order, so none deadlock.
+            $event = $this->eventGateway->findForUpdate($eventId);
             $booking = $this->bookingGateway->findForUpdate($bookingId);
-            $event = $this->eventGateway->findForUpdate($booking->eventId);
 
             $event->cancelBooking($booking, $actor, $this->clock->now(), $reason);
 
@@ -41,13 +45,7 @@ final readonly class CancelBookingAction implements BookingMustBeCancellable
         });
         [$booking, $refunds] = $cancelled;
 
-        $events = $booking->releaseEvents();
-
-        foreach ($refunds as $refund) {
-            $this->bookingRefunds->requestFromProvider($refund);
-            $events = [...$events, ...$refund->releaseEvents()];
-        }
-
-        $this->domainEventDispatcher->dispatch(...$events);
+        $this->domainEventDispatcher->dispatch(...$booking->releaseEvents());
+        $this->bookingRefunds->requestAndAnnounce($refunds);
     }
 }
