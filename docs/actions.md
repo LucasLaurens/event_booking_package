@@ -70,6 +70,24 @@ Refuses: `PaymentNotFound` (the package started no payment with that id: acknowl
 
 Refuses: `PaymentNotFound`.
 
+### `LucasLaurens\EventBooking\Application\UseCases\Payment\ConfirmRefundAction`
+
+`handle(SystemActor $host, string $refundId, string $providerReference): void` records that **your provider reported the money went back** (see [Payments](payments.md)). Only the system actor may call it. Confirming again with the same reference changes nothing.
+
+Refuses: `RefundNotFound` (the package requested no refund with that id: acknowledge the webhook), `ConflictingProviderReference` (the provider already gave this refund another reference: nothing is changed, alert a human), `InvalidTransition` (the refund already failed, and both outcomes are final: alert a human).
+
+### `LucasLaurens\EventBooking\Application\UseCases\Payment\FailRefundAction`
+
+`handle(SystemActor $host, string $refundId, RefundFailureReason $reason, string $rawMessage, ?string $providerReference = null): void` records that **your provider reported the refund gave nothing back**: the reason you mapped from its answer (a `LucasLaurens\EventBooking\Domain\ValueObjects\RefundFailureReason`), its raw message, and its reference when it assigned one. Only a pending refund takes a failure: one reported after a success, or reported twice, is ignored.
+
+Refuses: `RefundNotFound`.
+
+### `LucasLaurens\EventBooking\Application\UseCases\Payment\RetryRefundAction`
+
+`handle(SystemActor $host, string $refundId): string` tries a failed refund again: a new pending refund of the same payment and amount, with the cause `retry`, stored under a new id it returns, then requested from your provider once committed. The failed refund stays in the history. A provider error leaves the new refund not requested, as on cancellation.
+
+Refuses: `RefundNotFound`, `RefundNotRetryable` (the refund is pending or succeeded), `RefundExceedsPayment` (the payment's pending and succeeded refunds would exceed it).
+
 ## Personal data (GDPR)
 
 ### `LucasLaurens\EventBooking\Application\UseCases\Gdpr\ForgetUserAction`

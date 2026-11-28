@@ -35,10 +35,10 @@ Succeeded is final. A failure reported once the outcome is known is ignored rath
 
 | From | To | |
 |---|---|---|
-| pending | succeeded | the provider handed the money back |
-| pending | failed | the provider could not |
+| pending | succeeded | `ConfirmRefundAction`: the provider handed the money back |
+| pending | failed | `FailRefundAction`: the provider could not |
 
-Both are final.
+Both are final: `RetryRefundAction` tries a failed refund again as a new refund, so every attempt stays in the history. A failure reported once the outcome is known is ignored, and so is a confirmation repeating the same provider reference; a success reported on a failed refund throws `InvalidTransition`.
 
 ## Refund due on cancellation
 

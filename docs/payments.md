@@ -69,6 +69,54 @@ When `CancelBookingAction` leaves a positive refund due (the participant cancell
 
 If your provider throws, the cancellation still stands and the refund stays not requested: the refunds table is the outbox, and the package asks again later with the same id. Your provider reports how the refund ended.
 
+## Reporting a refund's outcome
+
+Your provider tells you how a refund ended, carrying the `refundId` you passed as its idempotency key. Report it as the system, under the same rules as payments:
+
+```php
+use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
+use LucasLaurens\EventBooking\Domain\ValueObjects\RefundFailureReason;
+use LucasLaurens\EventBooking\Domain\Exceptions\{ConflictingProviderReference, InvalidTransition, RefundNotFound};
+use LucasLaurens\EventBooking\Application\UseCases\Payment\{RefundMustBeConfirmed, RefundMustBeFailed};
+
+try {
+    match ($webhook->type) {
+        'refund.succeeded' => app(RefundMustBeConfirmed::class)->handle(new SystemActor(), $webhook->refundId, $webhook->reference),
+        'refund.failed' => app(RefundMustBeFailed::class)->handle(
+            new SystemActor(),
+            $webhook->refundId,
+            RefundFailureReason::tryFrom($webhook->code) ?? RefundFailureReason::Unknown,
+            $webhook->message,
+            $webhook->reference,
+        ),
+        default => null,
+    };
+} catch (RefundNotFound) {
+    // Not a refund of the package: acknowledge it.
+} catch (ConflictingProviderReference|InvalidTransition $conflict) {
+    report($conflict); // A human looks; nothing was changed.
+}
+```
+
+- **A success** marks a pending refund `succeeded` under the provider's reference. `RefundSucceeded` is announced.
+- **A failure** marks a pending refund `failed` with the reason you mapped from your provider's answer (a `RefundFailureReason`), its raw message and, when it assigned one, its reference. `RefundFailed` is announced.
+- **Repeated and late reports** are safe: confirming again with the same reference changes nothing, and a failure reported after a success, or twice, is ignored. Neither announces anything.
+- **Both outcomes are final.** A success reported on a failed refund throws `InvalidTransition` and changes nothing: its retry may already be under way, so a human looks before money goes back twice.
+- **`RefundNotFound`** means the package requested no refund with that id: acknowledge the webhook. **`ConflictingProviderReference`** means the provider already gave this refund another reference.
+
+## Retrying a failed refund
+
+A failed refund is never requested again. Call `RetryRefundAction` (or `RefundMustBeRetried`) as the system, once you fixed what made it fail (topped up your balance, or the participant gave new account details):
+
+```php
+use LucasLaurens\EventBooking\Domain\Actors\SystemActor;
+use LucasLaurens\EventBooking\Application\UseCases\Payment\RefundMustBeRetried;
+
+$retryId = app(RefundMustBeRetried::class)->handle(new SystemActor(), $failedRefundId);
+```
+
+It stores a new `pending` refund of the same payment and amount, under a new UUIDv7 and the cause `retry`, then asks your provider for it once committed and announces `RefundRequested`, exactly like a refund on cancellation. The failed refund stays in the history. It refuses with `RefundNotRetryable` when the refund has not failed, and with `RefundExceedsPayment` when the payment's pending and succeeded refunds leave too little, which also stops a failed refund of the whole payment from being retried twice. A failed refund of part of the payment is not linked to its retries, so retry it once: a second retry is refused only once the payment would be exceeded.
+
 ## Writing an adapter
 
 Implement `LucasLaurens\EventBooking\Application\Ports\PaymentProvider` and name your class in `payment_provider` (see [Configuration](configuration.md)). It is resolved from the container, so it may receive its API keys by injection.
